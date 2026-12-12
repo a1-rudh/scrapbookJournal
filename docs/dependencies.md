@@ -29,6 +29,7 @@ community packages. Never add one just to save a few lines.
 | `openpyxl` 3.1.5 (Python) | `tools/requirements_to_md.py`, CI | Reads the requirements workbook to regenerate its Markdown mirror (PN-DEV-010). |
 | `actions/checkout` | CI | Checks out the repository. |
 | `subosito/flutter-action` | CI | Installs the pinned Flutter version, which includes Dart. The Flutter team doesn't publish its own action. This is the widely used community one, pinned to an exact commit so it can't change without review. |
+| `unzip` (Chocolatey) | CI (Windows) | Unpacks Flutter. GitHub's Windows image no longer includes it, and `subosito/flutter-action` needs it ([issue 408](https://github.com/subosito/flutter-action/issues/408)). Remove when that is fixed. |
 | `actions/setup-java` | CI | Installs Java, which the Android build needs. |
 | `actions/upload-artifact` | CI | Attaches the Windows and Android builds to each run, so they can be downloaded. |
 | `clang`, `cmake`, `ninja-build`, `pkg-config`, `libgtk-3-dev` | CI (Linux build) | The compiler and desktop libraries that Flutter needs to build for Linux. |
