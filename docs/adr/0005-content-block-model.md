@@ -1,0 +1,125 @@
+# ADR-0005: Editor-independent content block model
+
+- **Status:** Proposed
+- **Date:** 2026-12-12
+- **Open decision:** PN-TBD-006 (exact content-block serialisation format)
+- **Requirements:** PN-EDT-001…017, PN-DAT-011, PN-DAT-025…030,
+  PN-DOC-010, PN-DOC-011, PN-JRN-011, PN-SRC-004, PN-EXP-001…003,
+  PN-EXP-011, PN-SYN-019, AT-005, AT-012
+
+## Context
+
+Journal entries and document pages hold rich text, images, drawings and other
+media, in either a paginated flow or an infinite canvas (PN-DOC-011,
+PN-EDT-004, PN-EDT-005). The stored format must not depend on whichever editor
+library is used (PN-EDT-017). It must still be exportable to plain Markdown and
+JSON (PN-EXP-001, PN-EXP-002, PN-EXP-011). Tags, search results and sync
+conflicts need to be able to point at a single paragraph or block
+(PN-DAT-011, PN-SRC-004, AT-012). Blocks keep their identity when moved and
+get a new one when duplicated (PN-DAT-025…027).
+
+## Decision
+
+### Structure
+
+```
+Journal Entry or Document Page
+  └── Content Surface (one per owner)    id, ownerId, layoutMode
+        └── Content Block (many)          id, surfaceId, type,
+                                          payloadVersion, payload,
+                                          placement
+```
+
+- **Content Surface:** one per Journal Entry or Document Page (PN-DAT-028).
+  Its `layoutMode` is `paginated` or `canvas` (PN-DAT-029).
+- **Content Block:** the smallest independently addressable unit of content,
+  with its own permanent `EntityId` (PN-DAT-025).
+- **Granularity:** each paragraph-level element is one block: paragraph,
+  heading, list item, checklist item, quote, code, table, image, file, ink,
+  link preview, embed. This is what lets a tag, a search hit or a link point
+  at a single paragraph.
+
+### Placement
+
+- **Paginated surfaces** order blocks by a fractional index key: a string
+  that sorts between its neighbours. Moving a block changes only that block's
+  key, never its neighbours', which keeps sync conflicts small (PN-DAT-030).
+  List nesting is an indent level on the block.
+- **Canvas surfaces** place blocks by `x`, `y`, `width`, `height`,
+  `rotation` and a stacking order `z` (PN-EDT-008, PN-EDT-009,
+  PN-DAT-030). Coordinates are in canvas units, independent of screen size.
+- A block's placement is stored apart from its payload, so moving or resizing
+  a block doesn't rewrite its content.
+
+### Payloads
+
+- Each block type has its own payload schema with a `payloadVersion`. When a
+  schema changes, the version is raised and a migration is written. Old
+  payloads are never reinterpreted silently.
+- **Text payloads** are a list of text runs, each with a set of marks (bold,
+  italic, underline, strikethrough, code, link with target). A link can
+  target a URL or an `EntityId` (PN-JRN-007, PN-DOC-009).
+- **Media blocks** reference an Attachment by id and never embed the file. So
+  one attachment can appear in many blocks, and removing one block leaves
+  the others intact (PN-DAT-022, PN-DAT-023, AT-005, AT-006).
+- **Ink blocks** reference stroke data stored separately in a compact
+  encoding (PN-EDT-010…012). The encoding is PN-TBD-007, decided in P4.
+- **Unknown block types or newer payload versions** from a newer app version
+  are kept and passed through untouched. They are shown as an "unsupported
+  block" placeholder, never dropped. This matters once devices sync and may run
+  different app versions.
+
+### Serialisation (PN-TBD-006)
+
+- **Proposed for P3:** JSON payloads in a versioned envelope,
+  `{"t": type, "v": payloadVersion, "d": data}`. JSON is readable, easy to
+  debug and maps directly onto the JSON export (PN-EXP-002).
+- **Revisit** with measurements in P3. If parsing cost or size on the slowest
+  device is too high, switch the storage encoding to a binary form (such as
+  CBOR) with the same logical schema. The export stays JSON either way.
+
+### Editor mapping
+
+The editor library, chosen in P3 or P4, works on an in-memory view of the
+blocks. A small adapter converts between the editor's own document model and
+our blocks in both directions. Only the adapter knows the editor's format
+(PN-EDT-017).
+
+### Markdown
+
+Markdown import and export map paragraphs, headings, lists, checklists,
+quotes, code, tables and links one-to-one (PN-EDT-003, PN-EXP-001). Content
+Markdown can't express, such as canvas placement, ink or tags on blocks, goes
+into the JSON export and into front matter or sidecar files. The exact
+mapping is specified in P3.
+
+## Consequences
+
+- Content survives a change of editor, and export doesn't depend on the
+  editor's format.
+- Per-paragraph ids make tagging, linking, search and sync precise. The cost
+  is more rows than storing one document per entry. Paged loading keeps
+  memory bounded (PN-PER-005).
+- The editor adapter is extra code to write and test, and it is where most
+  round-trip bugs will hide. It needs property-style tests:
+  blocks → editor → blocks must not change.
+
+## Validation before acceptance
+
+1. Prototype the adapter with at least one candidate Flutter editor, and show
+   a lossless round trip for every text block type.
+2. Measure load and save time for an entry of about 2,000 blocks on the
+   slowest device.
+3. Show that moving a block between a paginated surface and a canvas keeps
+   its id and payload.
+
+## Alternatives considered
+
+- **Store the editor's native document format (Quill Delta, AppFlowy JSON,
+  ProseMirror JSON):** fastest to build, but ties the data to one editor
+  forever, which conflicts with PN-EDT-017.
+- **Store Markdown as the source of truth:** easy to read, but can't represent
+  canvas placement, ink, block ids or per-block tags.
+- **One block per entry, with the whole document in one payload:** simple, but
+  makes paragraph-level tags, search hits, links and sync merging impossible
+  or fragile.
