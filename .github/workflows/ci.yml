@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  dart:
+    name: Format, analyze and test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dart-lang/setup-dart@v1
+        with:
+          sdk: stable
+
+      - name: Resolve workspace dependencies
+        run: dart pub get
+
+      - name: Check formatting
+        # On failure, print the exact changes the formatter wants.
+        run: |
+          if ! dart format --output=none --set-exit-if-changed .; then
+            dart format .
+            git --no-pager diff
+            exit 1
+          fi
+
+      - name: Analyze
+        run: dart analyze --fatal-infos
+
+      - name: Test notebook_core
+        working-directory: packages/notebook_core
+        run: dart test --reporter expanded
+
+  requirements-mirror:
+    name: Requirements mirror matches the workbook
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install openpyxl
+        run: pip install openpyxl==3.1.5
+
+      - name: Regenerate and compare (PN-DEV-010)
+        run: |
+          python tools/requirements_to_md.py \
+            docs/requirements/Personal_Notebook_Requirements_Register_v1.0.xlsx \
+            docs/requirements/requirements.md
+          git --no-pager diff --exit-code docs/requirements/requirements.md
