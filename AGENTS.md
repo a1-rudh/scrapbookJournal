@@ -4,6 +4,15 @@ These rules apply to every coding agent (Codex, Claude or any other) and to
 human contributors. Most of them restate requirements from the register;
 the requirement ID is given so the rule can be traced.
 
+## Working with the owner
+
+- Start every session by reading `docs/status.md`. It says where the project
+  stands and what comes next. Update it before the session ends.
+- The owner is learning Flutter and Dart through this project. Explain plans
+  and code in plain terms. Wait for approval of a plan before writing code.
+- Work in small steps. Run the app after each step so the owner can see it,
+  and commit at each checkpoint.
+
 ## Before writing code
 
 1. Read the requirements that apply to the change. The register is
