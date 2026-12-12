@@ -77,8 +77,10 @@ cd ../..
 code, `dart analyze` runs static analysis, and `dart test` and `flutter test`
 run the tests.
 
-GitHub Actions runs checks on every push and pull request, on both Linux and
-Windows (`.github/workflows/ci.yml`).
+GitHub Actions runs the same checks on every push and pull request, on both
+Linux and Windows (`.github/workflows/ci.yml`). It also builds the app for
+Windows, Android and Linux. The Windows and Android builds can be downloaded
+from the run's page for 14 days. They are unsigned test builds.
 
 ## Changing requirements
 

@@ -7,8 +7,12 @@ on:
 permissions:
   contents: read
 
+env:
+  # Keep in step with the version used on the development PC (PN-DEV-015).
+  FLUTTER_VERSION: 3.50.0
+
 jobs:
-  dart:
+  checks:
     name: Format, analyze and test (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
@@ -22,12 +26,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: dart-lang/setup-dart@v1
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
-          sdk: stable
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
 
       - name: Resolve workspace dependencies
-        run: dart pub get
+        # Fails if pubspec.lock is out of date, so every build uses the same
+        # package versions (PN-DEV-015).
+        run: flutter pub get --enforce-lockfile
 
       - name: Check formatting
         # On failure, print the exact changes the formatter wants.
@@ -44,6 +51,100 @@ jobs:
       - name: Test notebook_core
         working-directory: packages/notebook_core
         run: dart test --reporter expanded
+
+      - name: Test the app
+        working-directory: apps/notebook
+        run: flutter test --reporter expanded
+
+  build-windows:
+    name: Build the Windows app
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Resolve workspace dependencies
+        # Fails if pubspec.lock is out of date, so every build uses the same
+        # package versions (PN-DEV-015).
+        run: flutter pub get --enforce-lockfile
+
+      - name: Build
+        working-directory: apps/notebook
+        run: flutter build windows --release
+
+      - name: Attach the app to this run
+        uses: actions/upload-artifact@v7
+        with:
+          name: personal-notebook-windows
+          path: apps/notebook/build/windows/x64/runner/Release
+          if-no-files-found: error
+          retention-days: 14
+
+  build-android:
+    name: Build the Android app
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Resolve workspace dependencies
+        # Fails if pubspec.lock is out of date, so every build uses the same
+        # package versions (PN-DEV-015).
+        run: flutter pub get --enforce-lockfile
+
+      - name: Build
+        # Signed with a temporary debug key, so this APK is for testing only.
+        working-directory: apps/notebook
+        run: flutter build apk --release
+
+      - name: Attach the app to this run
+        uses: actions/upload-artifact@v7
+        with:
+          name: personal-notebook-android
+          path: apps/notebook/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  build-linux:
+    name: Build the Linux app
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install the Linux desktop build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev
+
+      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Resolve workspace dependencies
+        # Fails if pubspec.lock is out of date, so every build uses the same
+        # package versions (PN-DEV-015).
+        run: flutter pub get --enforce-lockfile
+
+      - name: Build
+        working-directory: apps/notebook
+        run: flutter build linux --release
 
   requirements-mirror:
     name: Requirements mirror matches the workbook (${{ matrix.os }})

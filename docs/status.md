@@ -27,7 +27,7 @@ the owner try it, and commit.
 
 - [x] 1. Record the Flutter decision (ADR-0002, workbook, mirror).
 - [x] 2. Empty app that opens, added to the pub workspace.
-- [ ] 3. CI on Flutter: build Windows, an Android APK and Linux on every push,
+- [x] 3. CI on Flutter: build Windows, an Android APK and Linux on every push,
       and attach the Windows and Android builds as downloads.
 - [ ] 4. Notebooks and entries in `notebook_core`, with repository interfaces.
 - [ ] 5. Navigation, theme, the "not saved yet" notice and the in-memory store.
@@ -45,8 +45,10 @@ Owner's choices for P1:
 
 ## Next step
 
-Step 3 of the P1 plan. CI still uses the plain Dart SDK, so it can't resolve
-the workspace until step 3 is done. Don't push before then.
+Step 4 of the P1 plan. Confirm first that CI is green on `p1-app-shell`.
+
+The owner is sketching the dashboard for step 6 and wants to write parts of
+the app. Leave a small, explained piece of each step for them to code.
 
 ## Development environment
 
