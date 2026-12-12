@@ -1,6 +1,6 @@
 # ADR-0002: Flutter and Dart for the application
 
-- **Status:** Proposed
+- **Status:** Accepted (provisional), 2026-12-12
 - **Date:** 2026-12-12
 - **Open decision:** PN-TBD-002 (final Flutter suitability)
 - **Requirements:** PN-PLT-001…008, PN-GEN-010, PN-EDT-005, PN-EDT-006,
@@ -26,6 +26,9 @@ suitability open until benchmarked on Windows and Android.
   the UI layer has to be replaced.
 - Use pointer events for stylus input, which carry pressure, tilt and device
   kind where the platform reports them (PN-EDT-012, PN-EDT-015).
+- Build for Windows, Android and Linux from P1. **iOS is left out until the
+  owner has a Mac to build it on.** PN-PLT-002 still applies: iOS is
+  postponed, not dropped.
 
 ## Consequences
 
@@ -42,25 +45,54 @@ suitability open until benchmarked on Windows and Android.
 - Linux desktop builds are less widely used than mobile builds, so they need
   testing early, not just before release.
 
-## Validation before acceptance
+## Validation
 
-The register asks for benchmarks on Windows and Android. **This ADR adds the
-DIY tablet's Linux board** to that list, because it is the device most likely
-to run short of memory and graphics power (PN-PLT-005, PN-PER-002).
+The owner accepted Flutter **provisionally** on 2026-12-12, before any
+benchmark. The register asks for benchmarks on Windows and Android. **This ADR
+adds the DIY tablet's Linux board** to that list, because it is the device
+most likely to run short of memory and graphics power (PN-PLT-005,
+PN-PER-002).
 
-Build a throwaway prototype with a journal list of about 1,000 entries, a
-rich-text page and a canvas with about 500 pressure strokes. On each target,
-measure:
+The P1 app is the benchmark. It replaces the throwaway prototype that this
+ADR first proposed, so the measurements describe the real app.
 
-1. Idle memory (RSS) after start-up, against PN-PER-012.
-2. Memory while scrolling the list and editing text, against PN-PER-012 and
-   PN-PER-013.
-3. Cold start time.
-4. Stylus latency and stroke smoothness on the canvas.
-5. Whether the app runs at all on a 2 GB RAM device (PN-PER-002).
+| What to measure | Windows PC and the owner's Android phone | DIY tablet's Linux board |
+|---|---|---|
+| Idle memory after start-up (PN-PER-012) | End of P1 | When the board exists |
+| Memory while scrolling about 1,000 entries and editing plain text (PN-PER-012) | End of P1 | When the board exists |
+| Cold start time | End of P1 | When the board exists |
+| Scrolling smoothness | End of P1 | When the board exists |
+| Rich-text editing (PN-PER-013) | When the editor exists (P3/P4) | When both exist |
+| Canvas with about 500 pressure strokes: latency and smoothness | P4, on devices with a stylus | When both exist |
 
-Record the results in this ADR and accept it, or reject it and choose an
-alternative, before P1 starts.
+Basic journaling on a 2 GB RAM device (PN-PER-002) is checked when a suitable
+device is available.
+
+P1 has no rich text or canvas, so the end of P1 can't settle those two rows.
+The status stays provisional until every row is measured. Results are
+recorded in this ADR.
+
+### Conditions for rejecting Flutter
+
+These are decision thresholds for this ADR, not product requirements. They
+apply to release builds, after a reasonable attempt to fix the problem.
+Flutter is rejected if any of these holds:
+
+1. Ordinary journaling with 1,000 entries uses more than 300 MB on Windows or
+   the phone. That is twice the top of the PN-PER-012 target. A result
+   between 150 and 300 MB is recorded as a missed target for the owner to
+   decide on.
+2. Memory keeps growing while entries are repeatedly scrolled and opened.
+3. Cold start takes more than 5 seconds on the phone or the tablet board.
+4. More than 5% of frames miss the display's refresh deadline while scrolling
+   1,000 entries.
+5. The app can't run on the tablet board, or basic journaling is unusable on
+   a 2 GB RAM device.
+6. Stylus pressure isn't available on the tablet, or strokes lag the stylus
+   by more than about 50 ms.
+
+If Flutter is rejected, a new ADR chooses the replacement. Only the UI layer
+is replaced (ADR-0006).
 
 ## Alternatives considered
 

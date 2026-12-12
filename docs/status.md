@@ -12,33 +12,40 @@ _Last updated: 2026-12-12_
 ## Current phase
 
 - **P0 (requirements, architecture, threat model, repository): done.** Merged
-  in PR #1. All ADRs are still **Proposed**.
-- **P1 (application shell and dashboard): not started.** It is waiting only
-  on the Flutter decision below.
+  in PR #1.
+- **P1 (application shell and dashboard): in progress** on branch
+  `p1-app-shell`. The owner approved the plan below.
+- **ADR-0002 (Flutter) is Accepted (provisional).** The other ADRs are still
+  **Proposed**. P1 builds on 0001, 0004 and 0006, so it is a prototype and
+  must not be released until the owner accepts them.
+
+## P1 plan
+
+P1 is a Flutter app in `apps/notebook` for Windows, Android and Linux. Data
+stays in memory; saving is P2. After each step, run the app on Windows, let
+the owner try it, and commit.
+
+- [x] 1. Record the Flutter decision (ADR-0002, workbook, mirror).
+- [ ] 2. Empty app that opens, added to the pub workspace.
+- [ ] 3. CI on Flutter: build Windows, an Android APK and Linux on every push,
+      and attach the Windows and Android builds as downloads.
+- [ ] 4. Notebooks and entries in `notebook_core`, with repository interfaces.
+- [ ] 5. Navigation, theme, the "not saved yet" notice and the in-memory store.
+- [ ] 6. Dashboard: create, rename, pin, archive and restore notebooks.
+- [ ] 7. Journal: several entries per day, editor, filter by notebook.
+- [ ] 8. Quick capture button.
+- [ ] 9. Benchmark on Windows and the phone; update the register's traceability.
+
+Owner's choices for P1:
+
+- Quick capture saves a journal entry dated today, in no notebook.
+- The app ID is `dev.scrapbookjournal.notebook`.
+- The owner runs all Git commands. Agents supply the commands and the commit
+  message.
 
 ## Next step
 
-1. **The owner decides ADR-0002 (PN-TBD-002).** Proposal: accept Flutter
-   **provisionally**, and use the real P1 app as the benchmark instead of a
-   throwaway prototype. Measure on Windows and the owner's Android phone at
-   the end of P1, and on the DIY tablet's Linux board once it exists. Leave
-   iOS out until a Mac is available to build it.
-2. **If accepted, work on branch `p1-app-shell`:**
-   - Update ADR-0002 to "Accepted (provisional)" and add the conditions that
-     would make us reject Flutter. Record the resolution in the workbook's
-     Open Decisions sheet and regenerate the mirror (ADR-0001).
-   - Plan P1 and explain the plan to the owner before writing code. P1 is a
-     Flutter app in `apps/notebook` for Windows, Android and Linux, with:
-     - a dashboard of notebook cards (create, rename, pin, archive)
-     - a quick-capture button
-     - a simple journal screen that allows several entries per day
-
-     Data stays in memory for now; saving is P2.
-   - Add the app to the pub workspace. Switch CI to Flutter: build for
-     Windows, Android (APK) and Linux on every push, and attach the Windows
-     and Android builds as downloadable artifacts.
-   - Work in small steps. Run the app on Windows after each one, and commit
-     at each checkpoint.
+Step 2 of the P1 plan.
 
 ## Development environment
 
@@ -63,8 +70,8 @@ _Last updated: 2026-12-12_
 
 ## Open items for the owner
 
-- Confirm that `flutter doctor` shows Visual Studio (Build Tools) as green,
-  and that `flutter devices` lists the phone.
+- Confirm that `flutter devices` lists the phone. (`flutter doctor` is green,
+  including Visual Studio Build Tools.)
 - Remove the duplicate local clone that was still on `p0-foundation`.
 - Choose a licence. The repository is public and has none, which means
   "all rights reserved".

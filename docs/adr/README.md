@@ -7,7 +7,7 @@ is superseded by a new record, which links back to the old one.
 | ADR | Title | Status | Open decision |
 |---|---|---|---|
 | [0001](0001-record-architecture-decisions.md) | Record architecture decisions | Proposed | — |
-| [0002](0002-flutter-and-dart.md) | Flutter and Dart for the application | Proposed | PN-TBD-002 |
+| [0002](0002-flutter-and-dart.md) | Flutter and Dart for the application | Accepted (provisional) | PN-TBD-002 |
 | [0003](0003-sqlite-with-sqlcipher.md) | SQLite with SQLCipher for local storage | Proposed | PN-TBD-003 |
 | [0004](0004-entity-identity.md) | Permanent UUIDv4 entity identity | Proposed | — |
 | [0005](0005-content-block-model.md) | Editor-independent content block model | Proposed | PN-TBD-006 |
@@ -20,6 +20,9 @@ is superseded by a new record, which links back to the old one.
   prototype but must not ship.
 - **Accepted:** agreed. When an ADR resolves an open decision, record the
   resolution in the register's Open Decisions sheet too.
+- **Accepted (provisional):** agreed, and work may go ahead, but validation
+  is still open. The ADR lists what has to be measured and what would
+  reverse the decision.
 - **Superseded by ADR-NNNN:** replaced; kept for history.
 - **Rejected:** considered and turned down; kept so it isn't proposed again
   without new information.

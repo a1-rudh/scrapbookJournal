@@ -483,7 +483,7 @@ Priority counts: MUST 268, SHOULD 59, FUTURE 5, BASELINE 4, DEFERRED 4, TBD 4, P
 | ID | Decision required | Proposed direction | Status | Resolution |
 |---|---|---|---|---|
 | PN-TBD-001 | Exact minimum supported OS versions | Decide after platform prototypes | TBD |  |
-| PN-TBD-002 | Final Flutter suitability | Benchmark Windows and Android | TBD |  |
+| PN-TBD-002 | Final Flutter suitability | Benchmark Windows and Android | Accepted (provisional) | Flutter accepted provisionally on 2026-12-12 (ADR-0002). The P1 app is the benchmark: Windows and the owner's Android phone at the end of P1, the DIY tablet's Linux board when it exists. ADR-0002 lists the conditions for rejecting it. iOS is postponed until a Mac is available. |
 | PN-TBD-003 | Exact database and encryption implementation | Validate SQLite + SQLCipher | TBD |  |
 | PN-TBD-004 | Exact recovery phrase format and length | Cryptographically random offline recovery phrase | TBD |  |
 | PN-TBD-005 | Exact biometric key-protection mechanism | Use platform secure storage | TBD |  |
