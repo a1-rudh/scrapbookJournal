@@ -1,0 +1,39 @@
+# Dart / Flutter
+.dart_tool/
+.packages
+.pub-cache/
+.pub/
+build/
+coverage/
+*.g.dart.incremental
+.flutter-plugins
+.flutter-plugins-dependencies
+
+# IDEs
+.idea/
+*.iml
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Python tooling
+__pycache__/
+*.pyc
+
+# Secrets and local data: never commit (PN-DEV-009)
+.env
+.env.*
+*.keystore
+*.jks
+key.properties
+*.pem
+*.p12
+local_vault/
+*.vault
+*.db
+*.db-wal
+*.db-shm
