@@ -9,7 +9,9 @@ class NotebookApp extends StatelessWidget {
     return MaterialApp(
       title: 'Personal Notebook',
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.brown),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color.fromARGB(255, 154, 179, 43),
+        ),
       ),
       home: const _WelcomeScreen(),
     );
@@ -29,15 +31,15 @@ class _WelcomeScreen extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              Icons.auto_stories,
-              size: 72,
-              color: theme.colorScheme.primary,
-            ),
-            const SizedBox(height: 16),
             Text(
               'Your notebooks will appear here',
               style: theme.textTheme.titleLarge,
+            ),
+            const SizedBox(height: 16),
+            Icon(
+              Icons.post_add_outlined,
+              size: 150,
+              color: theme.colorScheme.primary,
             ),
           ],
         ),
