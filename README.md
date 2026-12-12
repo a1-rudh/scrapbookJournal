@@ -50,15 +50,23 @@ Everything under `docs/adr/` is **Proposed** until reviewed and accepted.
 Requirements: Flutter (stable channel), which includes Dart 3.8 or newer.
 Until the Flutter app arrives in P1, the plain Dart SDK is enough.
 
+Run these from the repository root. They work the same in PowerShell, Command
+Prompt and bash:
+
 ```sh
-dart pub get                 # resolves the whole pub workspace
-dart format .                # format
-dart analyze --fatal-infos   # static analysis
-cd packages/notebook_core && dart test
+dart pub get
+dart format .
+dart analyze --fatal-infos
+cd packages/notebook_core
+dart test
+cd ../..
 ```
 
-GitHub Actions runs the same checks on every push and pull request
-(`.github/workflows/ci.yml`).
+`dart pub get` resolves the whole workspace, `dart format` formats the code,
+`dart analyze` runs static analysis and `dart test` runs the tests.
+
+GitHub Actions runs the same checks on every push and pull request, on both
+Linux and Windows (`.github/workflows/ci.yml`).
 
 ## Changing requirements
 
@@ -66,9 +74,7 @@ Edit the workbook, then regenerate the Markdown mirror:
 
 ```sh
 pip install openpyxl
-python tools/requirements_to_md.py \
-  docs/requirements/Personal_Notebook_Requirements_Register_v1.0.xlsx \
-  docs/requirements/requirements.md
+python tools/requirements_to_md.py docs/requirements/Personal_Notebook_Requirements_Register_v1.0.xlsx docs/requirements/requirements.md
 ```
 
 Requirement IDs are permanent and are never renumbered or reused.

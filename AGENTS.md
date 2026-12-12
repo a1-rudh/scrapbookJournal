@@ -81,5 +81,7 @@ tools/                    Repository tooling
 dart pub get
 dart format .
 dart analyze --fatal-infos
-(cd packages/notebook_core && dart test)
+cd packages/notebook_core
+dart test
+cd ../..
 ```

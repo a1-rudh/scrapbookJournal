@@ -9,8 +9,16 @@ permissions:
 
 jobs:
   dart:
-    name: Format, analyze and test
-    runs-on: ubuntu-latest
+    name: Format, analyze and test (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # Windows matches the main development machine (PN-DEV-003).
+        os: [ubuntu-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
 
@@ -38,8 +46,15 @@ jobs:
         run: dart test --reporter expanded
 
   requirements-mirror:
-    name: Requirements mirror matches the workbook
-    runs-on: ubuntu-latest
+    name: Requirements mirror matches the workbook (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
     steps:
       - uses: actions/checkout@v4
 

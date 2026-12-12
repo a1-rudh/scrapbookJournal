@@ -5,9 +5,10 @@ exists so that people and coding agents can read and diff requirements without
 opening Excel. Never edit requirements.md by hand: change the workbook, then run
 
     pip install openpyxl
-    python tools/requirements_to_md.py \
-        docs/requirements/Personal_Notebook_Requirements_Register_v1.0.xlsx \
-        docs/requirements/requirements.md
+    python tools/requirements_to_md.py docs/requirements/Personal_Notebook_Requirements_Register_v1.0.xlsx docs/requirements/requirements.md
+
+The output always uses LF line endings, so the result is identical on Windows,
+Linux and macOS.
 """
 
 import sys
@@ -101,7 +102,8 @@ def main(src, dst):
             w(f"| {cell(r[0])} | {cell(r[1])} | {cell(r[2])} | {cell(r[4])} |")
     w("")
 
-    with open(dst, "w", encoding="utf-8") as f:
+    # newline="\n": on Windows, text mode would otherwise write CRLF.
+    with open(dst, "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(out))
     print(f"{len(reqs)} requirements written to {dst}")
 
