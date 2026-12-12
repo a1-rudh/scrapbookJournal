@@ -1,0 +1,1 @@
+This is the journaling app "I plan to create." Tehehehe
