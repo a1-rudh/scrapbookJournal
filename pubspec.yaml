@@ -1,0 +1,10 @@
+# Root of the Dart pub workspace (ADR-0006). Not a package of its own.
+# Add each new package under apps/ or packages/ to the workspace list.
+name: scrapbook_journal_workspace
+publish_to: none
+
+environment:
+  sdk: ^3.8.0
+
+workspace:
+  - packages/notebook_core

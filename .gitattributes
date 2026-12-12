@@ -1,0 +1,8 @@
+# Normalise line endings so formatting checks match on Windows and in CI
+# (ADR-0006).
+* text=auto eol=lf
+
+*.xlsx binary
+*.png binary
+*.jpg binary
+*.ttf binary

@@ -1,0 +1,15 @@
+name: notebook_core
+description: >-
+  Domain model and rules for Personal Notebook. Pure Dart: no Flutter,
+  no dart:io, no database.
+publish_to: none
+
+environment:
+  sdk: ^3.8.0
+
+resolution: workspace
+
+# No runtime dependencies. See docs/dependencies.md (PN-DEV-008).
+dev_dependencies:
+  lints: ">=5.1.0 <7.0.0"
+  test: ^1.25.0
