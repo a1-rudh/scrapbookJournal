@@ -1,0 +1,26 @@
+name: notebook
+description: Personal Notebook, a private, offline-first journal and notebook app.
+publish_to: none
+
+# Shown as the app's version. The number after "+" is the Android build number.
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.0
+
+resolution: workspace
+
+# Every dependency is justified in docs/dependencies.md (PN-DEV-008).
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.1.0
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  # Includes the Material icon font.
+  uses-material-design: true

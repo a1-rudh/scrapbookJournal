@@ -26,7 +26,7 @@ stays in memory; saving is P2. After each step, run the app on Windows, let
 the owner try it, and commit.
 
 - [x] 1. Record the Flutter decision (ADR-0002, workbook, mirror).
-- [ ] 2. Empty app that opens, added to the pub workspace.
+- [x] 2. Empty app that opens, added to the pub workspace.
 - [ ] 3. CI on Flutter: build Windows, an Android APK and Linux on every push,
       and attach the Windows and Android builds as downloads.
 - [ ] 4. Notebooks and entries in `notebook_core`, with repository interfaces.
@@ -45,7 +45,8 @@ Owner's choices for P1:
 
 ## Next step
 
-Step 2 of the P1 plan.
+Step 3 of the P1 plan. CI still uses the plain Dart SDK, so it can't resolve
+the workspace until step 3 is done. Don't push before then.
 
 ## Development environment
 
@@ -72,7 +73,6 @@ Step 2 of the P1 plan.
 
 - Confirm that `flutter devices` lists the phone. (`flutter doctor` is green,
   including Visual Studio Build Tools.)
-- Remove the duplicate local clone that was still on `p0-foundation`.
 - Choose a licence. The repository is public and has none, which means
   "all rights reserved".
 - Decide on the questions in section 7 of `docs/security/threat-model.md`.

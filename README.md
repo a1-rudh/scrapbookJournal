@@ -11,9 +11,9 @@ optional AI assistant runs locally.
 
 ## Status
 
-**Phase P0: requirements, architecture, threat model and repository.**
-No application code yet beyond the identity primitive in `notebook_core`.
-Everything under `docs/adr/` is **Proposed** until reviewed and accepted.
+**Phase P1: application shell and dashboard, in progress.** The app is a
+prototype: it opens, but doesn't save anything yet. `docs/status.md` has the
+current plan, and `docs/adr/README.md` shows which decisions are accepted.
 
 | Phase | Scope |
 |---|---|
@@ -41,32 +41,44 @@ Everything under `docs/adr/` is **Proposed** until reviewed and accepted.
 | `docs/adr/` | Architecture decision records. |
 | `docs/security/threat-model.md` | Threat model. |
 | `docs/dependencies.md` | Every dependency and why it is needed. |
+| `apps/notebook/` | The Flutter application. |
 | `packages/notebook_core/` | Pure-Dart domain core (no Flutter, no I/O). |
 | `tools/` | Repository tooling. |
 | `AGENTS.md` | Rules for coding agents and contributors. Read before changing anything. |
 
 ## Working on the code
 
-Requirements: Flutter (stable channel), which includes Dart 3.8 or newer.
-Until the Flutter app arrives in P1, the plain Dart SDK is enough.
+Requirements: Flutter 3.50 (stable channel), which includes Dart 3.14.
+Windows builds also need Build Tools for Visual Studio with the "Desktop
+development with C++" workload.
 
-Run these from the repository root. They work the same in PowerShell, Command
+To run the app on Windows:
+
+```sh
+cd apps/notebook
+flutter run -d windows
+```
+
+To run the checks, start from the repository root. These work the same in PowerShell, Command
 Prompt and bash:
 
 ```sh
-dart pub get
+flutter pub get
 dart format .
 dart analyze --fatal-infos
 cd packages/notebook_core
 dart test
+cd ../../apps/notebook
+flutter test
 cd ../..
 ```
 
-`dart pub get` resolves the whole workspace, `dart format` formats the code,
-`dart analyze` runs static analysis and `dart test` runs the tests.
+`flutter pub get` resolves the whole workspace, `dart format` formats the
+code, `dart analyze` runs static analysis, and `dart test` and `flutter test`
+run the tests.
 
-GitHub Actions runs the same checks on every push and pull request, on both
-Linux and Windows (`.github/workflows/ci.yml`).
+GitHub Actions runs checks on every push and pull request, on both Linux and
+Windows (`.github/workflows/ci.yml`).
 
 ## Changing requirements
 

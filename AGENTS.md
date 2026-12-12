@@ -76,7 +76,7 @@ or `ci`.
 ## Layout
 
 ```
-apps/notebook/            Flutter application (created in P1)
+apps/notebook/            Flutter application
 packages/notebook_core/   Domain model and rules, pure Dart
 packages/notebook_storage Persistence, created in P2
 packages/notebook_crypto  Key hierarchy and encryption, created in P6
@@ -87,10 +87,12 @@ tools/                    Repository tooling
 ## Checks (run before pushing; CI runs the same)
 
 ```sh
-dart pub get
+flutter pub get
 dart format .
 dart analyze --fatal-infos
 cd packages/notebook_core
 dart test
+cd ../../apps/notebook
+flutter test
 cd ../..
 ```
