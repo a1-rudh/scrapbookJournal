@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "Personal Notebook" "\0"
-            VALUE "FileDescription", "Personal Notebook" "\0"
+            VALUE "CompanyName", "MindScribe" "\0"
+            VALUE "FileDescription", "MindScribe" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "notebook" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 Personal Notebook. All rights reserved." "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 MindScribe. All rights reserved." "\0"
             VALUE "OriginalFilename", "notebook.exe" "\0"
-            VALUE "ProductName", "Personal Notebook" "\0"
+            VALUE "ProductName", "MindScribe" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

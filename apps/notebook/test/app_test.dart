@@ -5,7 +5,7 @@ void main() {
   testWidgets('the app opens and shows its name', (tester) async {
     await tester.pumpWidget(const NotebookApp());
 
-    expect(find.text('Personal Notebook'), findsOneWidget);
+    expect(find.text('MindScribe'), findsOneWidget);
     expect(find.text('Your notebooks will appear here'), findsOneWidget);
   });
 }

@@ -1,5 +1,5 @@
 name: notebook
-description: Personal Notebook, a private, offline-first journal and notebook app.
+description: MindScribe, a private, offline-first journal and notebook app.
 publish_to: none
 
 # Shown as the app's version. The number after "+" is the Android build number.

@@ -7,7 +7,7 @@ the next session, in any tool, can pick up without the previous chat.
 The project was set up in a claude.ai chat that can't be moved into VS Code.
 Everything that chat decided is recorded here and in `docs/`.
 
-_Last updated: 2026-12-12_
+_Last updated: 2026-12-13_
 
 ## Current phase
 
@@ -39,13 +39,17 @@ the owner try it, and commit.
 Owner's choices for P1:
 
 - Quick capture saves a journal entry dated today, in no notebook.
+- The app is called **MindScribe** (capital M and S, no space). It was
+  "Personal Notebook" until 2026-12-13. The workbook's file name, the `PN-`
+  IDs and the package names keep the old wording.
 - The app ID is `dev.scrapbookjournal.notebook`.
 - The owner runs all Git commands. Agents supply the commands and the commit
   message.
 
 ## Next step
 
-Step 4 of the P1 plan. Confirm first that CI is green on `p1-app-shell`.
+Step 4 of the P1 plan. CI passed on commit `46c169e`, and the app runs on the
+owner's Pixel 6a.
 
 The owner is sketching the dashboard for step 6 and wants to write parts of
 the app. Leave a small, explained piece of each step for them to code.
@@ -60,7 +64,10 @@ the app. Leave a small, explained piece of each step for them to code.
   Visual Studio IDE is deliberately not installed.
 - **Android builds:** Android Studio supplies the SDK, cmdline-tools and
   licences. Testing happens on the owner's Android phone over USB; there is
-  no emulator.
+  no emulator. On this PC, Flutter can't install the NDK by itself, because
+  `sdkmanager.bat` splits `ndk;<version>` at the semicolon. If a Flutter
+  upgrade needs a new NDK, run `android.exe sdk install "ndk/<version>"` from
+  the SDK's `cmdline-tools/latest/bin` folder.
 - Claude's cloud workspace (the claude.ai chat) can't download the Flutter or
   Dart SDK. All building and running happens on the owner's PC and in CI.
 
@@ -73,8 +80,6 @@ the app. Leave a small, explained piece of each step for them to code.
 
 ## Open items for the owner
 
-- Confirm that `flutter devices` lists the phone. (`flutter doctor` is green,
-  including Visual Studio Build Tools.)
 - Choose a licence. The repository is public and has none, which means
   "all rights reserved".
 - Decide on the questions in section 7 of `docs/security/threat-model.md`.

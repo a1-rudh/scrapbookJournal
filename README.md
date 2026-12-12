@@ -1,4 +1,4 @@
-# Personal Notebook (scrapbookJournal)
+# MindScribe (scrapbookJournal)
 
 A private, offline-first personal notebook: journaling, scrapbooking, ideas,
 goals, learning and project documentation in one place. It runs on Android,

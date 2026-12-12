@@ -1,6 +1,6 @@
 name: notebook_core
 description: >-
-  Domain model and rules for Personal Notebook. Pure Dart: no Flutter,
+  Domain model and rules for MindScribe. Pure Dart: no Flutter,
   no dart:io, no database.
 publish_to: none
 

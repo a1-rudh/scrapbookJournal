@@ -7,7 +7,7 @@ class NotebookApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Personal Notebook',
+      title: 'MindScribe',
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(
           seedColor: const Color.fromARGB(255, 154, 179, 43),
@@ -26,7 +26,7 @@ class _WelcomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Personal Notebook')),
+      appBar: AppBar(title: const Text('MindScribe')),
       body: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,

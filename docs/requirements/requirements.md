@@ -1,4 +1,4 @@
-# Personal Notebook — Requirements Register (PN-SRS-001 v1.0)
+# MindScribe — Requirements Register (PN-SRS-001 v1.0)
 
 > Generated from `Personal_Notebook_Requirements_Register_v1.0.xlsx` by
 > `tools/requirements_to_md.py`. The workbook is the source of truth; do not
@@ -9,7 +9,7 @@
 - **Document ID:** PN-SRS-001
 - **Version:** 1.0
 - **Status:** Pre-development baseline
-- **Product:** Personal Notebook
+- **Product:** MindScribe
 - **Platforms:** Android, iOS, Windows, Linux
 - **Development environment:** Windows, VS Code, Codex, GitHub
 - **Requirements count:** 348

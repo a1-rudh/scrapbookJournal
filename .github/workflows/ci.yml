@@ -95,7 +95,7 @@ jobs:
       - name: Attach the app to this run
         uses: actions/upload-artifact@v7
         with:
-          name: personal-notebook-windows
+          name: mindscribe-windows
           path: apps/notebook/build/windows/x64/runner/Release
           if-no-files-found: error
           retention-days: 14
@@ -132,7 +132,7 @@ jobs:
       - name: Attach the app to this run
         uses: actions/upload-artifact@v7
         with:
-          name: personal-notebook-android
+          name: mindscribe-android
           path: apps/notebook/build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
           retention-days: 14
