@@ -31,7 +31,7 @@ the owner try it, and commit.
       and attach the Windows and Android builds as downloads.
 - [x] 4. Notebooks and entries in `notebook_core`, with repository interfaces.
 - [x] 5. Navigation, theme, the "not saved yet" notice and the in-memory store.
-- [ ] 6. Dashboard: create, rename, pin, archive and restore notebooks.
+- [x] 6. Dashboard: create, rename, pin, archive and restore notebooks.
 - [ ] 7. Journal: several entries per day, editor, filter by notebook.
 - [ ] 8. Quick capture button.
 - [ ] 9. Benchmark on Windows and the phone; update the register's traceability.
@@ -50,15 +50,14 @@ Owner's choices for P1:
 
 ## Next step
 
-Step 6 of the P1 plan. CI passed on commit `dc76ce6`, and the app runs on the
+Step 7 of the P1 plan. CI passed on commit `dc76ce6`, and the app runs on the
 owner's Pixel 6a.
 
-The in-memory repositories exist in `apps/notebook/lib/src/data/` but no screen
-uses them yet. Step 6 connects the dashboard to them.
+The dashboard uses the in-memory notebook repository. Step 7 connects the
+journal repository, and makes a click on a notebook card open its entries.
 
 From step 5 on, the owner wants "vibe coding": they describe what they want
 and try the result, and the agent writes the code. Don't set coding exercises.
-The owner may still share a dashboard sketch for step 6.
 
 ## Development environment
 
