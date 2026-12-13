@@ -30,7 +30,7 @@ the owner try it, and commit.
 - [x] 3. CI on Flutter: build Windows, an Android APK and Linux on every push,
       and attach the Windows and Android builds as downloads.
 - [x] 4. Notebooks and entries in `notebook_core`, with repository interfaces.
-- [ ] 5. Navigation, theme, the "not saved yet" notice and the in-memory store.
+- [x] 5. Navigation, theme, the "not saved yet" notice and the in-memory store.
 - [ ] 6. Dashboard: create, rename, pin, archive and restore notebooks.
 - [ ] 7. Journal: several entries per day, editor, filter by notebook.
 - [ ] 8. Quick capture button.
@@ -43,16 +43,22 @@ Owner's choices for P1:
   "Personal Notebook" until 2026-12-13. The workbook's file name, the `PN-`
   IDs and the package names keep the old wording.
 - The app ID is `dev.scrapbookjournal.notebook`.
-- The owner runs all Git commands. Agents supply the commands and the commit
-  message.
+- The app follows the device's light or dark setting.
+- Agents make the commits. The owner merges the pull requests. Before asking
+  for approval, show the test results, open the app on Windows and say what
+  changed. The owner's review points go into later commits.
 
 ## Next step
 
-Step 5 of the P1 plan. CI passed on commit `dc76ce6`, and the app runs on the
+Step 6 of the P1 plan. CI passed on commit `dc76ce6`, and the app runs on the
 owner's Pixel 6a.
 
-The owner is sketching the dashboard for step 6 and wants to write parts of
-the app. Leave a small, explained piece of each step for them to code.
+The in-memory repositories exist in `apps/notebook/lib/src/data/` but no screen
+uses them yet. Step 6 connects the dashboard to them.
+
+From step 5 on, the owner wants "vibe coding": they describe what they want
+and try the result, and the agent writes the code. Don't set coding exercises.
+The owner may still share a dashboard sketch for step 6.
 
 ## Development environment
 

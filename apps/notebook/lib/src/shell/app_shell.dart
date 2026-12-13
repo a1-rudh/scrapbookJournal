@@ -1,0 +1,106 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../dashboard/dashboard_page.dart';
+import '../journal/journal_page.dart';
+import 'not_saved_notice.dart';
+
+/// The frame around every main page: the title, the notice and the
+/// navigation.
+///
+/// Wide windows get a rail down the side and narrow ones, such as phones, a
+/// bar along the bottom (PN-PLT-008).
+class AppShell extends StatefulWidget {
+  const AppShell({super.key});
+
+  @override
+  State<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends State<AppShell> {
+  static const _railFromWidth = 600.0;
+  static const _wideRailFromWidth = 1000.0;
+
+  static const _destinations = [
+    (
+      label: 'Notebooks',
+      icon: Icons.auto_stories_outlined,
+      selectedIcon: Icons.auto_stories,
+    ),
+    (
+      label: 'Journal',
+      icon: Icons.edit_note_outlined,
+      selectedIcon: Icons.edit_note,
+    ),
+  ];
+
+  int _selected = 0;
+
+  void _select(int index) => setState(() => _selected = index);
+
+  @override
+  Widget build(BuildContext context) {
+    final width = MediaQuery.sizeOf(context).width;
+    final hasRail = width >= _railFromWidth;
+    final isRailWide = width >= _wideRailFromWidth;
+
+    // IndexedStack keeps both pages alive, so switching doesn't lose your
+    // place.
+    final page = IndexedStack(
+      index: _selected,
+      children: const [DashboardPage(), JournalPage()],
+    );
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('MindScribe')),
+      body: SafeArea(
+        top: false,
+        child: Column(
+          children: [
+            const NotSavedNotice(),
+            Expanded(
+              child: hasRail
+                  ? Row(
+                      children: [
+                        NavigationRail(
+                          extended: isRailWide,
+                          minExtendedWidth: 200,
+                          labelType: isRailWide
+                              ? NavigationRailLabelType.none
+                              : NavigationRailLabelType.all,
+                          selectedIndex: _selected,
+                          onDestinationSelected: _select,
+                          destinations: [
+                            for (final d in _destinations)
+                              NavigationRailDestination(
+                                icon: Icon(d.icon),
+                                selectedIcon: Icon(d.selectedIcon),
+                                label: Text(d.label),
+                              ),
+                          ],
+                        ),
+                        const VerticalDivider(width: 1),
+                        Expanded(child: page),
+                      ],
+                    )
+                  : page,
+            ),
+          ],
+        ),
+      ),
+      bottomNavigationBar: hasRail
+          ? null
+          : NavigationBar(
+              selectedIndex: _selected,
+              onDestinationSelected: _select,
+              destinations: [
+                for (final d in _destinations)
+                  NavigationDestination(
+                    icon: Icon(d.icon),
+                    selectedIcon: Icon(d.selectedIcon),
+                    label: d.label,
+                  ),
+              ],
+            ),
+    );
+  }
+}
