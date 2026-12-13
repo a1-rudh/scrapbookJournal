@@ -9,5 +9,8 @@ export 'src/identity/entity_id.dart';
 export 'src/journal/journal_date.dart';
 export 'src/journal/journal_entry.dart';
 export 'src/journal/journal_repository.dart';
+export 'src/journal/mood.dart';
 export 'src/notebook/notebook.dart';
 export 'src/notebook/notebook_repository.dart';
+export 'src/tag/tag.dart';
+export 'src/tag/tag_repository.dart';

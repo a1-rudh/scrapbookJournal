@@ -7,6 +7,9 @@ import '../data/app_data.dart';
 import '../shell/confirm_leaving.dart';
 import '../theme/paper_sheet.dart';
 import 'date_text.dart';
+import 'entry_draft.dart';
+import 'entry_tools.dart';
+import 'mood_look.dart';
 
 /// Opens [entry] for editing, or a new entry if [entry] is null.
 ///
@@ -25,6 +28,9 @@ Future<void> openEntryEditor(
 );
 
 /// The page for writing an entry. Nothing changes until the user saves.
+///
+/// Wide windows have the tools on both sides of the paper. Elsewhere, a
+/// button above the title opens them (PN-PLT-008).
 class EntryEditorPage extends StatefulWidget {
   const EntryEditorPage({
     required this.data,
@@ -42,99 +48,40 @@ class EntryEditorPage extends StatefulWidget {
 }
 
 class _EntryEditorPageState extends State<EntryEditorPage> {
+  static const _sideToolsFromWidth = 1100.0;
   static const _fontSize = 16.0;
   static const _lineHeight = 28.0;
 
-  late final _title = TextEditingController(text: widget.entry?.title);
-  late final _text = TextEditingController(text: widget.entry?.text);
-
-  late final JournalDate _startDate =
-      widget.entry?.date ?? JournalDate.fromDateTime(DateTime.now());
-  late final EntityId? _startNotebookId =
-      widget.entry?.notebookId ?? widget.notebookId;
-
-  late JournalDate _date = _startDate;
-  late EntityId? _notebookId = _startNotebookId;
-
-  List<Notebook> _notebooks = const [];
-  bool _isSaving = false;
-
-  bool get _isBlank => _title.text.trim().isEmpty && _text.text.trim().isEmpty;
-
-  bool get _isChanged =>
-      _title.text != (widget.entry?.title ?? '') ||
-      _text.text != (widget.entry?.text ?? '') ||
-      _date != _startDate ||
-      _notebookId != _startNotebookId;
+  late final _draft = EntryDraft(
+    widget.data,
+    entry: widget.entry,
+    notebookId: widget.notebookId,
+  );
 
   @override
   void initState() {
     super.initState();
-    unawaited(_loadNotebooks());
+    unawaited(_draft.load());
   }
 
   @override
   void dispose() {
-    _title.dispose();
-    _text.dispose();
+    _draft.dispose();
     super.dispose();
   }
 
-  Future<void> _loadNotebooks() async {
-    final active = await widget.data.notebooks.list();
-    // An entry can be in an archived notebook. Offer that one too, so that
-    // the entry can stay where it is.
-    final startId = _startNotebookId;
-    final current = startId == null
-        ? null
-        : await widget.data.notebooks.find(startId);
-    if (!mounted) return;
-    setState(() {
-      _notebooks = [
-        ...active,
-        if (current != null && current.isArchived) current,
-      ];
-    });
-  }
-
-  Future<void> _pickDate() async {
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: DateTime(_date.year, _date.month, _date.day),
-      firstDate: DateTime(1900),
-      lastDate: DateTime(2200),
-    );
-    if (picked == null || !mounted) return;
-    setState(() => _date = JournalDate.fromDateTime(picked));
-  }
-
   Future<void> _save() async {
-    if (_isSaving || _isBlank) return;
-    setState(() => _isSaving = true);
+    if (!_draft.canSave) return;
     final messenger = ScaffoldMessenger.of(context);
-    final title = _title.text.trim();
-    final entry = widget.entry;
-    await widget.data.saveEntry(
-      entry == null
-          ? JournalEntry.create(
-              title: title,
-              text: _text.text,
-              date: _date,
-              notebookId: _notebookId,
-            )
-          : entry
-                .edit(title: title, text: _text.text, date: _date)
-                .moveTo(_notebookId),
-    );
-    if (_notebookId != _startNotebookId) _sayWhereItWent(messenger);
-    if (mounted) Navigator.pop(context);
+    await _draft.save();
+    if (!mounted) return;
+    if (_draft.wasMoved) _sayWhereItWent(messenger);
+    Navigator.pop(context);
   }
 
   /// A filed entry leaves the journal's list, so say where it is now.
   void _sayWhereItWent(ScaffoldMessengerState messenger) {
-    final notebook = _notebooks
-        .where((notebook) => notebook.id == _notebookId)
-        .firstOrNull;
+    final notebook = _draft.notebook;
     messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(
@@ -152,90 +99,122 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
     if (await confirmLeaving(context) && mounted) Navigator.pop(context);
   }
 
-  @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Listenable.merge([_title, _text]),
-    builder: (context, _) => PopScope(
-      canPop: !_isChanged,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && !_isSaving) unawaited(_leave());
-      },
-      child: Scaffold(
-        appBar: AppBar(
-          title: Text(widget.entry == null ? 'New entry' : 'Edit entry'),
-          actions: [
-            FilledButton.icon(
-              onPressed: _isBlank || !_isChanged || _isSaving ? null : _save,
-              icon: const Icon(Icons.check),
-              label: const Text('Save'),
-            ),
-            const SizedBox(width: 16),
-          ],
-        ),
-        body: SafeArea(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 760),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _filing(context),
-                    const SizedBox(height: 12),
-                    _titleField(context),
-                    const SizedBox(height: 16),
-                    _textField(context),
-                  ],
-                ),
-              ),
-            ),
+  Future<void> _showTools() => showModalBottomSheet<void>(
+    context: context,
+    isScrollControlled: true,
+    useSafeArea: true,
+    showDragHandle: true,
+    builder: (context) => Padding(
+      // Keeps the tag box above the on-screen keyboard.
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+        child: SizedBox(
+          width: double.infinity,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AboutEntryTools(draft: _draft),
+              WritingTools(draft: _draft),
+            ],
           ),
         ),
       ),
     ),
   );
 
-  /// The date and the notebook.
-  Widget _filing(BuildContext context) => Wrap(
-    spacing: 16,
-    runSpacing: 8,
-    crossAxisAlignment: WrapCrossAlignment.center,
-    children: [
-      OutlinedButton.icon(
-        onPressed: _pickDate,
-        icon: const Icon(Icons.calendar_today_outlined),
-        label: Text(dateText(context, _date)),
-      ),
-      ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 280),
-        child: DropdownButton<EntityId?>(
-          isExpanded: true,
-          // Until the list has loaded, only "No notebook" can be shown.
-          value: _notebooks.any((notebook) => notebook.id == _notebookId)
-              ? _notebookId
-              : null,
-          onChanged: (id) => setState(() => _notebookId = id),
-          items: [
-            const DropdownMenuItem(value: null, child: Text('No notebook')),
-            for (final notebook in _notebooks)
-              DropdownMenuItem(
-                value: notebook.id,
-                child: Text(
-                  notebook.isArchived
-                      ? '${notebook.name} (archived)'
-                      : notebook.name,
-                  overflow: TextOverflow.ellipsis,
-                ),
+  @override
+  Widget build(BuildContext context) {
+    final hasSideTools =
+        MediaQuery.sizeOf(context).width >= _sideToolsFromWidth;
+    return ListenableBuilder(
+      listenable: _draft,
+      builder: (context, _) => PopScope(
+        canPop: !_draft.isChanged,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop && !_draft.isSaving) unawaited(_leave());
+        },
+        child: Scaffold(
+          appBar: AppBar(
+            title: Text(_draft.isNew ? 'New entry' : 'Edit entry'),
+            actions: [
+              FilledButton.icon(
+                onPressed: _draft.canSave ? _save : null,
+                icon: const Icon(Icons.check),
+                label: const Text('Save'),
               ),
-          ],
+              const SizedBox(width: 16),
+            ],
+          ),
+          body: SafeArea(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (hasSideTools)
+                  _side(width: 280, child: AboutEntryTools(draft: _draft)),
+                // The key keeps the cursor where it is when the window is
+                // resized and the side tools come or go.
+                Expanded(
+                  key: const ValueKey('page'),
+                  child: _page(context, hasSideTools: hasSideTools),
+                ),
+                if (hasSideTools)
+                  _side(width: 180, child: WritingTools(draft: _draft)),
+              ],
+            ),
+          ),
         ),
       ),
-    ],
+    );
+  }
+
+  Widget _side({required double width, required Widget child}) => SizedBox(
+    width: width,
+    child: SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(24, 0, 12, 24),
+      child: child,
+    ),
   );
 
+  Widget _page(BuildContext context, {required bool hasSideTools}) =>
+      SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 760),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (!hasSideTools) _toolsButton(context),
+                _titleField(context),
+                const SizedBox(height: 16),
+                _textField(context),
+              ],
+            ),
+          ),
+        ),
+      );
+
+  /// Sums up what the entry is about, and opens the tools to change it.
+  Widget _toolsButton(BuildContext context) {
+    final summary = [
+      dateText(context, _draft.date),
+      _draft.notebook?.name ?? 'No notebook',
+      ?_draft.mood?.label,
+      for (final tag in _draft.tags) '#${tag.name}',
+    ].join('  \u00b7  ');
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: OutlinedButton.icon(
+        onPressed: _showTools,
+        icon: const Icon(Icons.tune),
+        label: Text(summary, maxLines: 2, overflow: TextOverflow.ellipsis),
+      ),
+    );
+  }
+
   Widget _titleField(BuildContext context) => TextField(
-    controller: _title,
+    controller: _draft.title,
     style: Theme.of(context).textTheme.headlineMedium,
     textCapitalization: TextCapitalization.sentences,
     textInputAction: TextInputAction.next,
@@ -253,8 +232,8 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
       lineSpacing:
           MediaQuery.textScalerOf(context).scale(_fontSize) * style.height!,
       child: TextField(
-        controller: _text,
-        autofocus: widget.entry == null,
+        controller: _draft.text,
+        autofocus: _draft.isNew,
         minLines: 14,
         maxLines: null,
         style: style,

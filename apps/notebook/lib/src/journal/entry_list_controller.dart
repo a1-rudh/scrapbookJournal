@@ -21,6 +21,7 @@ class EntryListController extends ChangeNotifier {
 
   List<JournalEntry> _entries = const [];
   Map<EntityId, Notebook> _notebooks = const {};
+  Map<EntityId, Tag> _tags = const {};
   bool _isLoaded = false;
   bool _hasMore = false;
   bool _isBusy = false;
@@ -37,6 +38,11 @@ class EntryListController extends ChangeNotifier {
   /// The notebook [entry] is in, or null if it is in none.
   Notebook? notebookOf(JournalEntry entry) => _notebooks[entry.notebookId];
 
+  /// The tags on [entry].
+  List<Tag> tagsOf(JournalEntry entry) => [
+    for (final id in entry.tagIds) ?_tags[id],
+  ];
+
   Future<void> reload() async {
     final generation = ++_generation;
     _isBusy = true;
@@ -51,7 +57,9 @@ class EntryListController extends ChangeNotifier {
       ...await _data.notebooks.list(),
       ...await _data.notebooks.list(archived: true),
     ];
+    final tags = await _data.tags.list();
     if (_isDisposed || generation != _generation) return;
+    _tags = {for (final tag in tags) tag.id: tag};
     _entries = entries;
     _notebooks = {for (final notebook in notebooks) notebook.id: notebook};
     _hasMore = entries.length == limit;

@@ -1,12 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:notebook_core/notebook_core.dart';
 
-/// One entry in a list: its title, the start of its text, and where it is
-/// filed.
+import 'mood_look.dart';
+
+/// One entry in a list: its title, the start of its text, and what it is
+/// about.
 class EntryCard extends StatelessWidget {
   const EntryCard({
     required this.entry,
     required this.notebookName,
+    required this.tags,
     required this.onTap,
     super.key,
   });
@@ -15,6 +18,7 @@ class EntryCard extends StatelessWidget {
 
   /// Null if the entry is in no notebook, or if that is already obvious.
   final String? notebookName;
+  final List<Tag> tags;
   final VoidCallback onTap;
 
   /// The start of the text, without blank lines.
@@ -38,6 +42,7 @@ class EntryCard extends StatelessWidget {
     final colors = theme.colorScheme;
     final time = _time(context);
     final notebookName = this.notebookName;
+    final mood = entry.mood;
     final small = theme.textTheme.bodySmall?.copyWith(
       color: colors.onSurfaceVariant,
     );
@@ -69,28 +74,25 @@ class EntryCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: theme.textTheme.bodyLarge,
                 ),
-              if (time != null || notebookName != null)
-                Row(
+              if (time != null ||
+                  notebookName != null ||
+                  mood != null ||
+                  tags.isNotEmpty)
+                Wrap(
+                  spacing: 16,
+                  runSpacing: 4,
                   children: [
                     if (time != null) Text(time, style: small),
-                    if (time != null && notebookName != null)
-                      const SizedBox(width: 16),
-                    if (notebookName != null) ...[
-                      Icon(
-                        Icons.auto_stories_outlined,
-                        size: 16,
-                        color: colors.onSurfaceVariant,
+                    if (notebookName != null)
+                      _detail(Icons.auto_stories_outlined, notebookName, small),
+                    if (mood != null) _detail(mood.icon, mood.label, small),
+                    for (final tag in tags)
+                      Text(
+                        '#${tag.name}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: small,
                       ),
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: Text(
-                          notebookName,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: small,
-                        ),
-                      ),
-                    ],
                   ],
                 ),
             ],
@@ -99,4 +101,20 @@ class EntryCard extends StatelessWidget {
       ),
     );
   }
+
+  Widget _detail(IconData icon, String text, TextStyle? style) => Row(
+    mainAxisSize: MainAxisSize.min,
+    spacing: 6,
+    children: [
+      Icon(icon, size: 16, color: style?.color),
+      Flexible(
+        child: Text(
+          text,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: style,
+        ),
+      ),
+    ],
+  );
 }

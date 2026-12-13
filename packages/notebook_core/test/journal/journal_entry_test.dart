@@ -44,7 +44,7 @@ void main() {
       text: 'We arrived.',
       date: JournalDate(2026, 12, 1),
       notebookId: EntityId.generate(),
-    );
+    ).withMood(Mood.good).withTags([EntityId.generate()]);
 
     void expectOnlyNotebookChanged(JournalEntry moved) {
       expect(moved.id, entry.id);
@@ -52,6 +52,8 @@ void main() {
       expect(moved.text, entry.text);
       expect(moved.date, entry.date);
       expect(moved.createdAt, entry.createdAt);
+      expect(moved.mood, entry.mood);
+      expect(moved.tagIds, entry.tagIds);
     }
 
     test('to another notebook changes only its notebook', () {
@@ -66,6 +68,23 @@ void main() {
       expect(moved.notebookId, isNull);
       expectOnlyNotebookChanged(moved);
     });
+  });
+
+  test('PN-JRN-012 a mood is optional and can be removed', () {
+    final entry = JournalEntry.create(text: 'Sun');
+    expect(entry.mood, isNull);
+    final happy = entry.withMood(Mood.great);
+    expect(happy.mood, Mood.great);
+    expect(happy.edit(title: 'New').mood, Mood.great);
+    expect(happy.withMood(null).mood, isNull);
+  });
+
+  test('PN-DAT-011 an entry can have several tags, each once', () {
+    final (a, b) = (EntityId.generate(), EntityId.generate());
+    final entry = JournalEntry.create(text: 'Sun').withTags([a, b, a]);
+    expect(entry.tagIds, [a, b]);
+    expect(entry.edit(text: 'Rain').tagIds, [a, b]);
+    expect(entry.withTags([b]).tagIds, [b]);
   });
 
   test('PN-JRN-009 the journal shows the latest date first', () {

@@ -1,0 +1,242 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:notebook_core/notebook_core.dart';
+
+import 'date_text.dart';
+import 'entry_draft.dart';
+import 'mood_look.dart';
+
+/// What the entry is about: its date, notebook, mood and tags.
+class AboutEntryTools extends StatelessWidget {
+  const AboutEntryTools({required this.draft, super.key});
+
+  final EntryDraft draft;
+
+  Future<void> _pickDate(BuildContext context) async {
+    final date = draft.date;
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: DateTime(date.year, date.month, date.day),
+      firstDate: DateTime(1900),
+      lastDate: DateTime(2200),
+    );
+    if (picked == null || !context.mounted) return;
+    draft.date = JournalDate.fromDateTime(picked);
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: draft,
+    builder: (context, _) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const _Heading('Date'),
+        OutlinedButton.icon(
+          onPressed: () => _pickDate(context),
+          icon: const Icon(Icons.calendar_today_outlined),
+          label: Text(dateText(context, draft.date)),
+        ),
+        const _Heading('Notebook'),
+        _notebookList(),
+        const _Heading('Mood'),
+        _moods(context),
+        const _Heading('Tags'),
+        _Tags(draft: draft),
+      ],
+    ),
+  );
+
+  Widget _notebookList() => DropdownButton<EntityId?>(
+    isExpanded: true,
+    // Until the list has loaded, only "No notebook" can be shown.
+    value: draft.notebook?.id,
+    onChanged: (id) => draft.notebookId = id,
+    items: [
+      const DropdownMenuItem(value: null, child: Text('No notebook')),
+      for (final notebook in draft.notebooks)
+        DropdownMenuItem(
+          value: notebook.id,
+          child: Text(
+            notebook.isArchived ? '${notebook.name} (archived)' : notebook.name,
+            overflow: TextOverflow.ellipsis,
+          ),
+        ),
+    ],
+  );
+
+  /// One face for each mood. Pressing the chosen one again removes it.
+  Widget _moods(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          children: [
+            for (final mood in Mood.values)
+              IconButton(
+                isSelected: draft.mood == mood,
+                tooltip: mood.label,
+                icon: Icon(mood.icon),
+                style: draft.mood == mood
+                    ? IconButton.styleFrom(
+                        backgroundColor: colors.primaryContainer,
+                        foregroundColor: colors.onPrimaryContainer,
+                      )
+                    : null,
+                onPressed: () => draft.mood = draft.mood == mood ? null : mood,
+              ),
+          ],
+        ),
+        Text(
+          draft.mood?.label ?? 'Optional',
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: colors.onSurfaceVariant,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The entry's tags, and a place to add more.
+class _Tags extends StatefulWidget {
+  const _Tags({required this.draft});
+
+  final EntryDraft draft;
+
+  @override
+  State<_Tags> createState() => _TagsState();
+}
+
+class _TagsState extends State<_Tags> {
+  static const _maxSuggestions = 8;
+
+  final _name = TextEditingController();
+  final _focus = FocusNode();
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  /// Adds what was typed. Commas separate several tags.
+  void _addTyped() {
+    _name.text.split(',').forEach(widget.draft.addTag);
+    _name.clear();
+    // Stay here, ready for the next tag.
+    _focus.requestFocus();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final draft = widget.draft;
+    final tags = draft.tags;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (tags.isNotEmpty)
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final tag in tags)
+                InputChip(
+                  key: ValueKey(tag.id),
+                  label: Text(tag.name),
+                  deleteButtonTooltipMessage: 'Remove ${tag.name}',
+                  onDeleted: () => draft.removeTag(tag),
+                ),
+            ],
+          ),
+        TextField(
+          controller: _name,
+          focusNode: _focus,
+          textInputAction: TextInputAction.done,
+          onEditingComplete: _addTyped,
+          decoration: InputDecoration(
+            hintText: 'Add a tag',
+            suffixIcon: IconButton(
+              onPressed: _addTyped,
+              tooltip: 'Add tag',
+              icon: const Icon(Icons.add),
+            ),
+          ),
+        ),
+        ValueListenableBuilder(
+          valueListenable: _name,
+          builder: (context, typed, _) => Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final tag
+                    in draft.suggestions(typed.text).take(_maxSuggestions))
+                  ActionChip(
+                    avatar: const Icon(Icons.add),
+                    label: Text(tag.name),
+                    onPressed: () {
+                      draft.addTag(tag.name);
+                      _name.clear();
+                    },
+                  ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Help with the writing itself. Only a word count for now.
+class WritingTools extends StatelessWidget {
+  const WritingTools({required this.draft, super.key});
+
+  final EntryDraft draft;
+
+  static final _word = RegExp(r'\S+');
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: draft.text,
+    builder: (context, _) {
+      final words = _word.allMatches(draft.text.text).length;
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const _Heading('Length'),
+          Text(
+            words == 1 ? '1 word' : '$words words',
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+        ],
+      );
+    },
+  );
+}
+
+class _Heading extends StatelessWidget {
+  const _Heading(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 20, bottom: 8),
+      child: Semantics(
+        header: true,
+        child: Text(
+          text,
+          style: theme.textTheme.titleSmall?.copyWith(
+            color: theme.colorScheme.primary,
+          ),
+        ),
+      ),
+    );
+  }
+}

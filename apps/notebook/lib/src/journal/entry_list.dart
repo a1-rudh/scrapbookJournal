@@ -135,6 +135,7 @@ class _EntryListState extends State<EntryList> {
               notebookName: widget.notebookId == null
                   ? _controller.notebookOf(entry)?.name
                   : null,
+              tags: _controller.tagsOf(entry),
               onTap: () => openEntryEditor(context, widget.data, entry: entry),
             ),
           ),

@@ -1,22 +1,30 @@
 import 'package:flutter/foundation.dart';
 import 'package:notebook_core/notebook_core.dart';
 
-/// The notebooks and journal entries that every page shares.
+/// The notebooks, journal entries and tags that every page shares.
 ///
 /// Save changes through here rather than through a repository, so that every
 /// page showing them hears about the change and reloads.
 class AppData extends ChangeNotifier {
-  AppData({required this.notebooks, required this.journal});
+  AppData({required this.notebooks, required this.journal, required this.tags});
 
   final NotebookRepository notebooks;
   final JournalRepository journal;
+  final TagRepository tags;
 
   Future<void> saveNotebook(Notebook notebook) async {
     await notebooks.save(notebook);
     notifyListeners();
   }
 
-  Future<void> saveEntry(JournalEntry entry) async {
+  /// Stores [entry], after the [tags] it uses.
+  Future<void> saveEntry(
+    JournalEntry entry, {
+    List<Tag> tags = const [],
+  }) async {
+    for (final tag in tags) {
+      await this.tags.save(tag);
+    }
     await journal.save(entry);
     notifyListeners();
   }
