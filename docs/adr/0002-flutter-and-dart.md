@@ -26,6 +26,8 @@ suitability open until benchmarked on Windows and Android.
   the UI layer has to be replaced.
 - Use pointer events for stylus input, which carry pressure, tilt and device
   kind where the platform reports them (PN-EDT-012, PN-EDT-015).
+- Draw with Flutter's older engine, **Skia**, on Windows. The default engine,
+  Impeller, failed the benchmark below. Android keeps the default.
 - Build for Windows, Android and Linux from P1. **iOS is left out until the
   owner has a Mac to build it on.** PN-PLT-002 still applies: iOS is
   postponed, not dropped.
@@ -42,6 +44,8 @@ suitability open until benchmarked on Windows and Android.
 - **Second risk: rich-text editing.** Flutter's rich-text editor packages
   vary in maturity. Because content is stored in our own format
   (ADR-0005), the editor can be swapped later without migrating data.
+- Skia on Windows is now the non-default choice, so a later Flutter release may
+  remove it. Run the benchmark with both engines after each Flutter upgrade.
 - Linux desktop builds are less widely used than mobile builds, so they need
   testing early, not just before release.
 
@@ -93,6 +97,50 @@ Flutter is rejected if any of these holds:
 
 If Flutter is rejected, a new ADR chooses the replacement. Only the UI layer
 is replaced (ADR-0006).
+
+### Results at the end of P1 (2026-12-13)
+
+Release builds made with Flutter 3.50.0, running `apps/notebook/benchmark/
+journaling.dart` with 1,000 made-up entries. Each of 8 rounds swipes from the
+newest entry to the oldest, then opens 10 entries and edits half of them.
+
+- **PC:** HP Pavilion Gaming 15 (i5-10300H, 16 GB RAM), Windows 11, 144 Hz.
+- **Phone:** Pixel 6a (6 GB RAM), Android 17, 60 Hz.
+
+| | Limit | PC, Skia (chosen) | PC, Impeller | Phone |
+|---|---|---|---|---|
+| Start-up | 5 s (phone) | 0.2–0.4 s | 0.9–1.7 s | 0.2–0.5 s |
+| Late frames, scrolling | 5% | 0.06–0.84% | **35–61%** | 0.04–0.13% |
+| Late frames, opening and editing | none set | 0.4–4.2% | 6–36% | 3.7–5.1% |
+| Idle memory, normal app | target 40–80 MB | 86 MB | 151 MB | 140 MB |
+| Memory after each round | 300 MB, target 80–150 MB | 180–252 MB | **300–426 MB** | 227–241 MB |
+| Memory after the last round, at rest | 300 MB, target 80–150 MB | 168 MB | 189 MB | 224 MB |
+| Memory keeps growing | no | no | no | no |
+
+How to read these numbers:
+
+- PC memory is the working set, which includes files Windows can share or drop.
+  The part only the app uses was 123 MB at rest after journaling. Phone memory
+  is PSS, except after each round, where it is resident memory.
+- Start-up on the PC was measured with the app's files already in Windows'
+  file cache. The first start after a reboot is slower.
+- On the PC with Skia, memory peaked at 322 MB for a moment. A video was also
+  playing in a browser during most of that run.
+- Phone figures after each round and while editing are from rounds 4–8. The
+  phone had already dropped the earlier log lines.
+- Impeller was slow even on a bare list without our cards (10% late, against
+  0.1% with Skia), so the cause is the engine and not our screens.
+
+**Against the conditions for rejecting Flutter:** none is met. Conditions 5 and
+6 can't be checked yet, nor can the tablet part of condition 3.
+
+**Missed targets, for the owner to decide on:** idle memory, and memory while
+journaling, are above the PN-PER-012 targets on both devices.
+
+**Known problem:** jumping from the oldest entry straight to the newest freezes
+the list for 0.4–0.6 seconds, because it lays out every entry in between.
+Dragging the scroll bar a long way may do the same. Look at this in P2, when
+lists start reading from the database.
 
 ## Alternatives considered
 

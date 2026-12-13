@@ -34,7 +34,7 @@ void main() {
       card.notebook.name,
   ];
 
-  testWidgets('PN-UI-003 create a notebook', (tester) async {
+  testWidgets('PN-UI-002 PN-UI-003 create a notebook', (tester) async {
     await open(tester, []);
     await tester.tap(find.text('New notebook'));
     await tester.pumpAndSettle();
