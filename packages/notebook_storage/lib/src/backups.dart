@@ -150,7 +150,6 @@ class Backups {
       if (draft.existsSync()) draft.deleteSync();
       final change = _lastChange(vault);
       _export(vault, draft.path, key);
-      draft.renameSync(safetyCopy);
       vault.execute('ATTACH ? AS other KEY ?', [backup, password]);
       return _inTransaction(vault, () {
         // Something saved since the safety copy would be lost by an undo.
@@ -158,9 +157,15 @@ class Backups {
           throw const BackupException(BackupProblem.failed);
         }
         final result = mergeOther(vault);
-        // If the notes already had everything, there is nothing to undo.
+        // If the notes already had everything, an earlier restore can still be
+        // undone, so keep its safety copy.
         final last = _lastChange(vault);
-        _setFact(vault, _restoredFact, last == change ? null : last);
+        if (last == change) {
+          draft.deleteSync();
+        } else {
+          draft.renameSync(safetyCopy);
+          _setFact(vault, _restoredFact, last);
+        }
         return result;
       });
     } finally {

@@ -231,7 +231,7 @@ void main() {
       final again = await pc.backups.restore(file, _password);
       expect(again, (addedEntries: 0, updatedEntries: 0, addedNotebooks: 0));
       expect(pc.everything(), after, reason: 'a second time adds nothing');
-      expect(await pc.backups.canUndoRestore(), isFalse);
+      expect(await pc.backups.canUndoRestore(), isTrue);
     });
 
     test('a tag with the same name becomes one tag', () async {
@@ -268,6 +268,17 @@ void main() {
       await pc.backups.undoRestore();
       expect(pc.everything(), before);
       expect(await pc.backups.canUndoRestore(), isFalse);
+    });
+
+    test('even if the same backup was restored twice', () async {
+      await phone.journal.save(JournalEntry.create(title: 'A', text: 'one'));
+      await pc.journal.save(JournalEntry.create(title: 'B', text: 'pc'));
+      final before = pc.everything();
+      final file = await phone.backUp();
+      await pc.backups.restore(file, _password);
+      await pc.backups.restore(file, _password);
+      await pc.backups.undoRestore();
+      expect(pc.everything(), before);
     });
 
     test('but not after writing something new', () async {
