@@ -5,8 +5,9 @@ import 'dart:typed_data';
 import 'package:path/path.dart' as p;
 import 'package:sqlite3/sqlite3.dart';
 
+import 'backups.dart';
+import 'connection.dart';
 import 'device_lock.dart';
-import 'schema.dart';
 import 'vault_exception.dart';
 
 /// The encrypted database that holds the user's notes.
@@ -14,7 +15,7 @@ import 'vault_exception.dart';
 /// A vault is a folder with two files: the database, encrypted by SQLCipher,
 /// and the key that opens it, locked by the device (ADR-0007).
 final class Vault {
-  Vault._(this.database);
+  Vault._(this.database, this.backups);
 
   static const databaseFile = 'notes.db';
   static const keyFile = 'notes.key';
@@ -24,6 +25,8 @@ final class Vault {
   static Future<void> _lastOpen = Future.value();
 
   final Database database;
+
+  final Backups backups;
 
   /// Opens the vault in [folder], or makes a new one if [folder] has none.
   ///
@@ -68,10 +71,33 @@ final class Vault {
     } else {
       key = await _makeKey(keyFile, deviceLock);
     }
-    return Vault._(_openDatabase(database.path, key));
+    final path = database.path;
+    final opened = openEncrypted(path, rawKey(key));
+    return Vault._(opened, Backups(opened, path: path, key: rawKey(key)));
   }
 
   void close() => database.close();
+
+  /// Moves notes that can't be opened to a folder of their own inside
+  /// [folder], so that [open] can start again and a backup can be restored.
+  /// Nothing is deleted.
+  static Future<void> setAside(Directory folder) async {
+    final moment = DateTime.now().millisecondsSinceEpoch;
+    final aside = Directory(p.join(folder.path, 'set-aside-$moment'));
+    await aside.create();
+    // The key goes last. If this stops halfway, the next start still finds a
+    // key, or notes without one, and never mixes old notes with a new key.
+    for (final name in [
+      '$databaseFile-wal',
+      '$databaseFile-shm',
+      '$databaseFile.before-restore',
+      databaseFile,
+      keyFile,
+    ]) {
+      final file = File(p.join(folder.path, name));
+      if (await file.exists()) await file.rename(p.join(aside.path, name));
+    }
+  }
 
   static Future<Uint8List> _readKey(File file, DeviceLock deviceLock) async {
     final Uint8List key;
@@ -107,38 +133,5 @@ final class Vault {
     }
     await draft.rename(file.path);
     return key;
-  }
-
-  static Database _openDatabase(String path, Uint8List key) {
-    final database = sqlite3.open(path);
-    try {
-      // Plain SQLite would ignore the key and save readable notes.
-      if (database.select('PRAGMA cipher_version').isEmpty) {
-        throw const VaultException(VaultProblem.noEncryption);
-      }
-      final hex = key.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
-      database
-        ..execute('''PRAGMA key = "x'$hex'"''')
-        // The first read fails if the key is wrong or the file is damaged.
-        ..select('SELECT count(*) FROM sqlite_master')
-        // Wait a moment if something else is using the file.
-        ..execute('PRAGMA busy_timeout = 5000')
-        ..execute('PRAGMA foreign_keys = ON')
-        // Wait for each save to reach the disk, so that a power cut can't
-        // lose it.
-        ..execute('PRAGMA journal_mode = WAL')
-        ..execute('PRAGMA synchronous = FULL')
-        // Never write readable temporary files (PN-SEC-019).
-        ..execute('PRAGMA temp_store = MEMORY');
-      updateSchema(database);
-      return database;
-    } on SqliteException {
-      // The message could quote the key, so don't pass it on (PN-SEC-020).
-      database.close();
-      throw const VaultException(VaultProblem.unreadable);
-    } on VaultException {
-      database.close();
-      rethrow;
-    }
   }
 }

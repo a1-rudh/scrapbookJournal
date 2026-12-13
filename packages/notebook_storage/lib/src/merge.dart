@@ -1,0 +1,174 @@
+import 'package:notebook_core/notebook_core.dart';
+import 'package:sqlite3/sqlite3.dart';
+
+/// What a restore did.
+typedef MergeResult = ({
+  int addedEntries,
+  int updatedEntries,
+  int addedNotebooks,
+});
+
+/// Adds everything in the attached database `other` to [database].
+///
+/// Things are the same if they have the same id (PN-DAT-001). The one that
+/// changed last is kept. An entry counts as one thing together with its page,
+/// so the writing of one copy never ends up under the title of the other.
+///
+/// Call it in a transaction.
+MergeResult mergeOther(Database database) {
+  _findSameTags(database);
+  database
+    ..execute('DROP TABLE IF EXISTS temp.incoming')
+    ..execute('DROP TABLE IF EXISTS temp.incoming_parts')
+    ..execute('DROP TABLE IF EXISTS temp.old_parts')
+    // The notebooks, tags and entries to take from the other database.
+    ..execute('''
+      CREATE TEMP TABLE incoming AS
+      SELECT theirs.id, theirs.type, ours.id IS NULL AS is_new
+      FROM (${_things('other')}) theirs
+      LEFT JOIN (${_things('main')}) ours ON ours.id = theirs.id
+      WHERE theirs.id NOT IN (SELECT theirs FROM temp.same_tags)
+        AND (ours.id IS NULL OR theirs.changed_at > ours.changed_at)''')
+    ..execute('''
+      CREATE TEMP TABLE incoming_parts AS
+      SELECT part FROM (${_parts('other')})
+      WHERE id IN (SELECT id FROM temp.incoming)''')
+    ..execute('''
+      CREATE TEMP TABLE old_parts AS
+      SELECT part FROM (${_parts('main')})
+      WHERE id IN (SELECT id FROM temp.incoming WHERE type = 'entry')''')
+    // Clear the older copies of entries.
+    ..execute('DELETE FROM main.blocks WHERE id IN temp.old_parts')
+    ..execute('DELETE FROM main.surfaces WHERE id IN temp.old_parts')
+    ..execute('DELETE FROM main.entry_tags WHERE entry_id IN temp.old_parts')
+    ..execute('DELETE FROM main.entries WHERE id IN temp.old_parts')
+    ..execute('''
+      DELETE FROM main.changes
+      WHERE entity_id IN temp.old_parts OR entity_id IN temp.incoming_parts''')
+    ..execute('''
+      DELETE FROM main.entities WHERE id IN temp.old_parts
+        AND id NOT IN temp.incoming_parts''')
+    // Add the newer ones.
+    ..execute('''
+      INSERT INTO main.entities (id, type, state, version)
+      SELECT id, type, state, version FROM other.entities
+      WHERE id IN temp.incoming_parts
+      ON CONFLICT DO UPDATE SET state = excluded.state,
+        version = max(version, excluded.version)''')
+    ..execute('''
+      INSERT INTO main.notebooks (id, name, created_at, is_pinned, is_archived)
+      SELECT id, name, created_at, is_pinned, is_archived
+      FROM other.notebooks WHERE id IN temp.incoming_parts
+      ON CONFLICT DO UPDATE SET name = excluded.name,
+        is_pinned = excluded.is_pinned, is_archived = excluded.is_archived''')
+    ..execute('''
+      INSERT INTO main.tags (id, name)
+      SELECT id, name FROM other.tags WHERE id IN temp.incoming_parts
+      ON CONFLICT DO UPDATE SET name = excluded.name''');
+  for (final table in ['entries', 'surfaces', 'blocks']) {
+    _copy(database, table, 'WHERE id IN temp.incoming_parts');
+  }
+  database
+    ..execute('''
+      INSERT OR IGNORE INTO main.entry_tags (entry_id, tag_id, position)
+      SELECT entry_id, coalesce(ours, tag_id), position
+      FROM other.entry_tags LEFT JOIN temp.same_tags ON theirs = tag_id
+      WHERE entry_id IN temp.incoming_parts
+      ORDER BY entry_id, position''')
+    // Keep the moment of each change, so that the last one also wins next time.
+    ..execute('''
+      INSERT INTO main.changes (entity_id, version, changed_at)
+      SELECT e.id, e.version, c.changed_at
+      FROM other.changes c JOIN main.entities e ON e.id = c.entity_id
+      WHERE c.entity_id IN temp.incoming_parts
+      ORDER BY c.number''');
+
+  int count(String type, {required bool isNew}) =>
+      database
+              .select(
+                'SELECT count(*) FROM temp.incoming WHERE type = ? AND is_new = ?',
+                [type, isNew ? 1 : 0],
+              )
+              .single
+              .values
+              .single!
+          as int;
+  return (
+    addedEntries: count('entry', isNew: true),
+    updatedEntries: count('entry', isNew: false),
+    addedNotebooks: count('notebook', isNew: true),
+  );
+}
+
+/// Makes [database] hold exactly the notes in the attached database `other`.
+///
+/// Call it in a transaction.
+void replaceWithOther(Database database) {
+  for (final table in _noteTables.reversed) {
+    database.execute('DELETE FROM main.$table');
+  }
+  for (final table in _noteTables) {
+    _copy(database, table);
+  }
+}
+
+/// Every table except `device_facts`. Each comes after the tables it points
+/// to. Add new tables here, and to [mergeOther].
+const _noteTables = [
+  'entities',
+  'notebooks',
+  'tags',
+  'entries',
+  'entry_tags',
+  'surfaces',
+  'blocks',
+  'changes',
+];
+
+void _copy(Database database, String table, [String where = '']) => database
+    .execute('INSERT INTO main.$table SELECT * FROM other.$table $where');
+
+/// Finds tags with the same name but another id, because they were made on two
+/// devices. The user means one tag, so it keeps the id it has here.
+void _findSameTags(Database database) {
+  database
+    ..execute('DROP TABLE IF EXISTS temp.same_tags')
+    ..execute(
+      'CREATE TEMP TABLE same_tags (theirs TEXT PRIMARY KEY, ours TEXT)',
+    );
+  String key(Row row) => Tag.cleanName(row['name'] as String).toLowerCase();
+  final ours = {
+    for (final row in database.select('SELECT id, name FROM main.tags'))
+      key(row): row['id'],
+  };
+  final theirs = database.select(
+    'SELECT id, name FROM other.tags WHERE id NOT IN (SELECT id FROM main.tags)',
+  );
+  for (final row in theirs) {
+    if (ours[key(row)] case final id?) {
+      database.execute('INSERT INTO temp.same_tags VALUES (?, ?)', [
+        row['id'],
+        id,
+      ]);
+    }
+  }
+}
+
+/// The notebooks, tags and entries in [from], and when each last changed.
+String _things(String from) =>
+    '''
+  SELECT e.id, e.type, max(coalesce(c.changed_at, 0)) AS changed_at
+  FROM (${_parts(from)}) p
+  JOIN $from.entities e ON e.id = p.id
+  LEFT JOIN $from.changes c ON c.entity_id = p.part
+  GROUP BY e.id''';
+
+/// Each thing in [from] with the ids of all it is made of, its own included.
+String _parts(String from) =>
+    '''
+  SELECT id, id AS part FROM $from.notebooks
+  UNION ALL SELECT id, id FROM $from.tags
+  UNION ALL SELECT id, id FROM $from.entries
+  UNION ALL SELECT owner_id, id FROM $from.surfaces
+  UNION ALL SELECT s.owner_id, b.id
+  FROM $from.surfaces s JOIN $from.blocks b ON b.surface_id = s.id''';
