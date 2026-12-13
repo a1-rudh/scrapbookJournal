@@ -7,7 +7,7 @@ the next session, in any tool, can pick up without the previous chat.
 The project was set up in a claude.ai chat that can't be moved into VS Code.
 Everything that chat decided is recorded here and in `docs/`.
 
-_Last updated: 2026-12-13_
+_Last updated: 2026-12-14_
 
 ## Current phase
 
@@ -62,13 +62,25 @@ Owner's choices for P1:
 
 ## Next step
 
-P2 step 4: delete entries and notebooks, with a trash. A restore must not bring
+**First finish P2 step 3**, on branch `p2-backup`. It is built and pushed, but
+has no pull request yet. On 2026-12-14 the owner made a backup on the phone and
+restored it on the PC. The notes arrived, but the open window didn't show the
+new notebook. That is fixed, and so is undo after restoring the same file twice.
+Still to do:
+
+1. Check GitHub's results for the last commit on the branch.
+2. Build the newest version for the PC and the phone. The PC still has the one
+   without either fix, and the phone lacks the undo fix.
+3. Let the owner check that the notebooks from both devices are on the PC, and try a restore again.
+4. Then open the pull request page.
+
+**After that:** P2 step 4: delete entries and notebooks, with a trash. A restore must not bring
 back what was deleted later than the backup: `mergeOther` in `merge.dart`
 compares the time of the last change, so moving to the trash must count as one.
 
 Steps 1 to 3 are done. Notes are saved in an encrypted database, and entries
 save themselves within two seconds while writing (`EntryDraft`). Backups are one
-file with a password (ADR-0008). Trying a backup on the phone is still to do.
+file with a password (ADR-0008).
 
 **The owner's real notes may now be on their PC and phone.** So:
 
