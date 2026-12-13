@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -43,13 +44,42 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(box, findsNothing);
-      expect(find.text('Saved to your journal'), findsOneWidget);
+      expect(find.text('Saved as PostIt #1'), findsOneWidget);
       final entry = (await saved()).single;
       expect(entry.text, 'Buy chestnuts');
       expect(entry.notebookId, isNull);
       expect(entry.date, JournalDate.fromDateTime(DateTime.now()));
     });
   }
+
+  testWidgets('PN-UI-016 captures are numbered until they get a title', (
+    tester,
+  ) async {
+    await data.saveEntry(JournalEntry.create(text: 'Not a capture'));
+    await data.capture('First');
+    await data.capture('Second');
+    await openApp(tester);
+    await tester.tap(find.text('Journal'));
+    await tester.pumpAndSettle();
+    expect(find.bySemanticsLabel(RegExp('Quick capture')), findsWidgets);
+    expect(find.byIcon(Icons.bolt), findsNWidgets(3), reason: 'and the button');
+    expect(find.text('PostIt #2'), findsOneWidget);
+
+    await tester.tap(find.text('PostIt #1'));
+    await tester.pumpAndSettle();
+    final title = find.byWidgetPredicate(
+      (widget) =>
+          widget is TextField && widget.decoration?.hintText == 'PostIt #1',
+    );
+    await tester.enterText(title, 'Shopping');
+    await tester.pump();
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(find.text('Shopping'), findsOneWidget);
+    expect(find.text('PostIt #1'), findsNothing);
+    expect(find.byIcon(Icons.bolt), findsNWidgets(3), reason: 'still a PostIt');
+    expect((await data.capture('Third')).postItNumber, 3);
+  });
 
   testWidgets('PN-GEN-010 the keyboard opens and saves a capture', (
     tester,
@@ -62,6 +92,24 @@ void main() {
     await press(tester, LogicalKeyboardKey.enter);
     expect((await saved()).single.text, 'From the keyboard');
   });
+
+  testWidgets(
+    'the box mentions Ctrl+Enter only where there is a keyboard',
+    (tester) async {
+      await openApp(tester);
+      await press(tester, LogicalKeyboardKey.keyN);
+      expect(
+        find.textContaining('Ctrl+Enter'),
+        debugDefaultTargetPlatformOverride == TargetPlatform.windows
+            ? findsOneWidget
+            : findsNothing,
+      );
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.windows,
+      TargetPlatform.android,
+    }),
+  );
 
   testWidgets('PN-UI-010 capture works while writing an entry', (tester) async {
     await openApp(tester);

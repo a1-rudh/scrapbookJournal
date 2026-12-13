@@ -20,6 +20,9 @@ abstract interface class JournalRepository {
   /// The entry with this [id], or null if there isn't one.
   Future<JournalEntry?> find(EntityId id);
 
+  /// The highest [JournalEntry.postItNumber] so far, or 0 if there is none.
+  Future<int> lastPostItNumber();
+
   /// Adds [entry], or replaces the stored one with the same id.
   Future<void> save(JournalEntry entry);
 }

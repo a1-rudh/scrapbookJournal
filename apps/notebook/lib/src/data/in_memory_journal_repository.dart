@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:notebook_core/notebook_core.dart';
 
 /// Keeps journal entries in memory, so they are lost when the app closes. P2
@@ -22,6 +24,12 @@ final class InMemoryJournalRepository implements JournalRepository {
 
   @override
   Future<JournalEntry?> find(EntityId id) async => _entries[id];
+
+  @override
+  Future<int> lastPostItNumber() async => _entries.values.fold<int>(
+    0,
+    (highest, entry) => max(highest, entry.postItNumber ?? 0),
+  );
 
   @override
   Future<void> save(JournalEntry entry) async {

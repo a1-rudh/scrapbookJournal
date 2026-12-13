@@ -12,6 +12,7 @@ phase, and the workbook has the requirements behind each phase.
 | 7 | Journal: write, edit, date and file entries | Done |
 | 8 | Quick capture. The Journal tab shows only entries in no notebook, unless you turn on "All entries" | Done |
 | 8b | Tools beside the page: date, notebook, mood and tags on the left, word count on the right | Done |
+| 8c | Quick captures as yellow "PostIt #1" notes, emoji moods, and an "Up to" line | Done |
 | 9 | Speed and memory tests with 1,000 entries on the PC and phone | Next |
 | 10 | Linking highlighted text to a notebook or entry | On hold |
 
@@ -30,7 +31,7 @@ diagrams. It comes before P2, because P2 decides how entries are saved.
 | P6 | Password, encryption and recovery |
 | P7 | Search, older versions of entries, and backups |
 | P8 | Sync between the PC and phone, through the owner's own server |
-| P9 | Optional AI assistant that runs on the device, including a **writing coach** |
+| P9 | Optional AI assistant that runs on the device, including a **writing coach** and suggested headings for PostIts |
 | P10 | Turning entries into stories, and sharing them privately |
 | P11 | Git integration and other extras |
 | P12 | Final testing and tuning on every device |
@@ -41,6 +42,8 @@ owner's writing without approval (PN-AI-010, PN-AI-011).
 
 ## Ideas without a place yet
 
+- **The name "PostIt":** Post-it is a 3M trademark. Choose another name, such
+  as "Sticky note", before the app goes to other people.
 - **Diary look:** spiral rings, an elastic band and a matching app icon. The
   owner is still thinking about it. Draw our own; don't copy the picture they
   shared, because its owner is unknown and this repository is public.

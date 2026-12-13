@@ -1,14 +1,13 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:notebook_core/notebook_core.dart';
 
-/// The face and the word the app shows for each mood.
+/// The emoji and the word the app shows for each mood.
 extension MoodLook on Mood {
-  IconData get icon => switch (this) {
-    Mood.great => Icons.sentiment_very_satisfied,
-    Mood.good => Icons.sentiment_satisfied,
-    Mood.okay => Icons.sentiment_neutral,
-    Mood.low => Icons.sentiment_dissatisfied,
-    Mood.rough => Icons.sentiment_very_dissatisfied,
+  String get emoji => switch (this) {
+    Mood.great => '😄',
+    Mood.good => '🙂',
+    Mood.okay => '😐',
+    Mood.low => '😔',
+    Mood.rough => '😣',
   };
 
   String get label => switch (this) {

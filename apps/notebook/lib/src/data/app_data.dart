@@ -28,4 +28,13 @@ class AppData extends ChangeNotifier {
     await journal.save(entry);
     notifyListeners();
   }
+
+  /// Stores a quick capture as the next PostIt, dated today and in no
+  /// notebook (PN-UI-011).
+  Future<JournalEntry> capture(String text) async {
+    final number = await journal.lastPostItNumber() + 1;
+    final entry = JournalEntry.create(text: text, postItNumber: number);
+    await saveEntry(entry);
+    return entry;
+  }
 }

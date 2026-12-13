@@ -5,6 +5,7 @@ import 'package:notebook_core/notebook_core.dart';
 
 import '../data/app_data.dart';
 import '../shell/confirm_leaving.dart';
+import '../shell/save_shortcut.dart';
 import '../theme/paper_sheet.dart';
 import 'date_text.dart';
 import 'entry_draft.dart';
@@ -134,33 +135,41 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
         onPopInvokedWithResult: (didPop, _) {
           if (!didPop && !_draft.isSaving) unawaited(_leave());
         },
-        child: Scaffold(
-          appBar: AppBar(
-            title: Text(_draft.isNew ? 'New entry' : 'Edit entry'),
-            actions: [
-              FilledButton.icon(
-                onPressed: _draft.canSave ? _save : null,
-                icon: const Icon(Icons.check),
-                label: const Text('Save'),
-              ),
-              const SizedBox(width: 16),
-            ],
-          ),
-          body: SafeArea(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (hasSideTools)
-                  _side(width: 280, child: AboutEntryTools(draft: _draft)),
-                // The key keeps the cursor where it is when the window is
-                // resized and the side tools come or go.
-                Expanded(
-                  key: const ValueKey('page'),
-                  child: _page(context, hasSideTools: hasSideTools),
+        child: SaveShortcut(
+          onSave: _save,
+          child: Scaffold(
+            appBar: AppBar(
+              title: Text(_draft.isNew ? 'New entry' : 'Edit entry'),
+              actions: [
+                Tooltip(
+                  message: SaveShortcut.isWorthShowing(context)
+                      ? 'Save (Ctrl+Enter)'
+                      : 'Save',
+                  child: FilledButton.icon(
+                    onPressed: _draft.canSave ? _save : null,
+                    icon: const Icon(Icons.check),
+                    label: const Text('Save'),
+                  ),
                 ),
-                if (hasSideTools)
-                  _side(width: 180, child: WritingTools(draft: _draft)),
+                const SizedBox(width: 16),
               ],
+            ),
+            body: SafeArea(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (hasSideTools)
+                    _side(width: 280, child: AboutEntryTools(draft: _draft)),
+                  // The key keeps the cursor where it is when the window is
+                  // resized and the side tools come or go.
+                  Expanded(
+                    key: const ValueKey('page'),
+                    child: _page(context, hasSideTools: hasSideTools),
+                  ),
+                  if (hasSideTools)
+                    _side(width: 180, child: WritingTools(draft: _draft)),
+                ],
+              ),
             ),
           ),
         ),
@@ -200,7 +209,8 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
     final summary = [
       dateText(context, _draft.date),
       _draft.notebook?.name ?? 'No notebook',
-      ?_draft.mood?.label,
+      if (_draft.mood case final mood?) '${mood.emoji} ${mood.label}',
+      if (_draft.upTo.text.trim() case final upTo when upTo.isNotEmpty) upTo,
       for (final tag in _draft.tags) '#${tag.name}',
     ].join('  \u00b7  ');
     return Padding(
@@ -218,8 +228,8 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
     style: Theme.of(context).textTheme.headlineMedium,
     textCapitalization: TextCapitalization.sentences,
     textInputAction: TextInputAction.next,
-    decoration: const InputDecoration(
-      hintText: 'Title (optional)',
+    decoration: InputDecoration(
+      hintText: _draft.postIt ?? 'Title (optional)',
       border: InputBorder.none,
     ),
   );

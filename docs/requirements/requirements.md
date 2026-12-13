@@ -12,7 +12,7 @@
 - **Product:** MindScribe
 - **Platforms:** Android, iOS, Windows, Linux
 - **Development environment:** Windows, VS Code, Codex, GitHub
-- **Requirements count:** 349
+- **Requirements count:** 351
 - **Open decisions:** 22
 - **Acceptance scenarios:** 20
 
@@ -27,7 +27,7 @@
 7. Use the Acceptance Tests sheet to track end-to-end verification scenarios.
 8. Print the Requirements sheet in landscape orientation; it is configured to repeat the header row and fit to page width.
 
-Priority counts: MUST 268, SHOULD 60, FUTURE 5, BASELINE 4, DEFERRED 4, TBD 4, PROPOSED 4.
+Priority counts: MUST 268, SHOULD 62, FUTURE 5, BASELINE 4, DEFERRED 4, TBD 4, PROPOSED 4.
 
 ## Development phases
 
@@ -91,6 +91,7 @@ Priority counts: MUST 268, SHOULD 60, FUTURE 5, BASELINE 4, DEFERRED 4, TBD 4, P
 - **PN-UI-013** [MUST] The interface shall prioritise usability over reproducing physical notebook dimensions.
 - **PN-UI-014** [MUST] The application shall provide an archive or trash area for recoverable deleted content.
 - **PN-UI-015** [SHOULD] The application should provide recent-content and relevant activity views.
+- **PN-UI-016** [SHOULD] Quick captures should stay recognisable in entry lists and carry a numbered default name until the user gives them a title.
 
 ### Journal
 
@@ -108,6 +109,7 @@ Priority counts: MUST 268, SHOULD 60, FUTURE 5, BASELINE 4, DEFERRED 4, TBD 4, P
 - **PN-JRN-012** [SHOULD] Journal entries should support optional mood and reflection metadata.
 - **PN-JRN-013** [MUST] Journal entries shall retain their identity when moved between notebooks.
 - **PN-JRN-014** [MUST] Journal entries shall remain usable independently of linked projects, people or documents.
+- **PN-JRN-015** [SHOULD] Journal entries should support an optional free-text note, which may include emoji, about what the user was doing.
 
 ### Notebook Documents
 

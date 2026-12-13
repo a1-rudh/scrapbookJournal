@@ -79,6 +79,25 @@ void main() {
     expect(happy.withMood(null).mood, isNull);
   });
 
+  test('PN-JRN-015 what the user was up to is free text', () {
+    final entry = JournalEntry.create(text: 'Sun');
+    expect(entry.upTo, isEmpty);
+    final busy = entry.edit(upTo: '💻 Coding and ☕ coffee');
+    expect(busy.upTo, '💻 Coding and ☕ coffee');
+    expect(busy.withMood(Mood.good).moveTo(null).upTo, busy.upTo);
+    expect(busy.edit(upTo: '').upTo, isEmpty);
+  });
+
+  test('PN-UI-016 a quick capture keeps its number through every change', () {
+    expect(JournalEntry.create(text: 'Sun').postItNumber, isNull);
+    final changed = JournalEntry.create(text: 'Sun', postItNumber: 3)
+        .edit(title: 'Weather')
+        .moveTo(EntityId.generate())
+        .withMood(Mood.good)
+        .withTags([EntityId.generate()]);
+    expect(changed.postItNumber, 3);
+  });
+
   test('PN-DAT-011 an entry can have several tags, each once', () {
     final (a, b) = (EntityId.generate(), EntityId.generate());
     final entry = JournalEntry.create(text: 'Sun').withTags([a, b, a]);
