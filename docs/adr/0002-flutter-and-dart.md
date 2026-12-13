@@ -100,9 +100,10 @@ is replaced (ADR-0006).
 
 ### Results at the end of P1 (2026-12-13)
 
-Release builds made with Flutter 3.50.0, running `apps/notebook/benchmark/
-journaling.dart` with 1,000 made-up entries. Each of 8 rounds swipes from the
-newest entry to the oldest, then opens 10 entries and edits half of them.
+Release builds made with Flutter 3.50.0, running
+`apps/notebook/benchmark/journaling.dart` with 1,000 made-up entries. Each of 8
+rounds swipes from the newest entry to the oldest, then opens 10 entries and
+edits half of them.
 
 - **PC:** HP Pavilion Gaming 15 (i5-10300H, 16 GB RAM), Windows 11, 144 Hz.
 - **Phone:** Pixel 6a (6 GB RAM), Android 17, 60 Hz.
