@@ -13,6 +13,7 @@ is superseded by a new record, which links back to the old one.
 | [0005](0005-content-block-model.md) | Editor-independent content block model | Accepted | PN-TBD-006 |
 | [0006](0006-repository-and-package-layout.md) | Repository and package layout | Accepted | — |
 | [0007](0007-key-hierarchy.md) | Key hierarchy for encryption and recovery | Proposed | PN-TBD-004, PN-TBD-005 |
+| [0008](0008-backups.md) | Backups are one encrypted database file | Accepted | PN-TBD-014 |
 
 ## Status values
 

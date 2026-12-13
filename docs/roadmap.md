@@ -24,8 +24,8 @@ The owner approved this plan on 2026-12-13.
 |---|---|---|
 | 1 | An encrypted database, tested on the PC and phone. Nothing new to see. | Done |
 | 2 | Notes are still there after closing the app. They save while you type. | Done |
-| 3 | Backup and restore: one file, protected by a password you choose | Next |
-| 4 | Delete entries and notebooks, with a trash to restore them from | |
+| 3 | Backup and restore: one file, protected by a password you choose | Done |
+| 4 | Delete entries and notebooks, with a trash to restore them from | Next |
 | 5 | Collections, and dragging notebook cards into your own order | |
 | 6 | Speed and memory tests again, and a fix for the half-second freeze | |
 
@@ -49,7 +49,7 @@ resize and overlap.
 | P4 | Headings, lists and tables; an endless canvas; **diagrams** whose lines stay joined when you move things (PN-EDT-018). May run into P5. |
 | P5 | Goals, activities, ideas, learning, projects and people |
 | P6 | Password, encryption and recovery |
-| P7 | Search, older versions of entries, and backups |
+| P7 | Search and older versions of entries. Backups came early, in P2. |
 | P8 | Sync between the PC and phone, through the owner's own server |
 | P9 | Optional AI assistant that runs on the device, including a **writing coach** and suggested headings for PostIts |
 | P10 | Turning entries into stories, and sharing them privately |

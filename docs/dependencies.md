@@ -22,6 +22,8 @@ Considered and not used:
 - **`flutter_secure_storage`:** it can delete the stored key when a read fails,
   which would lose the user's notes (ADR-0007).
 - **`path_provider`:** about 12 more packages, to look up one folder.
+- **`file_selector`:** needs Developer Mode to build on Windows and can't save
+  files on Android. The app opens the system's own file windows (ADR-0008).
 
 ## Development only
 

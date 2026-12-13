@@ -90,7 +90,7 @@ app doesn't save there.
 - Anyone using the unlocked Windows account or phone can open the app and read
   the notes. The password in P6 changes that.
 - Resetting the device, uninstalling the app on Android, or losing `notes.key`
-  makes the notes unreadable. The backup in P2 is the way back.
+  makes the notes unreadable. The backup (ADR-0008) is the way back.
 - The app never deletes or replaces an existing key. That is why it doesn't use
   `flutter_secure_storage`: on Windows that package deletes its file when a
   read fails, and on Android it does so by default.
