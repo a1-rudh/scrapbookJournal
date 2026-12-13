@@ -7,6 +7,7 @@ import 'package:notebook_core/notebook_core.dart';
 import '../data/app_data.dart';
 import '../journal/post_it.dart';
 import '../shell/confirm_leaving.dart';
+import '../shell/save_shortcut.dart';
 
 const _captureKeys = SingleActivator(
   LogicalKeyboardKey.keyN,
@@ -91,48 +92,51 @@ class _QuickCaptureDialogState extends State<_QuickCaptureDialog> {
   @override
   Widget build(BuildContext context) => CallbackShortcuts(
     bindings: {
-      const SingleActivator(LogicalKeyboardKey.enter, control: true): _save,
       // Stops Ctrl+N from opening a second box on top of this one.
       _captureKeys: () {},
     },
-    child: ListenableBuilder(
-      listenable: _text,
-      builder: (context, _) => PopScope<JournalEntry>(
-        canPop: _isBlank,
-        onPopInvokedWithResult: (didPop, _) {
-          if (!didPop) unawaited(_leave());
-        },
-        child: AlertDialog(
-          title: const Text('Quick capture'),
-          scrollable: true,
-          content: SizedBox(
-            width: 480,
-            child: TextField(
-              controller: _text,
-              autofocus: true,
-              minLines: 5,
-              maxLines: 10,
-              textCapitalization: TextCapitalization.sentences,
-              decoration: const InputDecoration(
-                hintText: "What's on your mind?",
-                helperText:
-                    "Goes into today's journal. "
-                    'You can put it in a notebook later.',
-                helperMaxLines: 4,
-                border: OutlineInputBorder(),
+    child: SaveShortcut(
+      onSave: _save,
+      child: ListenableBuilder(
+        listenable: _text,
+        builder: (context, _) => PopScope<JournalEntry>(
+          canPop: _isBlank,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) unawaited(_leave());
+          },
+          child: AlertDialog(
+            title: const Text('Quick capture'),
+            scrollable: true,
+            content: SizedBox(
+              width: 480,
+              child: TextField(
+                controller: _text,
+                autofocus: true,
+                minLines: 5,
+                maxLines: 10,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: InputDecoration(
+                  hintText: "What's on your mind?",
+                  helperText:
+                      "Goes into today's journal. "
+                      'You can put it in a notebook later.'
+                      '${SaveShortcut.isWorthShowing(context) ? '\nCtrl+Enter saves it.' : ''}',
+                  helperMaxLines: 4,
+                  border: const OutlineInputBorder(),
+                ),
               ),
             ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.maybePop(context),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: _isBlank ? null : _save,
+                child: const Text('Save'),
+              ),
+            ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.maybePop(context),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: _isBlank ? null : _save,
-              child: const Text('Save'),
-            ),
-          ],
         ),
       ),
     ),

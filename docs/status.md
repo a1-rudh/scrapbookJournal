@@ -61,9 +61,9 @@ Owner's choices for P1:
 
 ## Next step
 
-Steps 7, 8 and 8b are in pull request #4, waiting for the owner to merge. Their
-review points are step 8c, which is committed after that pull request. Don't
-push it until #4 is merged, or it will join #4. Then step 9.
+Pull request #4 (steps 7, 8 and 8b) is merged. Step 8c, with Ctrl+Enter to save
+in quick capture and on the writing page, is in the next pull request. Then
+step 9.
 
 Finding entries by tag can wait; the owner is in no hurry for it.
 

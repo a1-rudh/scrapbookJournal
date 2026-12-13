@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -91,6 +92,24 @@ void main() {
     await press(tester, LogicalKeyboardKey.enter);
     expect((await saved()).single.text, 'From the keyboard');
   });
+
+  testWidgets(
+    'the box mentions Ctrl+Enter only where there is a keyboard',
+    (tester) async {
+      await openApp(tester);
+      await press(tester, LogicalKeyboardKey.keyN);
+      expect(
+        find.textContaining('Ctrl+Enter'),
+        debugDefaultTargetPlatformOverride == TargetPlatform.windows
+            ? findsOneWidget
+            : findsNothing,
+      );
+    },
+    variant: const TargetPlatformVariant({
+      TargetPlatform.windows,
+      TargetPlatform.android,
+    }),
+  );
 
   testWidgets('PN-UI-010 capture works while writing an entry', (tester) async {
     await openApp(tester);

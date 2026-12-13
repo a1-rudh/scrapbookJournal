@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:notebook/src/app.dart';
@@ -78,6 +79,45 @@ void main() {
     final newer = tester.getTopLeft(find.text('Thursday, March 5, 2026')).dy;
     final older = tester.getTopLeft(find.text('Wednesday, March 4, 2026')).dy;
     expect(newer, lessThan(older));
+  });
+
+  group('PN-GEN-010 Ctrl+Enter', () {
+    Future<void> pressCtrlEnter(WidgetTester tester) async {
+      await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
+      await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+      await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('saves while writing, without adding a line', (tester) async {
+      await openJournal(tester);
+      await tapText(tester, 'New entry');
+      await write(tester, text: 'Long walk');
+      await pressCtrlEnter(tester);
+      expect((await saved()).single.text, 'Long walk');
+      expect(find.text('My journal'), findsOneWidget);
+    });
+
+    testWidgets('saves when no text box is in use', (tester) async {
+      tester.view.physicalSize = const Size(1280, 720);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await data.saveEntry(JournalEntry.create(title: 'Trip'));
+      await openJournal(tester);
+      await tapText(tester, 'Trip');
+      await tester.tap(find.byTooltip('Great'));
+      await tester.pump();
+      await pressCtrlEnter(tester);
+      expect((await saved()).single.mood, Mood.great);
+    });
+
+    testWidgets('does nothing on a blank entry', (tester) async {
+      await openJournal(tester);
+      await tapText(tester, 'New entry');
+      await pressCtrlEnter(tester);
+      expect(find.text('New entry'), findsOneWidget);
+      expect(await saved(), isEmpty);
+    });
   });
 
   testWidgets('a blank entry cannot be saved', (tester) async {
