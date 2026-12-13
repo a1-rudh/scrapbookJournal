@@ -5,7 +5,8 @@ import 'date_text.dart';
 import 'entry_draft.dart';
 import 'mood_look.dart';
 
-/// What the entry is about: its date, notebook, mood and tags.
+/// What the entry is about: its date, notebook, mood, tags and what the user
+/// was up to.
 class AboutEntryTools extends StatelessWidget {
   const AboutEntryTools({required this.draft, super.key});
 
@@ -39,6 +40,8 @@ class AboutEntryTools extends StatelessWidget {
         _notebookList(),
         const _Heading('Mood'),
         _moods(context),
+        const _Heading('Up to'),
+        _upTo(context),
         const _Heading('Tags'),
         _Tags(draft: draft),
       ],
@@ -63,7 +66,22 @@ class AboutEntryTools extends StatelessWidget {
     ],
   );
 
-  /// One face for each mood. Pressing the chosen one again removes it.
+  /// Anything the user types, emojis included.
+  Widget _upTo(BuildContext context) => TextField(
+    controller: draft.upTo,
+    textCapitalization: TextCapitalization.sentences,
+    textInputAction: TextInputAction.done,
+    decoration: InputDecoration(
+      hintText: '💻 Coding, ☕ coffee...',
+      // Phones have emojis on their keyboard already.
+      helperText: Theme.of(context).platform == TargetPlatform.windows
+          ? 'Windows key + . opens the emojis'
+          : null,
+      helperMaxLines: 2,
+    ),
+  );
+
+  /// One emoji for each mood. Pressing the chosen one again removes it.
   Widget _moods(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
@@ -76,7 +94,10 @@ class AboutEntryTools extends StatelessWidget {
               IconButton(
                 isSelected: draft.mood == mood,
                 tooltip: mood.label,
-                icon: Icon(mood.icon),
+                // The tooltip already says which mood it is.
+                icon: ExcludeSemantics(
+                  child: Text(mood.emoji, style: const TextStyle(fontSize: 22)),
+                ),
                 style: draft.mood == mood
                     ? IconButton.styleFrom(
                         backgroundColor: colors.primaryContainer,

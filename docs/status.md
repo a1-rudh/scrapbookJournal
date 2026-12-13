@@ -39,6 +39,9 @@ the owner try it, and commit.
       no notebook, unless "All entries" is on.
 - [x] 8b. Tools beside the page: date, notebook, mood and tags on the left, word
       count on the right. Narrow windows open them from a button.
+- [x] 8c. Review points: quick captures look like yellow notes named "PostIt #1"
+      and so on until they get a title; moods are emojis; a free-text "Up to"
+      line (PN-UI-016, PN-JRN-015).
 - [ ] 9. Benchmark on Windows and the phone; update the register's traceability.
 - [ ] 10. **On hold.** Proof of concept: highlight text in an entry and link it to a notebook
       or another entry. Requested by the owner on 2026-12-13. See the open item
@@ -58,15 +61,9 @@ Owner's choices for P1:
 
 ## Next step
 
-Steps 7, 8 and 8b work for the owner and are in a pull request for them to
-merge. Next, their review points from 2026-12-13, then step 9:
-
-- Quick captures should be recognisable in the list, with an icon or
-  thumbnail. Entries don't record how they were made yet.
-- Moods should be emojis.
-- An entry should also be able to say what the owner was up to, not only their
-  mood. The register has mood and reflection (PN-JRN-012) but not this, so
-  agree on what it means and add a requirement first (PN-DEV-013).
+Steps 7, 8 and 8b are in pull request #4, waiting for the owner to merge. Their
+review points are step 8c, which is committed after that pull request. Don't
+push it until #4 is merged, or it will join #4. Then step 9.
 
 Finding entries by tag can wait; the owner is in no hurry for it.
 
@@ -77,8 +74,8 @@ so that all open pages refresh. `EntryDraft` holds an entry while it is being
 written, and the page and its side tools share it. New tools for the writing
 page go in `entry_tools.dart`.
 
-The five moods (Great, Good, Okay, Low, Rough) are the agent's choice. Settle
-them with the emoji change, before P2 stores them.
+P2 stores the five mood names (Great, Good, Okay, Low, Rough), so change them
+before then or not at all.
 
 From step 5 on, the owner wants "vibe coding": they describe what they want
 and try the result, and the agent writes the code. Don't set coding exercises.

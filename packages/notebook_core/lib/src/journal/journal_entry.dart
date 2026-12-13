@@ -17,7 +17,9 @@ final class JournalEntry {
     required this.createdAt,
     this.notebookId,
     this.mood,
+    this.upTo = '',
     this.tagIds = const {},
+    this.postItNumber,
   });
 
   /// Makes a new entry with a new [id].
@@ -29,6 +31,7 @@ final class JournalEntry {
     String text = '',
     JournalDate? date,
     EntityId? notebookId,
+    int? postItNumber,
     DateTime? now,
   }) {
     final moment = now ?? DateTime.now();
@@ -39,6 +42,7 @@ final class JournalEntry {
       date: date ?? JournalDate.fromDateTime(moment),
       createdAt: moment.toUtc(),
       notebookId: notebookId,
+      postItNumber: postItNumber,
     );
   }
 
@@ -58,14 +62,28 @@ final class JournalEntry {
   /// How it felt, or null if the user didn't say (PN-JRN-012).
   final Mood? mood;
 
+  /// What the user was doing, in their own words and emojis, or empty
+  /// (PN-JRN-015).
+  final String upTo;
+
+  /// Set if the entry came from quick capture: 1 for the first one, 2 for the
+  /// next. It never changes, so the entry stays recognisable (PN-UI-016).
+  final int? postItNumber;
+
   /// The tags on this entry, in the order they were added (PN-DAT-011).
   final Set<EntityId> tagIds;
 
   /// Changes the parts that are given and keeps the rest.
-  JournalEntry edit({String? title, String? text, JournalDate? date}) => _copy(
+  JournalEntry edit({
+    String? title,
+    String? text,
+    JournalDate? date,
+    String? upTo,
+  }) => _copy(
     title: title,
     text: text,
     date: date,
+    upTo: upTo,
     notebookId: notebookId,
     mood: mood,
   );
@@ -94,6 +112,7 @@ final class JournalEntry {
     String? title,
     String? text,
     JournalDate? date,
+    String? upTo,
     Set<EntityId>? tagIds,
   }) => JournalEntry(
     id: id,
@@ -103,7 +122,9 @@ final class JournalEntry {
     createdAt: createdAt,
     notebookId: notebookId,
     mood: mood,
+    upTo: upTo ?? this.upTo,
     tagIds: tagIds ?? this.tagIds,
+    postItNumber: postItNumber,
   );
 
   /// Journal order: latest [date] first, then the newest entry first.

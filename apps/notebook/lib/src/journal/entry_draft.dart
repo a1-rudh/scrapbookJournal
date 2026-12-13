@@ -3,6 +3,7 @@ import 'package:flutter/widgets.dart';
 import 'package:notebook_core/notebook_core.dart';
 
 import '../data/app_data.dart';
+import 'post_it.dart';
 
 /// An entry while it is being written. Nothing is stored until [save].
 ///
@@ -13,10 +14,12 @@ class EntryDraft extends ChangeNotifier {
     : _entry = entry,
       title = TextEditingController(text: entry?.title),
       text = TextEditingController(text: entry?.text),
+      upTo = TextEditingController(text: entry?.upTo),
       _startDate = entry?.date ?? JournalDate.fromDateTime(DateTime.now()),
       _startNotebookId = entry?.notebookId ?? notebookId {
     title.addListener(notifyListeners);
     text.addListener(notifyListeners);
+    upTo.addListener(notifyListeners);
   }
 
   final AppData _data;
@@ -26,6 +29,9 @@ class EntryDraft extends ChangeNotifier {
 
   final TextEditingController title;
   final TextEditingController text;
+
+  /// What the user was doing.
+  final TextEditingController upTo;
 
   late JournalDate _date = _startDate;
   late EntityId? _notebookId = _startNotebookId;
@@ -39,6 +45,9 @@ class EntryDraft extends ChangeNotifier {
 
   bool get isNew => _entry == null;
 
+  /// The entry's name while it has no title, if it was a quick capture.
+  String? get postIt => postItName(_entry);
+
   bool get isSaving => _isSaving;
 
   bool get isBlank => title.text.trim().isEmpty && text.text.trim().isEmpty;
@@ -46,6 +55,7 @@ class EntryDraft extends ChangeNotifier {
   bool get isChanged =>
       title.text != (_entry?.title ?? '') ||
       text.text != (_entry?.text ?? '') ||
+      upTo.text.trim() != (_entry?.upTo ?? '') ||
       date != _startDate ||
       wasMoved ||
       mood != _entry?.mood ||
@@ -139,7 +149,12 @@ class EntryDraft extends ChangeNotifier {
     final entry = _entry ?? JournalEntry.create();
     await _data.saveEntry(
       entry
-          .edit(title: title.text.trim(), text: text.text, date: _date)
+          .edit(
+            title: title.text.trim(),
+            text: text.text,
+            date: _date,
+            upTo: upTo.text.trim(),
+          )
           .moveTo(_notebookId)
           .withMood(_mood)
           .withTags(_tagIds),
@@ -153,6 +168,7 @@ class EntryDraft extends ChangeNotifier {
     _isDisposed = true;
     title.dispose();
     text.dispose();
+    upTo.dispose();
     super.dispose();
   }
 }

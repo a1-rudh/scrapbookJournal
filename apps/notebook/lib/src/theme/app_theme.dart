@@ -61,3 +61,8 @@ TextStyle? _serif(TextStyle? style) => style?.copyWith(
   fontFamily: 'Georgia',
   fontFamilyFallback: const ['Noto Serif', 'serif'],
 );
+
+/// Sticky-note yellow, darker at night.
+Color postItColor(Brightness brightness) => brightness == Brightness.light
+    ? const Color(0xFFFFF1A8)
+    : const Color(0xFF453B14);

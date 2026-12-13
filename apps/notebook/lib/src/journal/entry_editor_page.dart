@@ -200,7 +200,8 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
     final summary = [
       dateText(context, _draft.date),
       _draft.notebook?.name ?? 'No notebook',
-      ?_draft.mood?.label,
+      if (_draft.mood case final mood?) '${mood.emoji} ${mood.label}',
+      if (_draft.upTo.text.trim() case final upTo when upTo.isNotEmpty) upTo,
       for (final tag in _draft.tags) '#${tag.name}',
     ].join('  \u00b7  ');
     return Padding(
@@ -218,8 +219,8 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
     style: Theme.of(context).textTheme.headlineMedium,
     textCapitalization: TextCapitalization.sentences,
     textInputAction: TextInputAction.next,
-    decoration: const InputDecoration(
-      hintText: 'Title (optional)',
+    decoration: InputDecoration(
+      hintText: _draft.postIt ?? 'Title (optional)',
       border: InputBorder.none,
     ),
   );

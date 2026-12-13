@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:notebook_core/notebook_core.dart';
 
 import '../data/app_data.dart';
+import '../journal/post_it.dart';
 import '../shell/confirm_leaving.dart';
 
 const _captureKeys = SingleActivator(
@@ -17,14 +18,14 @@ const _captureKeys = SingleActivator(
 /// journal entry dated today, in no notebook (PN-UI-010, PN-UI-011).
 Future<void> openQuickCapture(BuildContext context, AppData data) async {
   final messenger = ScaffoldMessenger.of(context);
-  final isSaved = await showDialog<bool>(
+  final entry = await showDialog<JournalEntry>(
     context: context,
     builder: (_) => _QuickCaptureDialog(data: data),
   );
-  if (isSaved != true) return;
+  if (entry == null) return;
   messenger
     ..hideCurrentSnackBar()
-    ..showSnackBar(const SnackBar(content: Text('Saved to your journal')));
+    ..showSnackBar(SnackBar(content: Text('Saved as ${postItName(entry)}')));
 }
 
 /// Opens quick capture from anywhere in the app with Ctrl+N (PN-GEN-010).
@@ -79,8 +80,8 @@ class _QuickCaptureDialogState extends State<_QuickCaptureDialog> {
   Future<void> _save() async {
     if (_isSaving || _isBlank) return;
     _isSaving = true;
-    await widget.data.saveEntry(JournalEntry.create(text: _text.text.trim()));
-    if (mounted) Navigator.pop(context, true);
+    final entry = await widget.data.capture(_text.text.trim());
+    if (mounted) Navigator.pop(context, entry);
   }
 
   Future<void> _leave() async {
@@ -96,7 +97,7 @@ class _QuickCaptureDialogState extends State<_QuickCaptureDialog> {
     },
     child: ListenableBuilder(
       listenable: _text,
-      builder: (context, _) => PopScope<bool>(
+      builder: (context, _) => PopScope<JournalEntry>(
         canPop: _isBlank,
         onPopInvokedWithResult: (didPop, _) {
           if (!didPop) unawaited(_leave());

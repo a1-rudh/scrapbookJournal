@@ -187,6 +187,8 @@ void main() {
   });
 
   group('tools beside the page', () {
+    final upTo = field('💻 Coding, ☕ coffee...');
+
     void useSize(WidgetTester tester, Size size) {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
@@ -203,30 +205,34 @@ void main() {
       ('desktop', const Size(1280, 720)),
       ('phone', const Size(400, 800)),
     ]) {
-      testWidgets('PN-JRN-012 PN-DAT-011 set mood and tags on a $name', (
-        tester,
-      ) async {
-        useSize(tester, size);
-        final isPhone = name == 'phone';
-        await openJournal(tester);
-        await tapText(tester, 'New entry');
-        await write(tester, text: 'Learned about widgets');
-        if (isPhone) await openTools(tester);
-        expect(find.text('3 words'), findsOneWidget);
-        await tester.tap(find.byTooltip('Good'));
-        await addTag(tester, '#programming, life');
-        await addTag(tester, 'Life');
-        if (isPhone) await closeTools(tester);
-        await tapText(tester, 'Save');
+      testWidgets(
+        'PN-JRN-012 PN-JRN-015 PN-DAT-011 mood, up to and tags on a $name',
+        (tester) async {
+          useSize(tester, size);
+          final isPhone = name == 'phone';
+          await openJournal(tester);
+          await tapText(tester, 'New entry');
+          await write(tester, text: 'Learned about widgets');
+          if (isPhone) await openTools(tester);
+          expect(find.text('3 words'), findsOneWidget);
+          await tester.tap(find.byTooltip('Good'));
+          await tester.enterText(upTo, '💻 Coding, ☕ coffee');
+          await addTag(tester, '#programming, life');
+          await addTag(tester, 'Life');
+          if (isPhone) await closeTools(tester);
+          await tapText(tester, 'Save');
 
-        final entry = (await saved()).single;
-        expect(entry.mood, Mood.good);
-        final tags = await data.tags.list();
-        expect(tags.map((tag) => tag.name), ['life', 'programming']);
-        expect(entry.tagIds, tags.map((tag) => tag.id).toSet());
-        expect(find.text('#programming'), findsOneWidget);
-        expect(find.text('Good'), findsOneWidget);
-      });
+          final entry = (await saved()).single;
+          expect(entry.mood, Mood.good);
+          expect(entry.upTo, '💻 Coding, ☕ coffee');
+          expect(find.text('💻 Coding, ☕ coffee'), findsOneWidget);
+          final tags = await data.tags.list();
+          expect(tags.map((tag) => tag.name), ['life', 'programming']);
+          expect(entry.tagIds, tags.map((tag) => tag.id).toSet());
+          expect(find.text('#programming'), findsOneWidget);
+          expect(find.text('🙂 Good'), findsOneWidget);
+        },
+      );
     }
 
     testWidgets('a tag used before is offered again', (tester) async {
