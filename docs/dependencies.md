@@ -13,14 +13,24 @@ community packages. Never add one just to save a few lines.
 | `flutter` (SDK) | `apps/notebook` | The UI toolkit (ADR-0002). |
 | `material_ui` | `apps/notebook` | The Flutter team's buttons, cards, dialogs and theming. Flutter 3.47 moved these out of the SDK and deprecated `package:flutter/material.dart` in favour of this package, so it replaces part of Flutter rather than adding something new. |
 
+| `sqlite3` | `notebook_storage` | The database, with a ready-made SQLCipher build for every platform (ADR-0003). It checks each downloaded library against a known hash. The older `sqlcipher_flutter_libs` is discontinued. SQLCipher and OpenSSL have their own licences, so the app must show their notices before it is released. |
+| `path` | `notebook_storage` | The Dart team's package for joining file paths. `sqlite3` already needs it. |
+| `ffi` | `apps/notebook` | The Dart team's helpers for calling Windows, used to lock the key with the Data Protection API. `sqlite3` already needs it. |
+
+Considered and not used:
+
+- **`flutter_secure_storage`:** it can delete the stored key when a read fails,
+  which would lose the user's notes (ADR-0007).
+- **`path_provider`:** about 12 more packages, to look up one folder.
+
 ## Development only
 
 | Package | Used by | Why |
 |---|---|---|
-| `lints` | `notebook_core` | The Dart team's recommended lint set, used by `dart analyze`. |
+| `lints` | `notebook_core`, `notebook_storage` | The Dart team's recommended lint set, used by `dart analyze`. |
 | `flutter_lints` | `apps/notebook` | The Flutter team's lint set. It adds Flutter-specific checks to `lints`. |
 | `flutter_test` (SDK) | `apps/notebook` | Flutter's test tools, for testing screens without a device (PN-DEV-006). |
-| `test` | `notebook_core` | The standard Dart test runner (PN-DEV-006). |
+| `test` | `notebook_core`, `notebook_storage` | The standard Dart test runner (PN-DEV-006). |
 
 ## Tooling and CI
 

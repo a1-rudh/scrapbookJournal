@@ -4,7 +4,7 @@ What we plan to build, in order. The owner agreed this order on 2026-12-13. It
 can change as they try things. `docs/status.md` has the detail for the current
 phase, and the workbook has the requirements behind each phase.
 
-## P1: the app and its basic screens (now)
+## P1: the app and its basic screens (done)
 
 | Step | What you get | Status |
 |---|---|---|
@@ -16,17 +16,37 @@ phase, and the workbook has the requirements behind each phase.
 | 9 | Speed and memory tests with 1,000 entries on the PC and phone | Done |
 | 10 | Linking highlighted text to a notebook or entry | On hold |
 
-After P1 there is a **planning session** on pictures, drawing and connected
-diagrams. It comes before P2, because P2 decides how entries are saved.
+## P2: saving (now)
+
+The owner approved this plan on 2026-12-13.
+
+| Step | What you get | Status |
+|---|---|---|
+| 1 | An encrypted database, tested on the PC and phone. Nothing new to see. | Done |
+| 2 | Notes are still there after closing the app. They save while you type. | Next |
+| 3 | Backup and restore: one file, protected by a password you choose | |
+| 4 | Delete entries and notebooks, with a trash to restore them from | |
+| 5 | Collections, and dragging notebook cards into your own order | |
+| 6 | Speed and memory tests again, and a fix for the half-second freeze | |
+
+## After P2: scrapbook pages
+
+An entry starts as plain writing. Adding a picture or a drawing turns it into a
+scrapbook page, where the writing, pictures and drawings are boxes to drag,
+resize and overlap.
+
+| Step | What you get |
+|---|---|
+| 1 | Pictures from files or the phone's gallery, placed anywhere |
+| 2 | A reading view on the phone: the boxes in one readable column. A button shows the whole page, and you can zoom. |
+| 3 | A drawing box, with pen colours, thickness and an eraser |
 
 ## Later phases
 
 | Phase | What you get |
 |---|---|
-| P2 | Real saving, so nothing is lost when the app closes. Collections. |
-| Early P4 | Pictures in entries, brought forward to come after P2. |
 | P3 | Longer documents with pages, the block system, and **templates** |
-| P4 | Headings, lists and tables; an endless canvas; **drawing on pages** with a pen or finger; **diagrams** whose lines stay joined when you move things (PN-EDT-018). May run into P5. |
+| P4 | Headings, lists and tables; an endless canvas; **diagrams** whose lines stay joined when you move things (PN-EDT-018). May run into P5. |
 | P5 | Goals, activities, ideas, learning, projects and people |
 | P6 | Password, encryption and recovery |
 | P7 | Search, older versions of entries, and backups |

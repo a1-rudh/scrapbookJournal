@@ -79,6 +79,24 @@ OS keystore (biometric-gated, per device) ─────────► device 
   justification (PN-SEC-007, PN-DEV-008). No custom cryptography
   (PN-SEC-008).
 
+### Until P6 (owner's choice, 2026-12-13)
+
+P2 encrypts from the first saved note, before there is a password screen. The
+database has its own random 256-bit key, stored next to it in `notes.key`.
+That file is locked by the device: by the Data Protection API on Windows, and
+by a Keystore key with AES-256-GCM on Android. Linux has no lock yet, so the
+app doesn't save there.
+
+- Anyone using the unlocked Windows account or phone can open the app and read
+  the notes. The password in P6 changes that.
+- Resetting the device, uninstalling the app on Android, or losing `notes.key`
+  makes the notes unreadable. The backup in P2 is the way back.
+- The app never deletes or replaces an existing key. That is why it doesn't use
+  `flutter_secure_storage`: on Windows that package deletes its file when a
+  read fails, and on Android it does so by default.
+- P6 wraps this key with the Vault Data Key, or changes the key with SQLCipher's
+  `rekey`. No notes have to be converted.
+
 ## Consequences
 
 - A copied database, copied attachments or a copied backup can't be decrypted

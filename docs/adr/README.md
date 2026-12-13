@@ -6,12 +6,12 @@ is superseded by a new record, which links back to the old one.
 
 | ADR | Title | Status | Open decision |
 |---|---|---|---|
-| [0001](0001-record-architecture-decisions.md) | Record architecture decisions | Proposed | — |
+| [0001](0001-record-architecture-decisions.md) | Record architecture decisions | Accepted | — |
 | [0002](0002-flutter-and-dart.md) | Flutter and Dart for the application | Accepted (provisional) | PN-TBD-002 |
-| [0003](0003-sqlite-with-sqlcipher.md) | SQLite with SQLCipher for local storage | Proposed | PN-TBD-003 |
-| [0004](0004-entity-identity.md) | Permanent UUIDv4 entity identity | Proposed | — |
-| [0005](0005-content-block-model.md) | Editor-independent content block model | Proposed | PN-TBD-006 |
-| [0006](0006-repository-and-package-layout.md) | Repository and package layout | Proposed | — |
+| [0003](0003-sqlite-with-sqlcipher.md) | SQLite with SQLCipher for local storage | Accepted | PN-TBD-003 |
+| [0004](0004-entity-identity.md) | Permanent UUIDv4 entity identity | Accepted | — |
+| [0005](0005-content-block-model.md) | Editor-independent content block model | Accepted | PN-TBD-006 |
+| [0006](0006-repository-and-package-layout.md) | Repository and package layout | Accepted | — |
 | [0007](0007-key-hierarchy.md) | Key hierarchy for encryption and recovery | Proposed | PN-TBD-004, PN-TBD-005 |
 
 ## Status values

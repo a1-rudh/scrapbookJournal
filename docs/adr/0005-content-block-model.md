@@ -1,6 +1,6 @@
 # ADR-0005: Editor-independent content block model
 
-- **Status:** Proposed
+- **Status:** Accepted, 2026-12-13
 - **Date:** 2026-12-12
 - **Open decision:** PN-TBD-006 (exact content-block serialisation format)
 - **Requirements:** PN-EDT-001…017, PN-DAT-011, PN-DAT-025…030,
@@ -32,6 +32,10 @@ Journal Entry or Document Page
 
 - **Content Surface:** one per Journal Entry or Document Page (PN-DAT-028).
   Its `layoutMode` is `paginated` or `canvas` (PN-DAT-029).
+- **Scrapbook pages (owner's choice, 2026-12-13):** an entry starts as plain
+  writing on a `paginated` surface. Adding a picture or a drawing turns the
+  surface into a `canvas` with a fixed width, where every block can be placed
+  freely. A `canvas` without a width is endless.
 - **Content Block:** the smallest independently addressable unit of content,
   with its own permanent `EntityId` (PN-DAT-025).
 - **Granularity:** each paragraph-level element is one block: paragraph,
@@ -45,6 +49,8 @@ Journal Entry or Document Page
   that sorts between its neighbours. Moving a block changes only that block's
   key, never its neighbours', which keeps sync conflicts small (PN-DAT-030).
   List nesting is an indent level on the block.
+- **Every block keeps its order key, also on a canvas.** A phone uses it to show
+  a scrapbook page as one readable column (PN-EDT-019).
 - **Canvas surfaces** place blocks by `x`, `y`, `width`, `height`,
   `rotation` and a stacking order `z` (PN-EDT-008, PN-EDT-009,
   PN-DAT-030). Coordinates are in canvas units, independent of screen size.

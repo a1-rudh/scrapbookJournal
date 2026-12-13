@@ -1,6 +1,6 @@
 # ADR-0001: Record architecture decisions
 
-- **Status:** Proposed
+- **Status:** Accepted, 2026-12-13
 - **Date:** 2026-12-12
 - **Requirements:** PN-DEV-007, PN-DEV-010, PN-DEV-012, PN-DEV-013
 

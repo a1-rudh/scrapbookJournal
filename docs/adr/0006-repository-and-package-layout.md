@@ -1,6 +1,6 @@
 # ADR-0006: Repository and package layout
 
-- **Status:** Proposed
+- **Status:** Accepted, 2026-12-13
 - **Date:** 2026-12-12
 - **Requirements:** PN-PLT-006, PN-PLT-007, PN-EDT-017, PN-PER-003,
   PN-PER-011, PN-DEV-001, PN-DEV-002, PN-DEV-005, PN-DEV-006, PN-DEV-008,
