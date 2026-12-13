@@ -12,7 +12,7 @@
 - **Product:** MindScribe
 - **Platforms:** Android, iOS, Windows, Linux
 - **Development environment:** Windows, VS Code, Codex, GitHub
-- **Requirements count:** 348
+- **Requirements count:** 349
 - **Open decisions:** 22
 - **Acceptance scenarios:** 20
 
@@ -27,7 +27,7 @@
 7. Use the Acceptance Tests sheet to track end-to-end verification scenarios.
 8. Print the Requirements sheet in landscape orientation; it is configured to repeat the header row and fit to page width.
 
-Priority counts: MUST 268, SHOULD 59, FUTURE 5, BASELINE 4, DEFERRED 4, TBD 4, PROPOSED 4.
+Priority counts: MUST 268, SHOULD 60, FUTURE 5, BASELINE 4, DEFERRED 4, TBD 4, PROPOSED 4.
 
 ## Development phases
 
@@ -146,6 +146,7 @@ Priority counts: MUST 268, SHOULD 59, FUTURE 5, BASELINE 4, DEFERRED 4, TBD 4, P
 - **PN-EDT-015** [MUST] The application shall support stylus input on compatible devices.
 - **PN-EDT-016** [SHOULD] The application should render only visible canvas regions where practical.
 - **PN-EDT-017** [MUST] The content data format shall remain independent of the specific editor implementation.
+- **PN-EDT-018** [SHOULD] Users should be able to join blocks on a canvas with connecting lines that stay attached when the blocks are moved.
 
 ### Scrapbook
 

@@ -21,6 +21,8 @@ _Last updated: 2026-12-13_
 
 ## P1 plan
 
+`docs/roadmap.md` has the agreed order of all the phases.
+
 P1 is a Flutter app in `apps/notebook` for Windows, Android and Linux. Data
 stays in memory; saving is P2. After each step, run the app on Windows, let
 the owner try it, and commit.
@@ -33,7 +35,10 @@ the owner try it, and commit.
 - [x] 5. Navigation, theme, the "not saved yet" notice and the in-memory store.
 - [x] 6. Dashboard: create, rename, pin, archive and restore notebooks.
 - [x] 7. Journal: several entries per day, editor, filter by notebook.
-- [ ] 8. Quick capture button.
+- [x] 8. Quick capture button and Ctrl+N. The Journal tab lists only entries in
+      no notebook, unless "All entries" is on.
+- [x] 8b. Tools beside the page: date, notebook, mood and tags on the left, word
+      count on the right. Narrow windows open them from a button.
 - [ ] 9. Benchmark on Windows and the phone; update the register's traceability.
 - [ ] 10. **On hold.** Proof of concept: highlight text in an entry and link it to a notebook
       or another entry. Requested by the owner on 2026-12-13. See the open item
@@ -53,12 +58,19 @@ Owner's choices for P1:
 
 ## Next step
 
-Step 8 of the P1 plan. CI passed on commit `dc76ce6`, and the app runs on the
-owner's Pixel 6a.
+The owner is trying steps 7, 8 and 8b, which are committed but not pushed. Take
+their review points first, then open one pull request for all three. After
+that, step 9.
+
+After P1, hold the planning session in `docs/roadmap.md` before starting P2.
 
 Every page shares one `AppData`, which holds the repositories. Save through it
-so that all open pages refresh. Quick capture can reuse `openEntryEditor` or
-save a `JournalEntry` directly.
+so that all open pages refresh. `EntryDraft` holds an entry while it is being
+written, and the page and its side tools share it. New tools for the writing
+page go in `entry_tools.dart`.
+
+The five moods (Great, Good, Okay, Low, Rough) are the agent's choice. Confirm
+them with the owner before P2 stores them.
 
 From step 5 on, the owner wants "vibe coding": they describe what they want
 and try the result, and the agent writes the code. Don't set coding exercises.
