@@ -49,7 +49,12 @@ final class _FakeService extends ChangeNotifier implements BackupService {
   @override
   Future<MergeResult> restore(String password) async {
     _failIfAsked();
+    final notebook = Notebook.create(name: 'Phone notebook');
+    await data.notebooks.save(notebook);
     await data.journal.save(JournalEntry.create(title: 'From the backup'));
+    await data.journal.save(
+      JournalEntry.create(title: 'Filed', notebookId: notebook.id),
+    );
     canUndo = true;
     return (addedEntries: 1, updatedEntries: 3, addedNotebooks: 0);
   }
@@ -203,6 +208,11 @@ void main() {
     await tap(tester, 'Continue');
     await tap(tester, 'Add to my notes');
     await tap(tester, 'OK');
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Phone notebook'), findsOneWidget);
+    await tap(tester, 'Phone notebook');
+    expect(find.text('Filed'), findsOneWidget);
     await tester.pageBack();
     await tester.pumpAndSettle();
     await tap(tester, 'Journal');

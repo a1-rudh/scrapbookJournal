@@ -4,9 +4,12 @@ import 'package:notebook_core/notebook_core.dart';
 import '../data/app_data.dart';
 
 /// Does the dashboard's work: changes notebooks, saves them, and tells the
-/// page to redraw.
+/// page to redraw. Loads the notebooks again whenever data changes, for
+/// example after a restore.
 class DashboardController extends ChangeNotifier {
-  DashboardController(this._data);
+  DashboardController(this._data) {
+    _data.addListener(load);
+  }
 
   final AppData _data;
 
@@ -40,14 +43,12 @@ class DashboardController extends ChangeNotifier {
 
   Future<void> restore(Notebook notebook) => _save(notebook.restore());
 
-  Future<void> _save(Notebook notebook) async {
-    await _data.saveNotebook(notebook);
-    await load();
-  }
+  Future<void> _save(Notebook notebook) => _data.saveNotebook(notebook);
 
   @override
   void dispose() {
     _isDisposed = true;
+    _data.removeListener(load);
     super.dispose();
   }
 }
