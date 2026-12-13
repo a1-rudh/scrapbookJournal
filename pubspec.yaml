@@ -7,4 +7,5 @@ environment:
   sdk: ^3.8.0
 
 workspace:
+  - apps/notebook
   - packages/notebook_core

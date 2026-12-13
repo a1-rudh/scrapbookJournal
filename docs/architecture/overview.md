@@ -203,8 +203,8 @@ installed (AT-018).
 
 | Decision | Needed before | Where it is handled |
 |---|---|---|
-| PN-TBD-002 Flutter suitability | P1 | [ADR-0002](../adr/0002-flutter-and-dart.md) |
-| PN-TBD-001 Minimum OS versions | P1 | After platform prototypes |
+| PN-TBD-002 Flutter suitability | Accepted provisionally; benchmarks from the end of P1 | [ADR-0002](../adr/0002-flutter-and-dart.md) |
+| PN-TBD-001 Minimum OS versions | After the P1 benchmark | P1 uses Flutter's defaults until then |
 | PN-TBD-003 Database and encryption | P2 | [ADR-0003](../adr/0003-sqlite-with-sqlcipher.md) |
 | PN-TBD-006 Content-block serialisation | P3 | [ADR-0005](../adr/0005-content-block-model.md) |
 | PN-TBD-009 Activity / Learning Session schema | P2 schema design | Schema ADR in P2 |

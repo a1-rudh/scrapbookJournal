@@ -7,38 +7,60 @@ the next session, in any tool, can pick up without the previous chat.
 The project was set up in a claude.ai chat that can't be moved into VS Code.
 Everything that chat decided is recorded here and in `docs/`.
 
-_Last updated: 2026-12-12_
+_Last updated: 2026-12-13_
 
 ## Current phase
 
 - **P0 (requirements, architecture, threat model, repository): done.** Merged
-  in PR #1. All ADRs are still **Proposed**.
-- **P1 (application shell and dashboard): not started.** It is waiting only
-  on the Flutter decision below.
+  in PR #1.
+- **P1 (application shell and dashboard): in progress** on branch
+  `p1-app-shell`. The owner approved the plan below.
+- **ADR-0002 (Flutter) is Accepted (provisional).** The other ADRs are still
+  **Proposed**. P1 builds on 0001, 0004 and 0006, so it is a prototype and
+  must not be released until the owner accepts them.
+
+## P1 plan
+
+P1 is a Flutter app in `apps/notebook` for Windows, Android and Linux. Data
+stays in memory; saving is P2. After each step, run the app on Windows, let
+the owner try it, and commit.
+
+- [x] 1. Record the Flutter decision (ADR-0002, workbook, mirror).
+- [x] 2. Empty app that opens, added to the pub workspace.
+- [x] 3. CI on Flutter: build Windows, an Android APK and Linux on every push,
+      and attach the Windows and Android builds as downloads.
+- [x] 4. Notebooks and entries in `notebook_core`, with repository interfaces.
+- [x] 5. Navigation, theme, the "not saved yet" notice and the in-memory store.
+- [x] 6. Dashboard: create, rename, pin, archive and restore notebooks.
+- [ ] 7. Journal: several entries per day, editor, filter by notebook.
+- [ ] 8. Quick capture button.
+- [ ] 9. Benchmark on Windows and the phone; update the register's traceability.
+- [ ] 10. Proof of concept: highlight text in an entry and link it to a notebook
+      or another entry. Requested by the owner on 2026-12-13. See the open item
+      below before building it.
+
+Owner's choices for P1:
+
+- Quick capture saves a journal entry dated today, in no notebook.
+- The app is called **MindScribe** (capital M and S, no space). It was
+  "Personal Notebook" until 2026-12-13. The workbook's file name, the `PN-`
+  IDs and the package names keep the old wording.
+- The app ID is `dev.scrapbookjournal.notebook`.
+- The app follows the device's light or dark setting.
+- Agents make the commits. The owner merges the pull requests. Before asking
+  for approval, show the test results, open the app on Windows and say what
+  changed. The owner's review points go into later commits.
 
 ## Next step
 
-1. **The owner decides ADR-0002 (PN-TBD-002).** Proposal: accept Flutter
-   **provisionally**, and use the real P1 app as the benchmark instead of a
-   throwaway prototype. Measure on Windows and the owner's Android phone at
-   the end of P1, and on the DIY tablet's Linux board once it exists. Leave
-   iOS out until a Mac is available to build it.
-2. **If accepted, work on branch `p1-app-shell`:**
-   - Update ADR-0002 to "Accepted (provisional)" and add the conditions that
-     would make us reject Flutter. Record the resolution in the workbook's
-     Open Decisions sheet and regenerate the mirror (ADR-0001).
-   - Plan P1 and explain the plan to the owner before writing code. P1 is a
-     Flutter app in `apps/notebook` for Windows, Android and Linux, with:
-     - a dashboard of notebook cards (create, rename, pin, archive)
-     - a quick-capture button
-     - a simple journal screen that allows several entries per day
+Step 7 of the P1 plan. CI passed on commit `dc76ce6`, and the app runs on the
+owner's Pixel 6a.
 
-     Data stays in memory for now; saving is P2.
-   - Add the app to the pub workspace. Switch CI to Flutter: build for
-     Windows, Android (APK) and Linux on every push, and attach the Windows
-     and Android builds as downloadable artifacts.
-   - Work in small steps. Run the app on Windows after each one, and commit
-     at each checkpoint.
+The dashboard uses the in-memory notebook repository. Step 7 connects the
+journal repository, and makes a click on a notebook card open its entries.
+
+From step 5 on, the owner wants "vibe coding": they describe what they want
+and try the result, and the agent writes the code. Don't set coding exercises.
 
 ## Development environment
 
@@ -50,7 +72,10 @@ _Last updated: 2026-12-12_
   Visual Studio IDE is deliberately not installed.
 - **Android builds:** Android Studio supplies the SDK, cmdline-tools and
   licences. Testing happens on the owner's Android phone over USB; there is
-  no emulator.
+  no emulator. On this PC, Flutter can't install the NDK by itself, because
+  `sdkmanager.bat` splits `ndk;<version>` at the semicolon. If a Flutter
+  upgrade needs a new NDK, run `android.exe sdk install "ndk/<version>"` from
+  the SDK's `cmdline-tools/latest/bin` folder.
 - Claude's cloud workspace (the claude.ai chat) can't download the Flutter or
   Dart SDK. All building and running happens on the owner's PC and in CI.
 
@@ -63,9 +88,13 @@ _Last updated: 2026-12-12_
 
 ## Open items for the owner
 
-- Confirm that `flutter doctor` shows Visual Studio (Build Tools) as green,
-  and that `flutter devices` lists the phone.
-- Remove the duplicate local clone that was still on `p0-foundation`.
+- Decide how links from highlighted text should work (P1 step 10). The
+  register covers linking whole entries (PN-JRN-007) and tagging items and
+  content blocks (PN-DAT-011), but not linking a range of text inside a
+  block. Add a requirement before it becomes more than a proof of concept
+  (PN-DEV-013). Questions: is it a link, a tag, or both? Does the target show
+  what points to it? What happens when the highlighted text is edited or the
+  target is archived?
 - Choose a licence. The repository is public and has none, which means
   "all rights reserved".
 - Decide on the questions in section 7 of `docs/security/threat-model.md`.

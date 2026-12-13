@@ -1,0 +1,28 @@
+import 'package:notebook_core/notebook_core.dart';
+
+/// Keeps journal entries in memory, so they are lost when the app closes. P2
+/// replaces this with a database.
+final class InMemoryJournalRepository implements JournalRepository {
+  final Map<EntityId, JournalEntry> _entries = {};
+
+  @override
+  Future<List<JournalEntry>> page({
+    required int limit,
+    JournalEntry? after,
+    EntityId? notebookId,
+  }) async {
+    final matches = _entries.values.where((entry) {
+      if (notebookId != null && entry.notebookId != notebookId) return false;
+      return after == null || JournalEntry.compareNewestFirst(after, entry) < 0;
+    }).toList()..sort(JournalEntry.compareNewestFirst);
+    return matches.take(limit).toList();
+  }
+
+  @override
+  Future<JournalEntry?> find(EntityId id) async => _entries[id];
+
+  @override
+  Future<void> save(JournalEntry entry) async {
+    _entries[entry.id] = entry;
+  }
+}

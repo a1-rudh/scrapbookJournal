@@ -1,4 +1,4 @@
-/// Domain model and rules for Personal Notebook.
+/// Domain model and rules for MindScribe.
 ///
 /// Pure Dart: no Flutter, no `dart:io` and no database code, so it runs the
 /// same on every platform and in plain `dart test` (PN-PLT-007, PN-EDT-017,
@@ -6,3 +6,8 @@
 library;
 
 export 'src/identity/entity_id.dart';
+export 'src/journal/journal_date.dart';
+export 'src/journal/journal_entry.dart';
+export 'src/journal/journal_repository.dart';
+export 'src/notebook/notebook.dart';
+export 'src/notebook/notebook_repository.dart';

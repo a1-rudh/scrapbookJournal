@@ -33,10 +33,10 @@ def main(src, dst):
         key, value = cell(row[0]), cell(row[1])
         if key[:2] in {f"{i}." for i in range(1, 10)}:
             rules.append(key.split(".", 1)[1].strip())
-        elif key and value and len(meta) < 9 and not key.startswith("PERSONAL"):
+        elif key and value and len(meta) < 9 and not key.startswith("MindScribe"):
             meta[key] = value
 
-    title = f"{meta.get('Product', 'Personal Notebook')} — Requirements Register"
+    title = f"{meta.get('Product', 'MindScribe')} — Requirements Register"
     w(f"# {title} ({meta.get('Document ID', '')} v{meta.get('Version', '')})")
     w("")
     w("> Generated from `Personal_Notebook_Requirements_Register_v1.0.xlsx` by")
