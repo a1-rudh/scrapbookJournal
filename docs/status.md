@@ -29,7 +29,7 @@ the owner try it, and commit.
 - [x] 2. Empty app that opens, added to the pub workspace.
 - [x] 3. CI on Flutter: build Windows, an Android APK and Linux on every push,
       and attach the Windows and Android builds as downloads.
-- [ ] 4. Notebooks and entries in `notebook_core`, with repository interfaces.
+- [x] 4. Notebooks and entries in `notebook_core`, with repository interfaces.
 - [ ] 5. Navigation, theme, the "not saved yet" notice and the in-memory store.
 - [ ] 6. Dashboard: create, rename, pin, archive and restore notebooks.
 - [ ] 7. Journal: several entries per day, editor, filter by notebook.
@@ -48,7 +48,7 @@ Owner's choices for P1:
 
 ## Next step
 
-Step 4 of the P1 plan. CI passed on commit `46c169e`, and the app runs on the
+Step 5 of the P1 plan. CI passed on commit `dc76ce6`, and the app runs on the
 owner's Pixel 6a.
 
 The owner is sketching the dashboard for step 6 and wants to write parts of
