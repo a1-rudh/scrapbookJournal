@@ -8,11 +8,13 @@ abstract interface class JournalRepository {
   /// (PN-PER-009).
   ///
   /// For the next page, pass the last entry of this page as [after]. With a
-  /// [notebookId], only entries in that notebook are returned.
+  /// [notebookId], only entries in that notebook are returned. With
+  /// [onlyUnfiled], only entries that are in no notebook are returned.
   Future<List<JournalEntry>> page({
     required int limit,
     JournalEntry? after,
     EntityId? notebookId,
+    bool onlyUnfiled = false,
   });
 
   /// The entry with this [id], or null if there isn't one.

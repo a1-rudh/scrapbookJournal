@@ -144,7 +144,7 @@ class _DashboardPageState extends State<DashboardPage> {
         );
 
   Widget _cards(List<Notebook> notebooks) => SliverPadding(
-    padding: const EdgeInsets.fromLTRB(24, 12, 24, 32),
+    padding: const EdgeInsets.fromLTRB(24, 12, 24, 96),
     sliver: SliverGrid.builder(
       gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
         maxCrossAxisExtent: 210,

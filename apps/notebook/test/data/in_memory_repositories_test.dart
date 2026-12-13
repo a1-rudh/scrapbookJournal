@@ -52,6 +52,17 @@ void main() {
       expect(titles, [for (var i = 9; i >= 0; i--) '$i']);
     });
 
+    test('PN-DAT-006 entries in no notebook can be listed alone', () async {
+      final store = InMemoryJournalRepository();
+      final loose = JournalEntry.create(text: 'Loose');
+      await store.save(loose);
+      await store.save(
+        JournalEntry.create(text: 'Filed', notebookId: EntityId.generate()),
+      );
+      final page = await store.page(limit: 10, onlyUnfiled: true);
+      expect(page.single.id, loose.id);
+    });
+
     test('PN-JRN-013 a moved entry appears only in its new notebook', () async {
       final store = InMemoryJournalRepository();
       final from = EntityId.generate();

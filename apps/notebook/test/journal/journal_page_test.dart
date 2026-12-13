@@ -137,6 +137,10 @@ void main() {
     final moved = (await saved()).single;
     expect(moved.notebookId, travel.id);
     expect(moved.id, entry.id);
+    expect(find.text('Put in "Travel"'), findsOneWidget);
+    expect(find.byType(EntryCard), findsNothing, reason: 'it was filed');
+
+    await tapText(tester, 'All entries');
     expect(
       find.descendant(
         of: find.byType(EntryCard),
@@ -144,6 +148,27 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  testWidgets('PN-JRN-010 the journal shows filed entries only if asked', (
+    tester,
+  ) async {
+    final travel = Notebook.create(name: 'Travel');
+    await data.saveNotebook(travel);
+    await data.saveEntry(
+      JournalEntry.create(title: 'Lisbon', notebookId: travel.id),
+    );
+    await data.saveEntry(JournalEntry.create(title: 'Unfiled'));
+    await openJournal(tester);
+    expect(find.text('Unfiled'), findsOneWidget);
+    expect(find.text('Lisbon'), findsNothing);
+
+    await tapText(tester, 'All entries');
+    expect(find.text('Unfiled'), findsOneWidget);
+    expect(find.text('Lisbon'), findsOneWidget);
+
+    await tapText(tester, 'All entries');
+    expect(find.text('Lisbon'), findsNothing);
   });
 
   testWidgets('a notebook shows only its own entries, and adds to itself', (
@@ -179,6 +204,7 @@ void main() {
       JournalEntry.create(title: 'Memory', notebookId: old.id),
     );
     await openJournal(tester);
+    await tapText(tester, 'All entries');
     await tapText(tester, 'Memory');
     expect(find.text('Old (archived)'), findsOneWidget);
     await write(tester, title: 'Memories');

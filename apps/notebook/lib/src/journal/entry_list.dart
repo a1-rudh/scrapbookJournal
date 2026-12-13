@@ -20,6 +20,7 @@ class EntryList extends StatefulWidget {
     required this.header,
     required this.empty,
     this.notebookId,
+    this.onlyUnfiled = false,
     super.key,
   });
 
@@ -34,6 +35,9 @@ class EntryList extends StatefulWidget {
   /// Only entries in this notebook, or every entry if null.
   final EntityId? notebookId;
 
+  /// Only entries that are in no notebook.
+  final bool onlyUnfiled;
+
   @override
   State<EntryList> createState() => _EntryListState();
 }
@@ -44,12 +48,22 @@ class _EntryListState extends State<EntryList> {
   late final _controller = EntryListController(
     widget.data,
     notebookId: widget.notebookId,
+    onlyUnfiled: widget.onlyUnfiled,
   );
 
   @override
   void initState() {
     super.initState();
     unawaited(_controller.reload());
+  }
+
+  @override
+  void didUpdateWidget(EntryList oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.onlyUnfiled != oldWidget.onlyUnfiled) {
+      _controller.onlyUnfiled = widget.onlyUnfiled;
+      unawaited(_controller.reload());
+    }
   }
 
   @override
@@ -73,7 +87,7 @@ class _EntryListState extends State<EntryList> {
             ),
             if (_controller.entries.isNotEmpty)
               SliverPadding(
-                padding: EdgeInsets.fromLTRB(side, 0, side, 32),
+                padding: EdgeInsets.fromLTRB(side, 0, side, 96),
                 sliver: SliverList.builder(
                   itemCount: _controller.entries.length,
                   itemBuilder: _item,

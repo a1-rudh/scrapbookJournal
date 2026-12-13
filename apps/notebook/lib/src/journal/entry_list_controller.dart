@@ -5,7 +5,7 @@ import '../data/app_data.dart';
 
 /// Loads journal entries a page at a time, and again whenever data changes.
 class EntryListController extends ChangeNotifier {
-  EntryListController(this._data, {this.notebookId}) {
+  EntryListController(this._data, {this.notebookId, this.onlyUnfiled = false}) {
     _data.addListener(reload);
   }
 
@@ -15,6 +15,9 @@ class EntryListController extends ChangeNotifier {
 
   /// Only entries in this notebook, or every entry if null.
   final EntityId? notebookId;
+
+  /// Only entries that are in no notebook. Call [reload] after changing it.
+  bool onlyUnfiled;
 
   List<JournalEntry> _entries = const [];
   Map<EntityId, Notebook> _notebooks = const {};
@@ -42,6 +45,7 @@ class EntryListController extends ChangeNotifier {
     final entries = await _data.journal.page(
       limit: limit,
       notebookId: notebookId,
+      onlyUnfiled: onlyUnfiled,
     );
     final notebooks = [
       ...await _data.notebooks.list(),
@@ -65,6 +69,7 @@ class EntryListController extends ChangeNotifier {
       limit: pageSize,
       after: _entries.last,
       notebookId: notebookId,
+      onlyUnfiled: onlyUnfiled,
     );
     if (_isDisposed || generation != _generation) return;
     _entries = [..._entries, ...next];

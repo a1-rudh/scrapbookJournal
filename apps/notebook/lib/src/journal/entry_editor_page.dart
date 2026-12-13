@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:notebook_core/notebook_core.dart';
 
 import '../data/app_data.dart';
+import '../shell/confirm_leaving.dart';
 import '../theme/paper_sheet.dart';
 import 'date_text.dart';
 
@@ -110,6 +111,7 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
   Future<void> _save() async {
     if (_isSaving || _isBlank) return;
     setState(() => _isSaving = true);
+    final messenger = ScaffoldMessenger.of(context);
     final title = _title.text.trim();
     final entry = widget.entry;
     await widget.data.saveEntry(
@@ -124,28 +126,30 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
                 .edit(title: title, text: _text.text, date: _date)
                 .moveTo(_notebookId),
     );
+    if (_notebookId != _startNotebookId) _sayWhereItWent(messenger);
     if (mounted) Navigator.pop(context);
   }
 
-  Future<void> _confirmLeaving() async {
-    final leave = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Leave without saving?'),
-        content: const Text('What you changed on this page will be lost.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Leave'),
+  /// A filed entry leaves the journal's list, so say where it is now.
+  void _sayWhereItWent(ScaffoldMessengerState messenger) {
+    final notebook = _notebooks
+        .where((notebook) => notebook.id == _notebookId)
+        .firstOrNull;
+    messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            notebook == null
+                ? 'Moved to your journal'
+                : 'Put in "${notebook.name}"',
           ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Keep writing'),
-          ),
-        ],
-      ),
-    );
-    if (leave == true && mounted) Navigator.pop(context);
+        ),
+      );
+  }
+
+  Future<void> _leave() async {
+    if (await confirmLeaving(context) && mounted) Navigator.pop(context);
   }
 
   @override
@@ -154,7 +158,7 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
     builder: (context, _) => PopScope(
       canPop: !_isChanged,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && !_isSaving) unawaited(_confirmLeaving());
+        if (!didPop && !_isSaving) unawaited(_leave());
       },
       child: Scaffold(
         appBar: AppBar(
