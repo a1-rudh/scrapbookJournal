@@ -35,6 +35,9 @@ the owner try it, and commit.
 - [ ] 7. Journal: several entries per day, editor, filter by notebook.
 - [ ] 8. Quick capture button.
 - [ ] 9. Benchmark on Windows and the phone; update the register's traceability.
+- [ ] 10. Proof of concept: highlight text in an entry and link it to a notebook
+      or another entry. Requested by the owner on 2026-12-13. See the open item
+      below before building it.
 
 Owner's choices for P1:
 
@@ -85,6 +88,13 @@ and try the result, and the agent writes the code. Don't set coding exercises.
 
 ## Open items for the owner
 
+- Decide how links from highlighted text should work (P1 step 10). The
+  register covers linking whole entries (PN-JRN-007) and tagging items and
+  content blocks (PN-DAT-011), but not linking a range of text inside a
+  block. Add a requirement before it becomes more than a proof of concept
+  (PN-DEV-013). Questions: is it a link, a tag, or both? Does the target show
+  what points to it? What happens when the highlighted text is edited or the
+  target is archived?
 - Choose a licence. The repository is public and has none, which means
   "all rights reserved".
 - Decide on the questions in section 7 of `docs/security/threat-model.md`.
