@@ -9,3 +9,11 @@ environment:
 workspace:
   - apps/notebook
   - packages/notebook_core
+  - packages/notebook_storage
+
+# Build the encrypted version of SQLite into the app (ADR-0003). Dart reads
+# this setting only from the workspace root.
+hooks:
+  user_defines:
+    sqlite3:
+      source: sqlcipher

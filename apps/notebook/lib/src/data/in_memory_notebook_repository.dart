@@ -1,7 +1,7 @@
 import 'package:notebook_core/notebook_core.dart';
 
-/// Keeps notebooks in memory, so they are lost when the app closes. P2
-/// replaces this with a database.
+/// Keeps notebooks in memory, so they are lost when the app closes. For tests,
+/// and for devices that the app can't save on yet.
 final class InMemoryNotebookRepository implements NotebookRepository {
   final Map<EntityId, Notebook> _notebooks = {};
 

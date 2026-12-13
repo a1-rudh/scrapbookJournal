@@ -43,6 +43,7 @@ current plan, and `docs/adr/README.md` shows which decisions are accepted.
 | `docs/dependencies.md` | Every dependency and why it is needed. |
 | `apps/notebook/` | The Flutter application. |
 | `packages/notebook_core/` | Pure-Dart domain core (no Flutter, no I/O). |
+| `packages/notebook_storage/` | The encrypted database. |
 | `tools/` | Repository tooling. |
 | `AGENTS.md` | Rules for coding agents and contributors. Read before changing anything. |
 
@@ -67,6 +68,8 @@ flutter pub get
 dart format .
 dart analyze --fatal-infos
 cd packages/notebook_core
+dart test
+cd ../notebook_storage
 dart test
 cd ../../apps/notebook
 flutter test

@@ -1,11 +1,13 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:notebook/src/app.dart';
 import 'package:notebook/src/data/app_data.dart';
+import 'package:notebook/src/data/in_memory_journal_repository.dart';
 import 'package:notebook/src/journal/entry_card.dart';
+import 'package:notebook/src/journal/entry_draft.dart';
 import 'package:notebook/src/journal/entry_list_controller.dart';
 import 'package:notebook_core/notebook_core.dart';
+import 'package:notebook_storage/notebook_storage.dart';
 
 import '../test_data.dart';
 
@@ -20,7 +22,7 @@ void main() {
   }
 
   Future<void> openJournal(WidgetTester tester) async {
-    await tester.pumpWidget(NotebookApp(data: data));
+    await tester.pumpWidget(appWith(data));
     await tester.pumpAndSettle();
     await tapText(tester, 'Journal');
   }
@@ -57,7 +59,7 @@ void main() {
     for (final text in ['Coffee with Sam', 'Long walk']) {
       await tapText(tester, 'New entry');
       await write(tester, text: text);
-      await tapText(tester, 'Save');
+      await tapText(tester, 'Done');
     }
 
     expect(find.byType(EntryCard), findsNWidgets(2));
@@ -110,22 +112,98 @@ void main() {
       await pressCtrlEnter(tester);
       expect((await saved()).single.mood, Mood.great);
     });
-
-    testWidgets('does nothing on a blank entry', (tester) async {
-      await openJournal(tester);
-      await tapText(tester, 'New entry');
-      await pressCtrlEnter(tester);
-      expect(find.text('New entry'), findsOneWidget);
-      expect(await saved(), isEmpty);
-    });
   });
 
-  testWidgets('a blank entry cannot be saved', (tester) async {
+  testWidgets('a blank entry is not saved', (tester) async {
     await openJournal(tester);
     await tapText(tester, 'New entry');
     await write(tester, text: '   ');
-    final save = find.widgetWithText(FilledButton, 'Save');
-    expect(tester.widget<FilledButton>(save).onPressed, isNull);
+    await tester.pump(EntryDraft.saveDelay);
+    await tapText(tester, 'Done');
+    expect(find.text('My journal'), findsOneWidget);
+    expect(await saved(), isEmpty);
+    expect(find.textContaining('Not saved'), findsOneWidget);
+  });
+
+  group('PN-HIS-003 writing saves itself', () {
+    testWidgets('while typing, without waiting for a pause', (tester) async {
+      await openJournal(tester);
+      await tapText(tester, 'New entry');
+      for (var words = 1; words <= 4; words++) {
+        await write(tester, text: 'word ' * words);
+        await tester.pump(EntryDraft.saveDelay ~/ 3);
+      }
+      final entry = (await saved()).single;
+      expect(entry.text, startsWith('word word'));
+
+      await tester.pump(EntryDraft.saveDelay);
+      final later = (await saved()).single;
+      expect(later.id, entry.id, reason: 'still one entry');
+      expect(later.text, 'word ' * 4);
+      await tester.pump();
+      expect(find.text('Saved'), findsOneWidget);
+    });
+
+    testWidgets('when going back', (tester) async {
+      await openJournal(tester);
+      await tapText(tester, 'New entry');
+      await write(tester, text: 'Precious');
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('My journal'), findsOneWidget);
+      expect((await saved()).single.text, 'Precious');
+    });
+
+    testWidgets('when the app closes or goes to the background', (
+      tester,
+    ) async {
+      await openJournal(tester);
+      await tapText(tester, 'New entry');
+      await write(tester, text: 'First');
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await tester.pump();
+      expect((await saved()).single.text, 'First');
+
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      await write(tester, text: 'Second');
+      await tester.binding.handleRequestAppExit();
+      expect((await saved()).single.text, 'Second');
+    });
+
+    testWidgets('but an emptied entry keeps its last version', (tester) async {
+      await data.saveEntry(JournalEntry.create(text: 'Precious'));
+      await openJournal(tester);
+      await tapText(tester, 'Precious');
+      await write(tester, text: '');
+      await tapText(tester, 'Done');
+      expect((await saved()).single.text, 'Precious');
+      expect(find.textContaining("can't be empty"), findsOneWidget);
+    });
+
+    testWidgets('and if saving fails, nothing is lost quietly', (tester) async {
+      final journal = _FullDisk();
+      data = AppData(
+        notebooks: data.notebooks,
+        journal: journal,
+        tags: data.tags,
+        keepsNotes: true,
+      );
+      await openJournal(tester);
+      await tapText(tester, 'New entry');
+      await write(tester, text: 'Precious');
+      await tester.pump(EntryDraft.saveDelay);
+      await tester.pump();
+      expect(find.text('Not saved'), findsOneWidget);
+
+      await tapText(tester, 'Done');
+      await tapText(tester, 'Keep writing');
+      expect(find.text('Precious'), findsOneWidget);
+
+      journal.isFull = false;
+      await tapText(tester, 'Done');
+      expect(find.text('My journal'), findsOneWidget);
+      expect((await saved()).single.text, 'Precious');
+    });
   });
 
   testWidgets('PN-DAT-001 PN-JRN-005 editing keeps id and creation time', (
@@ -146,7 +224,7 @@ void main() {
     await tapText(tester, 'OK');
     await closeTools(tester);
     await write(tester, title: 'Road trip');
-    await tapText(tester, 'Save');
+    await tapText(tester, 'Done');
 
     final changed = (await saved()).single;
     expect(changed.id, entry.id);
@@ -154,23 +232,6 @@ void main() {
     expect(changed.title, 'Road trip');
     expect(changed.date, JournalDate(2026, 3, 20));
     expect(find.text('Friday, March 20, 2026'), findsOneWidget);
-  });
-
-  testWidgets('leaving with unsaved changes asks first', (tester) async {
-    await openJournal(tester);
-    await tapText(tester, 'New entry');
-    await write(tester, text: 'Precious');
-
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    await tapText(tester, 'Keep writing');
-    expect(find.text('Precious'), findsOneWidget);
-
-    await tester.pageBack();
-    await tester.pumpAndSettle();
-    await tapText(tester, 'Leave');
-    expect(find.text('My journal'), findsOneWidget);
-    expect(await saved(), isEmpty);
   });
 
   testWidgets('PN-JRN-006 PN-JRN-013 file an entry in a notebook', (
@@ -187,7 +248,7 @@ void main() {
     await tapText(tester, 'No notebook');
     await tapText(tester, 'Travel');
     await closeTools(tester);
-    await tapText(tester, 'Save');
+    await tapText(tester, 'Done');
 
     final moved = (await saved()).single;
     expect(moved.notebookId, travel.id);
@@ -260,7 +321,7 @@ void main() {
           await addTag(tester, '#programming, life');
           await addTag(tester, 'Life');
           if (isPhone) await closeTools(tester);
-          await tapText(tester, 'Save');
+          await tapText(tester, 'Done');
 
           final entry = (await saved()).single;
           expect(entry.mood, Mood.good);
@@ -285,7 +346,7 @@ void main() {
       await tester.tap(find.widgetWithText(ActionChip, 'life'));
       await tester.pumpAndSettle();
       expect(find.byType(ActionChip), findsNothing);
-      await tapText(tester, 'Save');
+      await tapText(tester, 'Done');
       expect((await saved()).single.tagIds, {life.id});
     });
 
@@ -303,7 +364,7 @@ void main() {
       await tester.tap(find.byTooltip('Low'));
       await tester.tap(find.byTooltip('Remove life'));
       await tester.pumpAndSettle();
-      await tapText(tester, 'Save');
+      await tapText(tester, 'Done');
       final entry = (await saved()).single;
       expect(entry.mood, isNull);
       expect(entry.tagIds, isEmpty);
@@ -318,7 +379,6 @@ void main() {
       await addTag(tester, 'life');
       await tester.pageBack();
       await tester.pumpAndSettle();
-      await tapText(tester, 'Leave');
       expect(await data.tags.list(), isEmpty);
     });
 
@@ -339,8 +399,8 @@ void main() {
       }
       expect(find.textContaining('#life'), findsOneWidget);
       expect(find.textContaining('#travel'), findsNothing);
-      final save = find.widgetWithText(FilledButton, 'Save');
-      expect(tester.widget<FilledButton>(save).onPressed, isNull);
+      // It would say so if it had anything to save.
+      expect(find.text('Saved'), findsOneWidget);
     });
 
     testWidgets('PN-PLT-008 resizing the window keeps the writing', (
@@ -367,7 +427,7 @@ void main() {
       JournalEntry.create(title: 'Lisbon', notebookId: travel.id),
     );
     await data.saveEntry(JournalEntry.create(title: 'Unfiled'));
-    await tester.pumpWidget(NotebookApp(data: data));
+    await tester.pumpWidget(appWith(data));
     await tester.pumpAndSettle();
 
     await tapText(tester, 'Travel');
@@ -376,7 +436,7 @@ void main() {
 
     await tapText(tester, 'New entry');
     await write(tester, title: 'Porto');
-    await tapText(tester, 'Save');
+    await tapText(tester, 'Done');
     expect(find.text('Porto'), findsOneWidget);
     final inTravel = await data.journal.page(limit: 9, notebookId: travel.id);
     expect(inTravel, hasLength(2));
@@ -397,7 +457,7 @@ void main() {
     expect(find.text('Old (archived)'), findsOneWidget);
     await closeTools(tester);
     await write(tester, title: 'Memories');
-    await tapText(tester, 'Save');
+    await tapText(tester, 'Done');
     expect((await saved()).single.notebookId, old.id);
   });
 
@@ -434,10 +494,21 @@ void main() {
     await tester.pumpAndSettle();
     await tapText(tester, 'New entry');
     await write(tester, title: 'Hello ' * 10, text: 'Words ' * 200);
-    expect(find.text('Save'), findsOneWidget);
+    expect(find.text('Done'), findsOneWidget);
     await tester.ensureVisible(find.byIcon(Icons.tune));
     await tester.pumpAndSettle();
     await openTools(tester);
     expect(find.text('Mood'), findsOneWidget);
   });
+}
+
+/// A journal that can't save until there is room on the disk.
+final class _FullDisk extends InMemoryJournalRepository {
+  bool isFull = true;
+
+  @override
+  Future<void> save(JournalEntry entry) async {
+    if (isFull) throw const StorageException(13);
+    await super.save(entry);
+  }
 }

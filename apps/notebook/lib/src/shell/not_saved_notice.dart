@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Warns that this version keeps nothing. Remove it when P2 adds saving.
+/// Warns that nothing is kept, on devices that the app can't save on yet.
 class NotSavedNotice extends StatelessWidget {
   const NotSavedNotice({super.key});
 
@@ -22,7 +22,7 @@ class NotSavedNotice extends StatelessWidget {
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                'Test version: nothing is saved. '
+                'Nothing is saved on this device yet. '
                 'Closing MindScribe erases everything.',
                 style: theme.textTheme.bodyMedium?.copyWith(
                   color: colors.onTertiaryContainer,

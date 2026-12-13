@@ -78,7 +78,7 @@ or `ci`.
 ```
 apps/notebook/            Flutter application
 packages/notebook_core/   Domain model and rules, pure Dart
-packages/notebook_storage Persistence, created in P2
+packages/notebook_storage Encrypted database on the device
 packages/notebook_crypto  Key hierarchy and encryption, created in P6
 docs/                     Requirements, architecture, ADRs, threat model
 tools/                    Repository tooling
@@ -91,6 +91,8 @@ flutter pub get
 dart format .
 dart analyze --fatal-infos
 cd packages/notebook_core
+dart test
+cd ../notebook_storage
 dart test
 cd ../../apps/notebook
 flutter test

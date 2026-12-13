@@ -1,0 +1,175 @@
+import 'dart:convert';
+
+import 'package:notebook_core/notebook_core.dart';
+import 'package:sqlite3/sqlite3.dart';
+
+import 'store.dart';
+
+/// Keeps journal entries in the database.
+///
+/// The writing of an entry is one text block on the entry's page, ready for
+/// pictures and drawings to join it (ADR-0005).
+final class SqlJournalRepository extends Store implements JournalRepository {
+  SqlJournalRepository(super.database);
+
+  @override
+  Future<List<JournalEntry>> page({
+    required int limit,
+    JournalEntry? after,
+    EntityId? notebookId,
+    bool onlyUnfiled = false,
+  }) async {
+    // The same order as JournalEntry.compareNewestFirst.
+    const order = 'date DESC, created_at DESC, id';
+    final where = [
+      if (notebookId != null) 'notebook_id = :notebook',
+      if (onlyUnfiled) 'notebook_id IS NULL',
+      if (after != null)
+        'date <= :date AND (date < :date OR created_at < :created '
+            'OR (created_at = :created AND id > :id))',
+    ].map((condition) => '($condition)').join(' AND ');
+    return _read(
+      'SELECT * FROM entries ${where.isEmpty ? '' : 'WHERE $where '}'
+      'ORDER BY $order LIMIT :limit',
+      {
+        ':limit': limit,
+        if (notebookId != null) ':notebook': '$notebookId',
+        if (after != null) ...{
+          ':date': '${after.date}',
+          ':created': toMicros(after.createdAt),
+          ':id': '${after.id}',
+        },
+      },
+    );
+  }
+
+  @override
+  Future<JournalEntry?> find(EntityId id) async =>
+      _read('SELECT * FROM entries WHERE id = :id', {':id': '$id'}).firstOrNull;
+
+  @override
+  Future<int> lastPostItNumber() async =>
+      read('SELECT max(post_it_number) AS last FROM entries').single['last']
+          as int? ??
+      0;
+
+  @override
+  Future<void> save(JournalEntry entry) async => change(() {
+    final id = '${entry.id}';
+    register(id, 'entry');
+    var isChanged = write(
+      'INSERT INTO entries (id, title, date, created_at, notebook_id, mood, '
+      'up_to, post_it_number) VALUES (?, ?, ?, ?, ?, ?, ?, ?) '
+      'ON CONFLICT DO UPDATE SET title = excluded.title, '
+      'date = excluded.date, notebook_id = excluded.notebook_id, '
+      'mood = excluded.mood, up_to = excluded.up_to '
+      'WHERE (title, date, notebook_id, mood, up_to) IS NOT (excluded.title, '
+      'excluded.date, excluded.notebook_id, excluded.mood, excluded.up_to)',
+      [
+        id,
+        entry.title,
+        '${entry.date}',
+        toMicros(entry.createdAt),
+        entry.notebookId?.toString(),
+        entry.mood?.name,
+        entry.upTo,
+        entry.postItNumber,
+      ],
+    );
+    if (_saveTags(id, entry.tagIds)) isChanged = true;
+    if (isChanged) noteChange(id);
+    _saveText(id, entry.text);
+  });
+
+  /// True means the tags are different from before.
+  bool _saveTags(String entryId, Set<EntityId> tagIds) {
+    final before = _tags(entryId).map((id) => '$id').join(' ');
+    if (before == tagIds.join(' ')) return false;
+    write('DELETE FROM entry_tags WHERE entry_id = ?', [entryId]);
+    for (final (position, tagId) in tagIds.indexed) {
+      write(
+        'INSERT INTO entry_tags (entry_id, tag_id, position) VALUES (?, ?, ?)',
+        [entryId, '$tagId', position],
+      );
+    }
+    return true;
+  }
+
+  Set<EntityId> _tags(Object? entryId) => {
+    for (final row in read(
+      'SELECT tag_id FROM entry_tags WHERE entry_id = ? ORDER BY position',
+      [entryId],
+    ))
+      toId(row['tag_id'])!,
+  };
+
+  void _saveText(String entryId, String text) {
+    final payload = jsonEncode({'text': text});
+    final block = read(
+      'SELECT b.id FROM surfaces s JOIN blocks b ON b.surface_id = s.id '
+      "WHERE s.owner_id = ? AND b.type = 'text'",
+      [entryId],
+    ).firstOrNull;
+    if (block != null) {
+      final id = block['id'] as String;
+      final isChanged = write(
+        'UPDATE blocks SET payload = ? WHERE id = ? AND payload IS NOT ?',
+        [payload, id, payload],
+      );
+      if (isChanged) noteChange(id);
+      return;
+    }
+    final surfaceId = '${EntityId.generate()}';
+    final blockId = '${EntityId.generate()}';
+    register(surfaceId, 'surface');
+    write(
+      'INSERT INTO surfaces (id, owner_id, layout_mode) '
+      "VALUES (?, ?, 'paginated')",
+      [surfaceId, entryId],
+    );
+    noteChange(surfaceId);
+    register(blockId, 'block');
+    write(
+      'INSERT INTO blocks (id, surface_id, reading_order, type, '
+      "payload_version, payload) VALUES (?, ?, 'a', 'text', 1, ?)",
+      [blockId, surfaceId, payload],
+    );
+    noteChange(blockId);
+  }
+
+  List<JournalEntry> _read(String entries, Map<String, Object?> values) => [
+    // Choosing the entries first lets SQLite use an index. Otherwise it goes
+    // through every block there is.
+    for (final row in readNamed('''
+      SELECT e.*, b.payload FROM ($entries) e
+      LEFT JOIN surfaces s ON s.owner_id = e.id
+      LEFT JOIN blocks b ON b.surface_id = s.id AND b.type = 'text'
+      ORDER BY e.date DESC, e.created_at DESC, e.id''', values))
+      _entry(row),
+  ];
+
+  JournalEntry _entry(Row row) {
+    final payload = row['payload'] as String?;
+    final content = payload == null
+        ? const <String, Object?>{}
+        : jsonDecode(payload) as Map<String, Object?>;
+    return JournalEntry(
+      id: toId(row['id'])!,
+      title: row['title'] as String,
+      text: content['text'] as String? ?? '',
+      date: _date(row['date'] as String),
+      createdAt: fromMicros(row['created_at']),
+      notebookId: toId(row['notebook_id']),
+      mood: Mood.values.asNameMap()[row['mood']],
+      upTo: row['up_to'] as String,
+      tagIds: Set.unmodifiable(_tags(row['id'])),
+      postItNumber: row['post_it_number'] as int?,
+    );
+  }
+
+  /// Reads a date such as 2026-12-13.
+  static JournalDate _date(String text) {
+    final [year, month, day] = text.split('-').map(int.parse).toList();
+    return JournalDate(year, month, day);
+  }
+}

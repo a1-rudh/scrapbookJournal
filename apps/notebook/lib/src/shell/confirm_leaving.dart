@@ -6,7 +6,7 @@ Future<bool> confirmLeaving(BuildContext context) async {
     context: context,
     builder: (context) => AlertDialog(
       title: const Text('Leave without saving?'),
-      content: const Text('What you changed on this page will be lost.'),
+      content: const Text('What you wrote here will be lost.'),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(context, true),

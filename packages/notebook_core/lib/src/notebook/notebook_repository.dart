@@ -3,9 +3,8 @@ import 'notebook.dart';
 
 /// Where notebooks are kept.
 ///
-/// This only says what a store must be able to do. P1 keeps notebooks in
-/// memory; P2 adds a database that does the same jobs, so the screens don't
-/// need to change.
+/// This only says what a store must be able to do. The app uses a database,
+/// and tests keep everything in memory.
 abstract interface class NotebookRepository {
   /// The active notebooks, or the archived ones if [archived] is true, in the
   /// order of [Notebook.compareForDashboard].

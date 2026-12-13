@@ -1,0 +1,116 @@
+import 'package:sqlite3/sqlite3.dart';
+
+import 'vault_exception.dart';
+
+/// Brings [database] up to the newest version of the tables.
+///
+/// Each step runs once, and all of them succeed or none do. Never change a
+/// step after it has been released: add another one.
+void updateSchema(Database database) {
+  final version = database.userVersion;
+  if (version > _steps.length) {
+    throw const VaultException(VaultProblem.tooNew);
+  }
+  if (version == _steps.length) return;
+  database.execute('BEGIN IMMEDIATE');
+  try {
+    for (final step in _steps.skip(version)) {
+      database.execute(step);
+    }
+    database
+      ..userVersion = _steps.length
+      ..execute('COMMIT');
+  } on Object {
+    database.execute('ROLLBACK');
+    rethrow;
+  }
+}
+
+const _steps = [_version1];
+
+const _version1 = '''
+-- Everything that has a permanent id (PN-DAT-001, PN-DAT-004). References
+-- point here, whatever the type. Trash only changes the state (PN-HIS-010).
+CREATE TABLE entities (
+  id TEXT NOT NULL PRIMARY KEY,
+  type TEXT NOT NULL,
+  state TEXT NOT NULL DEFAULT 'active'
+    CHECK (state IN ('active', 'trashed', 'purged')),
+  version INTEGER NOT NULL DEFAULT 1
+) WITHOUT ROWID, STRICT;
+
+-- Times are microseconds since 1970, in UTC.
+CREATE TABLE notebooks (
+  id TEXT NOT NULL PRIMARY KEY REFERENCES entities (id),
+  name TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  is_pinned INTEGER NOT NULL DEFAULT 0 CHECK (is_pinned IN (0, 1)),
+  is_archived INTEGER NOT NULL DEFAULT 0 CHECK (is_archived IN (0, 1))
+) WITHOUT ROWID, STRICT;
+
+CREATE TABLE tags (
+  id TEXT NOT NULL PRIMARY KEY REFERENCES entities (id),
+  name TEXT NOT NULL
+) WITHOUT ROWID, STRICT;
+
+-- The writing itself is in blocks. The date is text, such as 2026-12-13.
+CREATE TABLE entries (
+  id TEXT NOT NULL PRIMARY KEY REFERENCES entities (id),
+  title TEXT NOT NULL,
+  date TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  notebook_id TEXT REFERENCES notebooks (id),
+  mood TEXT,
+  up_to TEXT NOT NULL DEFAULT '',
+  post_it_number INTEGER
+) WITHOUT ROWID, STRICT;
+CREATE INDEX entries_newest_first
+  ON entries (date DESC, created_at DESC, id);
+CREATE INDEX entries_in_notebook
+  ON entries (notebook_id, date DESC, created_at DESC, id);
+
+CREATE TABLE entry_tags (
+  entry_id TEXT NOT NULL REFERENCES entries (id),
+  tag_id TEXT NOT NULL REFERENCES tags (id),
+  position INTEGER NOT NULL,
+  PRIMARY KEY (entry_id, tag_id)
+) WITHOUT ROWID, STRICT;
+CREATE INDEX entries_with_tag ON entry_tags (tag_id);
+
+-- The page of one entry, or later of one document page (PN-DAT-028). A
+-- canvas with a width is a scrapbook page; without one it is endless
+-- (ADR-0005).
+CREATE TABLE surfaces (
+  id TEXT NOT NULL PRIMARY KEY REFERENCES entities (id),
+  owner_id TEXT NOT NULL UNIQUE REFERENCES entities (id),
+  layout_mode TEXT NOT NULL CHECK (layout_mode IN ('paginated', 'canvas')),
+  width REAL
+) WITHOUT ROWID, STRICT;
+
+-- The pieces of a page: writing, pictures, drawings (PN-DAT-025). Every
+-- block has a reading order, so a scrapbook page can also be read from top
+-- to bottom on a phone. Only blocks on a canvas have a place (PN-DAT-030).
+CREATE TABLE blocks (
+  id TEXT NOT NULL PRIMARY KEY REFERENCES entities (id),
+  surface_id TEXT NOT NULL REFERENCES surfaces (id),
+  reading_order TEXT NOT NULL,
+  type TEXT NOT NULL,
+  payload_version INTEGER NOT NULL,
+  payload TEXT NOT NULL,
+  x REAL,
+  y REAL,
+  width REAL,
+  height REAL,
+  rotation REAL,
+  z INTEGER
+) WITHOUT ROWID, STRICT;
+CREATE INDEX blocks_on_surface ON blocks (surface_id, reading_order, id);
+
+-- The latest change to each thing, in order, for sync in P8 (PN-SYN-009).
+CREATE TABLE changes (
+  number INTEGER PRIMARY KEY AUTOINCREMENT,
+  entity_id TEXT NOT NULL UNIQUE REFERENCES entities (id),
+  version INTEGER NOT NULL,
+  changed_at INTEGER NOT NULL
+) STRICT;
+''';

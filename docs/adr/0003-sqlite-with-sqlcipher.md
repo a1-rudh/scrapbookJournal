@@ -1,6 +1,6 @@
 # ADR-0003: SQLite with SQLCipher for local storage
 
-- **Status:** Proposed
+- **Status:** Accepted, 2026-12-13
 - **Date:** 2026-12-12
 - **Open decision:** PN-TBD-003 (exact database and encryption
   implementation)
@@ -34,10 +34,10 @@ and their own identity and reference counting (PN-DAT-019…024).
   journal, and they can sync one at a time (PN-SEC-003, PN-SYN-010).
 - **Use write-ahead logging (WAL)** for frequent small writes (PN-HIS-003).
   The WAL file is encrypted by SQLCipher like the main file.
-- **Choose the Dart access layer in P2.** The candidates are `drift`
-  (type-safe queries and built-in migrations) and the lower-level `sqlite3`
-  package, both of which can load SQLCipher. The choice goes in its own
-  dependency justification (PN-DEV-008).
+- **Use the `sqlite3` package directly**, with its ready-made SQLCipher
+  builds. `drift` adds type-safe queries, but also generated code and two more
+  tools. Our tables are few, and they sit behind the repository interfaces, so
+  `drift` can still be added later.
 
 ## Consequences
 
@@ -62,6 +62,28 @@ and their own identity and reference counting (PN-DAT-019…024).
    silently accepted.
 5. Measure insert, update and query times on the slowest device with about
    10,000 entries.
+
+### Results in P2 (2026-12-13)
+
+`apps/notebook/benchmark/storage.dart`, in a release build with 10,000 made-up
+entries and SQLCipher 4.21.0, on the PC and phone described in ADR-0002:
+
+| | PC | Phone |
+|---|---|---|
+| Open an existing database | 8 ms | 14 ms |
+| Save one entry: usual, slowest of 100 | 0.9 ms, 1.7 ms | 0.3 ms, 63 ms |
+| Read the newest 50 entries: usual, slowest of 100 | 0.5 ms, 13.6 ms | 0.4 ms, 11.8 ms |
+
+| Validation step | Result |
+|---|---|
+| 1. Encrypted database on each platform | Passed on Windows and Android. CI runs the tests on Linux x64. iOS and the tablet are still to do. |
+| 2. FTS5 is available | Passed in the Windows tests. CI checks Linux x64. Not checked on Android. |
+| 3. Copied files can't be read | Passed for the database. The log file holds no readable text. |
+| 4. Changed bytes are detected | Passed for a change in the first page. |
+| 5. Speed with 10,000 entries | Passed on the PC and phone. The slowest device, the tablet, is still to do. |
+
+The ids are stored as 36-character text (ADR-0004). That is fast enough here,
+and easier to inspect than 16 bytes.
 
 ## Alternatives considered
 

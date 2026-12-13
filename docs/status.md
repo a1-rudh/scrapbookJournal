@@ -13,11 +13,12 @@ _Last updated: 2026-12-13_
 
 - **P0 (requirements, architecture, threat model, repository): done.** Merged
   in PR #1.
-- **P1 (application shell and dashboard): in progress** on branch
-  `p1-app-shell`. The owner approved the plan below.
-- **ADR-0002 (Flutter) is Accepted (provisional).** The other ADRs are still
-  **Proposed**. P1 builds on 0001, 0004 and 0006, so it is a prototype and
-  must not be released until the owner accepts them.
+- **P1 (application shell and dashboard): done.** Merged in PRs #3 to #6.
+- **P2 (saving): in progress** on branch `p2-saving`. The plan is in
+  `docs/roadmap.md`.
+- **ADR-0002 (Flutter) is Accepted (provisional).** ADRs 0001 and 0003 to 0006
+  are **Accepted**. ADR-0007 (passwords) is still **Proposed**, apart from how
+  the key is kept until P6.
 
 ## P1 plan
 
@@ -61,16 +62,36 @@ Owner's choices for P1:
 
 ## Next step
 
-Pull requests #4 and #5 (steps 7 to 8c) are merged. Step 9 is in the next pull
-request. Its results are in ADR-0002: Flutter passes the limits on the PC and
-the phone, but memory is above the PN-PER-012 targets. Windows uses Flutter's
-older drawing engine (`windows/runner/main.cpp`), because the default one was
-far slower. After a Flutter upgrade, run `apps/notebook/benchmark/` again with
-both engines.
+P2 step 3: backup and restore. Steps 1 and 2 are done: notebooks, entries and
+tags are saved in an encrypted database, and entries save themselves within two
+seconds while writing (`EntryDraft`).
+
+**The owner's real notes may now be on their PC and phone.** So:
+
+- Never change a released step in `schema.dart`. Add a new one, with a test that
+  opens a database made by the old version.
+- Never delete or change the app's folder: `%LOCALAPPDATA%\MindScribe` on the
+  PC. Tests and benchmarks use folders of their own.
+- Android only updates an app signed with the same key. Builds from the owner's
+  PC share one key, but the app from CI has another. Installing that one means
+  removing the old app, which **erases the notes on the phone**. Make a
+  permanent signing key before anyone needs to install from CI.
+
+On Linux nothing is saved yet, because there is no way to lock the key there
+(ADR-0007). The app shows a warning instead.
+
+`apps/notebook/benchmark/` has two programs to run on real devices: one for
+journaling (ADR-0002) and one for storage (ADR-0003). After a Flutter upgrade,
+run the first with both drawing engines (`windows/runner/main.cpp`).
+
+Owner's choices for P2 (2026-12-13):
+
+- Notes are encrypted from the first save. The device keeps the key until the
+  password screen in P6.
+- Pictures go anywhere on the page, as in a scrapbook. Drawings go in a box.
+- The memory use measured in P1 is acceptable for now. Measure again in step 6.
 
 Finding entries by tag can wait; the owner is in no hurry for it.
-
-After P1, hold the planning session in `docs/roadmap.md` before starting P2.
 
 Templates (PN-UI-009) come in P3, after a planning session (plan mode) with the
 owner on which ones to make. Mood belongs to the journal and to templates about
@@ -82,8 +103,8 @@ so that all open pages refresh. `EntryDraft` holds an entry while it is being
 written, and the page and its side tools share it. New tools for the writing
 page go in `entry_tools.dart`.
 
-P2 stores the five mood names (Great, Good, Okay, Low, Rough), so change them
-before then or not at all.
+The five mood names (Great, Good, Okay, Low, Rough) are stored, so they can't
+change.
 
 From step 5 on, the owner wants "vibe coding": they describe what they want
 and try the result, and the agent writes the code. Don't set coding exercises.
@@ -113,10 +134,6 @@ and try the result, and the agent writes the code. Don't set coding exercises.
   in the register, so add it there before designing for it (PN-DEV-013).
 
 ## Open items for the owner
-
-- Decide whether the missed memory targets in ADR-0002 are acceptable
-  (PN-PER-012, PN-TBD-022). The recommendation is to accept them for now and
-  measure again in P2.
 
 - **On hold at the owner's request (2026-12-13): don't raise it until they
   do.** Decide how links from highlighted text should work (P1 step 10). The

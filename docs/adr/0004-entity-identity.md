@@ -1,6 +1,6 @@
 # ADR-0004: Permanent UUIDv4 entity identity
 
-- **Status:** Proposed
+- **Status:** Accepted, 2026-12-13
 - **Date:** 2026-12-12
 - **Requirements:** PN-DAT-001…004, PN-DAT-019, PN-DAT-025…027, PN-DAT-034,
   PN-DOC-003, PN-DOC-008, PN-DOC-015, PN-JRN-013, PN-IDM-005, PN-SEC-020,
