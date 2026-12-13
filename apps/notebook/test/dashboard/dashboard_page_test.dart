@@ -2,19 +2,21 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:notebook/src/app.dart';
 import 'package:notebook/src/dashboard/notebook_card.dart';
-import 'package:notebook/src/data/in_memory_notebook_repository.dart';
+import 'package:notebook/src/data/app_data.dart';
 import 'package:notebook_core/notebook_core.dart';
 
-void main() {
-  late InMemoryNotebookRepository store;
+import '../test_data.dart';
 
-  setUp(() => store = InMemoryNotebookRepository());
+void main() {
+  late AppData data;
+
+  setUp(() => data = emptyData());
 
   Future<void> open(WidgetTester tester, List<Notebook> notebooks) async {
     for (final notebook in notebooks) {
-      await store.save(notebook);
+      await data.saveNotebook(notebook);
     }
-    await tester.pumpWidget(NotebookApp(notebooks: store));
+    await tester.pumpWidget(NotebookApp(data: data));
     await tester.pumpAndSettle();
   }
 
@@ -69,7 +71,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(cardNames(tester), ['Trips']);
-    expect((await store.find(notebook.id))?.name, 'Trips');
+    expect((await data.notebooks.find(notebook.id))?.name, 'Trips');
   });
 
   testWidgets('PN-UI-004 pinned notebooks come first', (tester) async {

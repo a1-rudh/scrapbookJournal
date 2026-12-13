@@ -1,0 +1,224 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:notebook/src/app.dart';
+import 'package:notebook/src/data/app_data.dart';
+import 'package:notebook/src/journal/entry_card.dart';
+import 'package:notebook/src/journal/entry_list_controller.dart';
+import 'package:notebook_core/notebook_core.dart';
+
+import '../test_data.dart';
+
+void main() {
+  late AppData data;
+
+  setUp(() => data = emptyData());
+
+  Future<void> tapText(WidgetTester tester, String text) async {
+    await tester.tap(find.text(text).last);
+    await tester.pumpAndSettle();
+  }
+
+  Future<void> openJournal(WidgetTester tester) async {
+    await tester.pumpWidget(NotebookApp(data: data));
+    await tester.pumpAndSettle();
+    await tapText(tester, 'Journal');
+  }
+
+  Finder field(String hint) => find.byWidgetPredicate(
+    (widget) => widget is TextField && widget.decoration?.hintText == hint,
+  );
+
+  Future<void> write(WidgetTester tester, {String? title, String? text}) async {
+    if (title != null) {
+      await tester.enterText(field('Title (optional)'), title);
+    }
+    if (text != null) await tester.enterText(field('Write here...'), text);
+    await tester.pump();
+  }
+
+  Future<List<JournalEntry>> saved() => data.journal.page(limit: 100);
+
+  testWidgets('AT-001 PN-JRN-002 write two entries on the same day', (
+    tester,
+  ) async {
+    await openJournal(tester);
+    for (final text in ['Coffee with Sam', 'Long walk']) {
+      await tapText(tester, 'New entry');
+      await write(tester, text: text);
+      await tapText(tester, 'Save');
+    }
+
+    expect(find.byType(EntryCard), findsNWidgets(2));
+    expect(find.text('Today'), findsOneWidget, reason: 'one heading per day');
+    final entries = await saved();
+    expect(entries.map((e) => e.date).toSet(), {
+      JournalDate.fromDateTime(DateTime.now()),
+    });
+  });
+
+  testWidgets('PN-JRN-009 each day gets its own heading', (tester) async {
+    await data.saveEntry(
+      JournalEntry.create(title: 'Older', date: JournalDate(2026, 3, 4)),
+    );
+    await data.saveEntry(
+      JournalEntry.create(title: 'Newer', date: JournalDate(2026, 3, 5)),
+    );
+    await openJournal(tester);
+    final newer = tester.getTopLeft(find.text('Thursday, March 5, 2026')).dy;
+    final older = tester.getTopLeft(find.text('Wednesday, March 4, 2026')).dy;
+    expect(newer, lessThan(older));
+  });
+
+  testWidgets('a blank entry cannot be saved', (tester) async {
+    await openJournal(tester);
+    await tapText(tester, 'New entry');
+    await write(tester, text: '   ');
+    final save = find.widgetWithText(FilledButton, 'Save');
+    expect(tester.widget<FilledButton>(save).onPressed, isNull);
+  });
+
+  testWidgets('PN-DAT-001 PN-JRN-005 editing keeps id and creation time', (
+    tester,
+  ) async {
+    final entry = JournalEntry.create(
+      title: 'Trip',
+      date: JournalDate(2026, 3, 4),
+      now: DateTime.utc(2026, 5),
+    );
+    await data.saveEntry(entry);
+    await openJournal(tester);
+    await tapText(tester, 'Trip');
+
+    await tapText(tester, 'Wednesday, March 4, 2026');
+    await tapText(tester, '20');
+    await tapText(tester, 'OK');
+    await write(tester, title: 'Road trip');
+    await tapText(tester, 'Save');
+
+    final changed = (await saved()).single;
+    expect(changed.id, entry.id);
+    expect(changed.createdAt, entry.createdAt);
+    expect(changed.title, 'Road trip');
+    expect(changed.date, JournalDate(2026, 3, 20));
+    expect(find.text('Friday, March 20, 2026'), findsOneWidget);
+  });
+
+  testWidgets('leaving with unsaved changes asks first', (tester) async {
+    await openJournal(tester);
+    await tapText(tester, 'New entry');
+    await write(tester, text: 'Precious');
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tapText(tester, 'Keep writing');
+    expect(find.text('Precious'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tapText(tester, 'Leave');
+    expect(find.text('My journal'), findsOneWidget);
+    expect(await saved(), isEmpty);
+  });
+
+  testWidgets('PN-JRN-006 PN-JRN-013 file an entry in a notebook', (
+    tester,
+  ) async {
+    final travel = Notebook.create(name: 'Travel');
+    final entry = JournalEntry.create(title: 'Lisbon');
+    await data.saveNotebook(travel);
+    await data.saveEntry(entry);
+    await openJournal(tester);
+
+    await tapText(tester, 'Lisbon');
+    await tapText(tester, 'No notebook');
+    await tapText(tester, 'Travel');
+    await tapText(tester, 'Save');
+
+    final moved = (await saved()).single;
+    expect(moved.notebookId, travel.id);
+    expect(moved.id, entry.id);
+    expect(
+      find.descendant(
+        of: find.byType(EntryCard),
+        matching: find.text('Travel'),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  testWidgets('a notebook shows only its own entries, and adds to itself', (
+    tester,
+  ) async {
+    final travel = Notebook.create(name: 'Travel');
+    await data.saveNotebook(travel);
+    await data.saveEntry(
+      JournalEntry.create(title: 'Lisbon', notebookId: travel.id),
+    );
+    await data.saveEntry(JournalEntry.create(title: 'Unfiled'));
+    await tester.pumpWidget(NotebookApp(data: data));
+    await tester.pumpAndSettle();
+
+    await tapText(tester, 'Travel');
+    expect(find.text('Lisbon'), findsOneWidget);
+    expect(find.text('Unfiled'), findsNothing);
+
+    await tapText(tester, 'New entry');
+    await write(tester, title: 'Porto');
+    await tapText(tester, 'Save');
+    expect(find.text('Porto'), findsOneWidget);
+    final inTravel = await data.journal.page(limit: 9, notebookId: travel.id);
+    expect(inTravel, hasLength(2));
+  });
+
+  testWidgets('an entry stays in its archived notebook when edited', (
+    tester,
+  ) async {
+    final old = Notebook.create(name: 'Old').archive();
+    await data.saveNotebook(old);
+    await data.saveEntry(
+      JournalEntry.create(title: 'Memory', notebookId: old.id),
+    );
+    await openJournal(tester);
+    await tapText(tester, 'Memory');
+    expect(find.text('Old (archived)'), findsOneWidget);
+    await write(tester, title: 'Memories');
+    await tapText(tester, 'Save');
+    expect((await saved()).single.notebookId, old.id);
+  });
+
+  test('PN-PER-009 entries load a page at a time', () async {
+    const count = EntryListController.pageSize + 5;
+    for (var i = 0; i < count; i++) {
+      await data.saveEntry(JournalEntry.create(title: '$i'));
+    }
+    final list = EntryListController(data);
+    addTearDown(list.dispose);
+    await list.reload();
+    expect(list.entries, hasLength(EntryListController.pageSize));
+    await list.loadMore();
+    expect(list.entries.map((e) => e.id).toSet(), hasLength(count));
+    await list.loadMore();
+    expect(list.entries, hasLength(count));
+  });
+
+  testWidgets('PN-PLT-008 writing fits a phone with large text', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    // The test fails by itself if anything overflows.
+    await data.saveNotebook(Notebook.create(name: 'A long name ' * 8));
+    await data.saveEntry(
+      JournalEntry.create(title: 'Title ' * 30, text: 'Words ' * 200),
+    );
+    await openJournal(tester);
+    await tester.ensureVisible(find.text('New entry'));
+    await tester.pumpAndSettle();
+    await tapText(tester, 'New entry');
+    await write(tester, title: 'Hello ' * 10, text: 'Words ' * 200);
+    expect(find.text('Save'), findsOneWidget);
+  });
+}

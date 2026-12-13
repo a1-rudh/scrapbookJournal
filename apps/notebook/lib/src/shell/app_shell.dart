@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:notebook_core/notebook_core.dart';
 
 import '../dashboard/dashboard_page.dart';
+import '../data/app_data.dart';
 import '../journal/journal_page.dart';
 import 'not_saved_notice.dart';
 
@@ -11,9 +11,9 @@ import 'not_saved_notice.dart';
 /// Wide windows get a rail down the side and narrow ones, such as phones, a
 /// bar along the bottom (PN-PLT-008).
 class AppShell extends StatefulWidget {
-  const AppShell({required this.notebooks, super.key});
+  const AppShell({required this.data, super.key});
 
-  final NotebookRepository notebooks;
+  final AppData data;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -51,8 +51,8 @@ class _AppShellState extends State<AppShell> {
     final page = IndexedStack(
       index: _selected,
       children: [
-        DashboardPage(notebooks: widget.notebooks),
-        const JournalPage(),
+        DashboardPage(data: widget.data),
+        JournalPage(data: widget.data),
       ],
     );
 

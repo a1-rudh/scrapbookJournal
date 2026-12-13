@@ -1,14 +1,14 @@
 import 'package:material_ui/material_ui.dart';
-import 'package:notebook_core/notebook_core.dart';
 
+import 'data/app_data.dart';
 import 'shell/app_shell.dart';
 import 'theme/app_theme.dart';
 
 /// The whole application: its name, its look and its first screen.
 class NotebookApp extends StatelessWidget {
-  const NotebookApp({required this.notebooks, super.key});
+  const NotebookApp({required this.data, super.key});
 
-  final NotebookRepository notebooks;
+  final AppData data;
 
   @override
   Widget build(BuildContext context) {
@@ -17,7 +17,7 @@ class NotebookApp extends StatelessWidget {
       title: 'MindScribe',
       theme: appTheme(Brightness.light),
       darkTheme: appTheme(Brightness.dark),
-      home: AppShell(notebooks: notebooks),
+      home: AppShell(data: data),
     );
   }
 }

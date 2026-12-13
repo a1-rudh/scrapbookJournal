@@ -8,11 +8,13 @@ enum NotebookAction { rename, togglePin, archive, restore }
 class NotebookCard extends StatelessWidget {
   const NotebookCard({
     required this.notebook,
+    required this.onOpen,
     required this.onAction,
     super.key,
   });
 
   final Notebook notebook;
+  final VoidCallback onOpen;
   final ValueChanged<NotebookAction> onAction;
 
   /// Cover colours, all dark enough for white icons.
@@ -40,42 +42,45 @@ class NotebookCard extends StatelessWidget {
       left: Radius.circular(4),
       right: Radius.circular(12),
     ),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const SizedBox(width: 14, child: ColoredBox(color: Colors.black26)),
-        Expanded(
-          child: Column(
-            children: [
-              SizedBox(
-                height: 48,
-                child: Row(
-                  children: [
-                    if (notebook.isPinned)
-                      const Padding(
-                        padding: EdgeInsets.only(left: 12),
-                        child: Icon(
-                          Icons.push_pin,
-                          size: 20,
-                          color: Colors.white,
-                          semanticLabel: 'Pinned',
+    child: InkWell(
+      onTap: onOpen,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const SizedBox(width: 14, child: ColoredBox(color: Colors.black26)),
+          Expanded(
+            child: Column(
+              children: [
+                SizedBox(
+                  height: 48,
+                  child: Row(
+                    children: [
+                      if (notebook.isPinned)
+                        const Padding(
+                          padding: EdgeInsets.only(left: 12),
+                          child: Icon(
+                            Icons.push_pin,
+                            size: 20,
+                            color: Colors.white,
+                            semanticLabel: 'Pinned',
+                          ),
                         ),
-                      ),
-                    const Spacer(),
-                    _menu(),
-                  ],
+                      const Spacer(),
+                      _menu(),
+                    ],
+                  ),
                 ),
-              ),
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 28),
-                  child: Center(child: _NameLabel(notebook.name)),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 28),
+                    child: Center(child: _NameLabel(notebook.name)),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     ),
   );
 

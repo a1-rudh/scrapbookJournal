@@ -32,10 +32,10 @@ the owner try it, and commit.
 - [x] 4. Notebooks and entries in `notebook_core`, with repository interfaces.
 - [x] 5. Navigation, theme, the "not saved yet" notice and the in-memory store.
 - [x] 6. Dashboard: create, rename, pin, archive and restore notebooks.
-- [ ] 7. Journal: several entries per day, editor, filter by notebook.
+- [x] 7. Journal: several entries per day, editor, filter by notebook.
 - [ ] 8. Quick capture button.
 - [ ] 9. Benchmark on Windows and the phone; update the register's traceability.
-- [ ] 10. Proof of concept: highlight text in an entry and link it to a notebook
+- [ ] 10. **On hold.** Proof of concept: highlight text in an entry and link it to a notebook
       or another entry. Requested by the owner on 2026-12-13. See the open item
       below before building it.
 
@@ -53,11 +53,12 @@ Owner's choices for P1:
 
 ## Next step
 
-Step 7 of the P1 plan. CI passed on commit `dc76ce6`, and the app runs on the
+Step 8 of the P1 plan. CI passed on commit `dc76ce6`, and the app runs on the
 owner's Pixel 6a.
 
-The dashboard uses the in-memory notebook repository. Step 7 connects the
-journal repository, and makes a click on a notebook card open its entries.
+Every page shares one `AppData`, which holds the repositories. Save through it
+so that all open pages refresh. Quick capture can reuse `openEntryEditor` or
+save a `JournalEntry` directly.
 
 From step 5 on, the owner wants "vibe coding": they describe what they want
 and try the result, and the agent writes the code. Don't set coding exercises.
@@ -88,7 +89,8 @@ and try the result, and the agent writes the code. Don't set coding exercises.
 
 ## Open items for the owner
 
-- Decide how links from highlighted text should work (P1 step 10). The
+- **On hold at the owner's request (2026-12-13): don't raise it until they
+  do.** Decide how links from highlighted text should work (P1 step 10). The
   register covers linking whole entries (PN-JRN-007) and tagging items and
   content blocks (PN-DAT-011), but not linking a range of text inside a
   block. Add a requirement before it becomes more than a proof of concept
