@@ -1,15 +1,14 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:notebook/src/app.dart';
-import 'package:notebook/src/data/in_memory_notebook_repository.dart';
+
+import 'test_data.dart';
 
 void main() {
   testWidgets(
     'the app opens on the notebooks and warns that nothing is saved',
     (tester) async {
-      await tester.pumpWidget(
-        NotebookApp(notebooks: InMemoryNotebookRepository()),
-      );
+      await tester.pumpWidget(NotebookApp(data: emptyData()));
 
       expect(find.text('MindScribe'), findsOneWidget);
       expect(find.text('Your notebooks will appear here'), findsOneWidget);
@@ -26,9 +25,7 @@ void main() {
       tester.view.physicalSize = size;
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
-      await tester.pumpWidget(
-        NotebookApp(notebooks: InMemoryNotebookRepository()),
-      );
+      await tester.pumpWidget(NotebookApp(data: emptyData()));
 
       expect(find.byType(NavigationRail), hasRail ? findsOne : findsNothing);
       expect(find.byType(NavigationBar), hasRail ? findsNothing : findsOne);
@@ -46,9 +43,7 @@ void main() {
     ) async {
       tester.platformDispatcher.platformBrightnessTestValue = brightness;
       addTearDown(tester.platformDispatcher.clearAllTestValues);
-      await tester.pumpWidget(
-        NotebookApp(notebooks: InMemoryNotebookRepository()),
-      );
+      await tester.pumpWidget(NotebookApp(data: emptyData()));
       await expectLater(tester, meetsGuideline(textContrastGuideline));
     });
   }

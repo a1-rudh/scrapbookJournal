@@ -1,10 +1,11 @@
 import '../identity/entity_id.dart';
 import 'journal_date.dart';
+import 'mood.dart';
 
 /// One journal entry. Any number of entries can share a [date] (PN-JRN-002).
 ///
-/// Like a notebook, an entry never changes in place: [edit] and [moveTo]
-/// return a new copy with the same [id].
+/// Like a notebook, an entry never changes in place. Methods such as
+/// [edit] and [moveTo] return a new copy with the same [id].
 final class JournalEntry {
   /// Rebuilds an entry that already exists, for example from storage.
   /// For a new one, use [JournalEntry.create].
@@ -15,6 +16,8 @@ final class JournalEntry {
     required this.date,
     required this.createdAt,
     this.notebookId,
+    this.mood,
+    this.tagIds = const {},
   });
 
   /// Makes a new entry with a new [id].
@@ -52,29 +55,56 @@ final class JournalEntry {
   /// The notebook the entry is in, or null if it is in none (PN-DAT-007).
   final EntityId? notebookId;
 
+  /// How it felt, or null if the user didn't say (PN-JRN-012).
+  final Mood? mood;
+
+  /// The tags on this entry, in the order they were added (PN-DAT-011).
+  final Set<EntityId> tagIds;
+
   /// Changes the parts that are given and keeps the rest.
-  JournalEntry edit({String? title, String? text, JournalDate? date}) =>
-      JournalEntry(
-        id: id,
-        title: title ?? this.title,
-        text: text ?? this.text,
-        date: date ?? this.date,
-        createdAt: createdAt,
-        notebookId: notebookId,
-      );
+  JournalEntry edit({String? title, String? text, JournalDate? date}) => _copy(
+    title: title,
+    text: text,
+    date: date,
+    notebookId: notebookId,
+    mood: mood,
+  );
 
   /// Moves the entry to another notebook, or out of every notebook if
   /// [newNotebookId] is null. Everything else stays the same (PN-JRN-013).
-  JournalEntry moveTo(EntityId? newNotebookId) {
-    return JournalEntry(
-      id: id,
-      title: title,
-      text: text,
-      date: date,
-      createdAt: createdAt,
-      notebookId: newNotebookId,
-    );
-  }
+  JournalEntry moveTo(EntityId? newNotebookId) =>
+      _copy(notebookId: newNotebookId, mood: mood);
+
+  /// Sets the mood, or removes it if [newMood] is null.
+  JournalEntry withMood(Mood? newMood) =>
+      _copy(notebookId: notebookId, mood: newMood);
+
+  /// Replaces all the tags.
+  JournalEntry withTags(Iterable<EntityId> newTagIds) => _copy(
+    notebookId: notebookId,
+    mood: mood,
+    tagIds: Set.unmodifiable(newTagIds),
+  );
+
+  // The notebook and mood can be null on purpose, so they must always be
+  // given.
+  JournalEntry _copy({
+    required EntityId? notebookId,
+    required Mood? mood,
+    String? title,
+    String? text,
+    JournalDate? date,
+    Set<EntityId>? tagIds,
+  }) => JournalEntry(
+    id: id,
+    title: title ?? this.title,
+    text: text ?? this.text,
+    date: date ?? this.date,
+    createdAt: createdAt,
+    notebookId: notebookId,
+    mood: mood,
+    tagIds: tagIds ?? this.tagIds,
+  );
 
   /// Journal order: latest [date] first, then the newest entry first.
   static int compareNewestFirst(JournalEntry a, JournalEntry b) {

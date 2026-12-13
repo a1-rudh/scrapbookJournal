@@ -10,9 +10,11 @@ final class InMemoryJournalRepository implements JournalRepository {
     required int limit,
     JournalEntry? after,
     EntityId? notebookId,
+    bool onlyUnfiled = false,
   }) async {
     final matches = _entries.values.where((entry) {
       if (notebookId != null && entry.notebookId != notebookId) return false;
+      if (onlyUnfiled && entry.notebookId != null) return false;
       return after == null || JournalEntry.compareNewestFirst(after, entry) < 0;
     }).toList()..sort(JournalEntry.compareNewestFirst);
     return matches.take(limit).toList();

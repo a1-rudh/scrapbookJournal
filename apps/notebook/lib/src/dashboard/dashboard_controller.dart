@@ -1,12 +1,14 @@
 import 'package:flutter/foundation.dart';
 import 'package:notebook_core/notebook_core.dart';
 
+import '../data/app_data.dart';
+
 /// Does the dashboard's work: changes notebooks, saves them, and tells the
 /// page to redraw.
 class DashboardController extends ChangeNotifier {
-  DashboardController(this._notebooks);
+  DashboardController(this._data);
 
-  final NotebookRepository _notebooks;
+  final AppData _data;
 
   List<Notebook> _active = const [];
   List<Notebook> _archived = const [];
@@ -18,8 +20,8 @@ class DashboardController extends ChangeNotifier {
   List<Notebook> get archived => _archived;
 
   Future<void> load() async {
-    final active = await _notebooks.list();
-    final archived = await _notebooks.list(archived: true);
+    final active = await _data.notebooks.list();
+    final archived = await _data.notebooks.list(archived: true);
     if (_isDisposed) return;
     _active = active;
     _archived = archived;
@@ -39,7 +41,7 @@ class DashboardController extends ChangeNotifier {
   Future<void> restore(Notebook notebook) => _save(notebook.restore());
 
   Future<void> _save(Notebook notebook) async {
-    await _notebooks.save(notebook);
+    await _data.saveNotebook(notebook);
     await load();
   }
 

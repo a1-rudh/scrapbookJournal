@@ -1,7 +1,10 @@
-import 'package:material_ui/material_ui.dart';
-import 'package:notebook_core/notebook_core.dart';
+import 'dart:async';
 
+import 'package:material_ui/material_ui.dart';
+
+import '../capture/quick_capture.dart';
 import '../dashboard/dashboard_page.dart';
+import '../data/app_data.dart';
 import '../journal/journal_page.dart';
 import 'not_saved_notice.dart';
 
@@ -11,9 +14,9 @@ import 'not_saved_notice.dart';
 /// Wide windows get a rail down the side and narrow ones, such as phones, a
 /// bar along the bottom (PN-PLT-008).
 class AppShell extends StatefulWidget {
-  const AppShell({required this.notebooks, super.key});
+  const AppShell({required this.data, super.key});
 
-  final NotebookRepository notebooks;
+  final AppData data;
 
   @override
   State<AppShell> createState() => _AppShellState();
@@ -51,8 +54,8 @@ class _AppShellState extends State<AppShell> {
     final page = IndexedStack(
       index: _selected,
       children: [
-        DashboardPage(notebooks: widget.notebooks),
-        const JournalPage(),
+        DashboardPage(data: widget.data),
+        JournalPage(data: widget.data),
       ],
     );
 
@@ -93,6 +96,7 @@ class _AppShellState extends State<AppShell> {
           ],
         ),
       ),
+      floatingActionButton: _captureButton(withLabel: hasRail),
       bottomNavigationBar: hasRail
           ? null
           : NavigationBar(
@@ -108,5 +112,20 @@ class _AppShellState extends State<AppShell> {
               ],
             ),
     );
+  }
+
+  /// Phones get a small round button, so that it covers less of the page.
+  Widget _captureButton({required bool withLabel}) {
+    const icon = Icon(Icons.bolt);
+    const label = 'Quick capture';
+    void capture() => unawaited(openQuickCapture(context, widget.data));
+    return withLabel
+        ? FloatingActionButton.extended(
+            onPressed: capture,
+            tooltip: '$label (Ctrl+N)',
+            icon: icon,
+            label: const Text(label),
+          )
+        : FloatingActionButton(onPressed: capture, tooltip: label, child: icon);
   }
 }

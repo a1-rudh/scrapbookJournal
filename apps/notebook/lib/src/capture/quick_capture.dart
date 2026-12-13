@@ -1,0 +1,139 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:notebook_core/notebook_core.dart';
+
+import '../data/app_data.dart';
+import '../shell/confirm_leaving.dart';
+
+const _captureKeys = SingleActivator(
+  LogicalKeyboardKey.keyN,
+  control: true,
+  includeRepeats: false,
+);
+
+/// Opens a small box for writing something down straight away. It becomes a
+/// journal entry dated today, in no notebook (PN-UI-010, PN-UI-011).
+Future<void> openQuickCapture(BuildContext context, AppData data) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final isSaved = await showDialog<bool>(
+    context: context,
+    builder: (_) => _QuickCaptureDialog(data: data),
+  );
+  if (isSaved != true) return;
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(const SnackBar(content: Text('Saved to your journal')));
+}
+
+/// Opens quick capture from anywhere in the app with Ctrl+N (PN-GEN-010).
+class QuickCaptureShortcut extends StatelessWidget {
+  const QuickCaptureShortcut({
+    required this.data,
+    required this.navigatorKey,
+    required this.child,
+    super.key,
+  });
+
+  final AppData data;
+
+  /// This widget sits above the navigator, so that it covers every page. The
+  /// key lets it open the box on top of them.
+  final GlobalKey<NavigatorState> navigatorKey;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => CallbackShortcuts(
+    bindings: {
+      _captureKeys: () {
+        final context = navigatorKey.currentContext;
+        if (context != null) unawaited(openQuickCapture(context, data));
+      },
+    },
+    child: child,
+  );
+}
+
+class _QuickCaptureDialog extends StatefulWidget {
+  const _QuickCaptureDialog({required this.data});
+
+  final AppData data;
+
+  @override
+  State<_QuickCaptureDialog> createState() => _QuickCaptureDialogState();
+}
+
+class _QuickCaptureDialogState extends State<_QuickCaptureDialog> {
+  final _text = TextEditingController();
+  bool _isSaving = false;
+
+  bool get _isBlank => _text.text.trim().isEmpty;
+
+  @override
+  void dispose() {
+    _text.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (_isSaving || _isBlank) return;
+    _isSaving = true;
+    await widget.data.saveEntry(JournalEntry.create(text: _text.text.trim()));
+    if (mounted) Navigator.pop(context, true);
+  }
+
+  Future<void> _leave() async {
+    if (await confirmLeaving(context) && mounted) Navigator.pop(context);
+  }
+
+  @override
+  Widget build(BuildContext context) => CallbackShortcuts(
+    bindings: {
+      const SingleActivator(LogicalKeyboardKey.enter, control: true): _save,
+      // Stops Ctrl+N from opening a second box on top of this one.
+      _captureKeys: () {},
+    },
+    child: ListenableBuilder(
+      listenable: _text,
+      builder: (context, _) => PopScope<bool>(
+        canPop: _isBlank,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) unawaited(_leave());
+        },
+        child: AlertDialog(
+          title: const Text('Quick capture'),
+          scrollable: true,
+          content: SizedBox(
+            width: 480,
+            child: TextField(
+              controller: _text,
+              autofocus: true,
+              minLines: 5,
+              maxLines: 10,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(
+                hintText: "What's on your mind?",
+                helperText:
+                    "Goes into today's journal. "
+                    'You can put it in a notebook later.',
+                helperMaxLines: 4,
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.maybePop(context),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: _isBlank ? null : _save,
+              child: const Text('Save'),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}

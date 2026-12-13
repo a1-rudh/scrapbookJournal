@@ -2,9 +2,14 @@ import 'package:material_ui/material_ui.dart';
 
 /// A sheet of lined paper with a margin line down the left side.
 class PaperSheet extends StatelessWidget {
-  const PaperSheet({required this.child, super.key});
+  const PaperSheet({required this.child, this.lineSpacing = 28, super.key});
 
   final Widget child;
+
+  /// The distance between the lines. Text with this line height sits on them.
+  final double lineSpacing;
+
+  static const _top = 40.0;
 
   @override
   Widget build(BuildContext context) {
@@ -17,11 +22,12 @@ class PaperSheet extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: CustomPaint(
         painter: _LinesPainter(
+          spacing: lineSpacing,
           lines: colors.outlineVariant.withValues(alpha: 0.45),
           margin: colors.error.withValues(alpha: 0.35),
         ),
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(56, 40, 24, 40),
+          padding: const EdgeInsets.fromLTRB(56, _top, 24, 40),
           child: child,
         ),
       ),
@@ -30,7 +36,13 @@ class PaperSheet extends StatelessWidget {
 }
 
 class _LinesPainter extends CustomPainter {
-  const _LinesPainter({required this.lines, required this.margin});
+  const _LinesPainter({
+    required this.spacing,
+    required this.lines,
+    required this.margin,
+  });
+
+  final double spacing;
 
   final Color lines;
   final Color margin;
@@ -38,7 +50,10 @@ class _LinesPainter extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final linePaint = Paint()..color = lines;
-    for (var y = 32.0; y < size.height; y += 28) {
+    // The first line of text starts at [_top]. Its letters stand a little
+    // above the bottom of that line, and so must the drawn line.
+    final first = PaperSheet._top + spacing * 0.8;
+    for (var y = first % spacing + spacing; y < size.height; y += spacing) {
       canvas.drawLine(Offset(0, y), Offset(size.width, y), linePaint);
     }
     canvas.drawLine(
@@ -50,5 +65,5 @@ class _LinesPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_LinesPainter old) =>
-      old.lines != lines || old.margin != margin;
+      old.spacing != spacing || old.lines != lines || old.margin != margin;
 }

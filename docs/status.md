@@ -21,6 +21,8 @@ _Last updated: 2026-12-13_
 
 ## P1 plan
 
+`docs/roadmap.md` has the agreed order of all the phases.
+
 P1 is a Flutter app in `apps/notebook` for Windows, Android and Linux. Data
 stays in memory; saving is P2. After each step, run the app on Windows, let
 the owner try it, and commit.
@@ -32,10 +34,13 @@ the owner try it, and commit.
 - [x] 4. Notebooks and entries in `notebook_core`, with repository interfaces.
 - [x] 5. Navigation, theme, the "not saved yet" notice and the in-memory store.
 - [x] 6. Dashboard: create, rename, pin, archive and restore notebooks.
-- [ ] 7. Journal: several entries per day, editor, filter by notebook.
-- [ ] 8. Quick capture button.
+- [x] 7. Journal: several entries per day, editor, filter by notebook.
+- [x] 8. Quick capture button and Ctrl+N. The Journal tab lists only entries in
+      no notebook, unless "All entries" is on.
+- [x] 8b. Tools beside the page: date, notebook, mood and tags on the left, word
+      count on the right. Narrow windows open them from a button.
 - [ ] 9. Benchmark on Windows and the phone; update the register's traceability.
-- [ ] 10. Proof of concept: highlight text in an entry and link it to a notebook
+- [ ] 10. **On hold.** Proof of concept: highlight text in an entry and link it to a notebook
       or another entry. Requested by the owner on 2026-12-13. See the open item
       below before building it.
 
@@ -53,11 +58,27 @@ Owner's choices for P1:
 
 ## Next step
 
-Step 7 of the P1 plan. CI passed on commit `dc76ce6`, and the app runs on the
-owner's Pixel 6a.
+Steps 7, 8 and 8b work for the owner and are in a pull request for them to
+merge. Next, their review points from 2026-12-13, then step 9:
 
-The dashboard uses the in-memory notebook repository. Step 7 connects the
-journal repository, and makes a click on a notebook card open its entries.
+- Quick captures should be recognisable in the list, with an icon or
+  thumbnail. Entries don't record how they were made yet.
+- Moods should be emojis.
+- An entry should also be able to say what the owner was up to, not only their
+  mood. The register has mood and reflection (PN-JRN-012) but not this, so
+  agree on what it means and add a requirement first (PN-DEV-013).
+
+Finding entries by tag can wait; the owner is in no hurry for it.
+
+After P1, hold the planning session in `docs/roadmap.md` before starting P2.
+
+Every page shares one `AppData`, which holds the repositories. Save through it
+so that all open pages refresh. `EntryDraft` holds an entry while it is being
+written, and the page and its side tools share it. New tools for the writing
+page go in `entry_tools.dart`.
+
+The five moods (Great, Good, Okay, Low, Rough) are the agent's choice. Settle
+them with the emoji change, before P2 stores them.
 
 From step 5 on, the owner wants "vibe coding": they describe what they want
 and try the result, and the agent writes the code. Don't set coding exercises.
@@ -88,7 +109,8 @@ and try the result, and the agent writes the code. Don't set coding exercises.
 
 ## Open items for the owner
 
-- Decide how links from highlighted text should work (P1 step 10). The
+- **On hold at the owner's request (2026-12-13): don't raise it until they
+  do.** Decide how links from highlighted text should work (P1 step 10). The
   register covers linking whole entries (PN-JRN-007) and tagging items and
   content blocks (PN-DAT-011), but not linking a range of text inside a
   block. Add a requirement before it becomes more than a proof of concept

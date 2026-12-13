@@ -3,23 +3,26 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:notebook_core/notebook_core.dart';
 
+import '../data/app_data.dart';
 import '../shell/empty_page.dart';
+import '../shell/page_header.dart';
 import 'dashboard_controller.dart';
 import 'notebook_card.dart';
 import 'notebook_name_dialog.dart';
+import 'notebook_page.dart';
 
 /// The home page: the notebook cards, or the archived ones (PN-UI-001).
 class DashboardPage extends StatefulWidget {
-  const DashboardPage({required this.notebooks, super.key});
+  const DashboardPage({required this.data, super.key});
 
-  final NotebookRepository notebooks;
+  final AppData data;
 
   @override
   State<DashboardPage> createState() => _DashboardPageState();
 }
 
 class _DashboardPageState extends State<DashboardPage> {
-  late final _controller = DashboardController(widget.notebooks);
+  late final _controller = DashboardController(widget.data);
   bool _showArchived = false;
 
   @override
@@ -33,6 +36,13 @@ class _DashboardPageState extends State<DashboardPage> {
     _controller.dispose();
     super.dispose();
   }
+
+  Future<void> _open(Notebook notebook) => Navigator.push(
+    context,
+    MaterialPageRoute<void>(
+      builder: (_) => NotebookPage(data: widget.data, notebook: notebook),
+    ),
+  );
 
   Future<void> _create() async {
     final name = await askForNotebookName(
@@ -87,7 +97,7 @@ class _DashboardPageState extends State<DashboardPage> {
       // small screen or with large text.
       return CustomScrollView(
         slivers: [
-          SliverToBoxAdapter(child: _header(context)),
+          SliverToBoxAdapter(child: _header()),
           if (shown.isEmpty)
             SliverFillRemaining(hasScrollBody: false, child: _empty())
           else
@@ -97,46 +107,27 @@ class _DashboardPageState extends State<DashboardPage> {
     },
   );
 
-  Widget _header(BuildContext context) => Padding(
+  Widget _header() => Padding(
     padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
-    child: SizedBox(
-      width: double.infinity,
-      // Wraps the buttons onto a second line on a narrow phone.
-      child: Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
-        spacing: 16,
-        runSpacing: 8,
-        children: [
-          Text(
-            _showArchived ? 'Archived notebooks' : 'My notebooks',
-            style: Theme.of(context).textTheme.headlineSmall,
+    child: PageHeader(
+      title: _showArchived ? 'Archived notebooks' : 'My notebooks',
+      actions: [
+        TextButton.icon(
+          onPressed: () => setState(() => _showArchived = !_showArchived),
+          icon: Icon(_showArchived ? Icons.arrow_back : Icons.archive_outlined),
+          label: Text(
+            _showArchived
+                ? 'Back to my notebooks'
+                : 'Archived (${_controller.archived.length})',
           ),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              TextButton.icon(
-                onPressed: () => setState(() => _showArchived = !_showArchived),
-                icon: Icon(
-                  _showArchived ? Icons.arrow_back : Icons.archive_outlined,
-                ),
-                label: Text(
-                  _showArchived
-                      ? 'Back to my notebooks'
-                      : 'Archived (${_controller.archived.length})',
-                ),
-              ),
-              if (!_showArchived)
-                FilledButton.icon(
-                  onPressed: _create,
-                  icon: const Icon(Icons.add),
-                  label: const Text('New notebook'),
-                ),
-            ],
+        ),
+        if (!_showArchived)
+          FilledButton.icon(
+            onPressed: _create,
+            icon: const Icon(Icons.add),
+            label: const Text('New notebook'),
           ),
-        ],
-      ),
+      ],
     ),
   );
 
@@ -153,7 +144,7 @@ class _DashboardPageState extends State<DashboardPage> {
         );
 
   Widget _cards(List<Notebook> notebooks) => SliverPadding(
-    padding: const EdgeInsets.fromLTRB(24, 12, 24, 32),
+    padding: const EdgeInsets.fromLTRB(24, 12, 24, 96),
     sliver: SliverGrid.builder(
       gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
         maxCrossAxisExtent: 210,
@@ -167,6 +158,7 @@ class _DashboardPageState extends State<DashboardPage> {
         return NotebookCard(
           key: ValueKey(notebook.id),
           notebook: notebook,
+          onOpen: () => _open(notebook),
           onAction: (action) => _act(notebook, action),
         );
       },
