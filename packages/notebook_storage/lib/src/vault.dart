@@ -20,6 +20,9 @@ final class Vault {
   static const keyFile = 'notes.key';
   static const _keyLength = 32;
 
+  /// Finishes when the last call to [open] does.
+  static Future<void> _lastOpen = Future.value();
+
   final Database database;
 
   /// Opens the vault in [folder], or makes a new one if [folder] has none.
@@ -27,7 +30,18 @@ final class Vault {
   /// Throws a [VaultException] if there are notes that can't be opened. It
   /// never replaces or deletes an existing key or database, because without
   /// its own key the notes are lost for good.
-  static Future<Vault> open(Directory folder, DeviceLock deviceLock) async {
+  static Future<Vault> open(Directory folder, DeviceLock deviceLock) {
+    // On Linux and Android, a file lock only keeps out other processes, so
+    // calls from this one wait for each other here.
+    final vault = _lastOpen.then((_) => _openInTurn(folder, deviceLock));
+    _lastOpen = vault.then((_) {}, onError: (_) {});
+    return vault;
+  }
+
+  static Future<Vault> _openInTurn(
+    Directory folder,
+    DeviceLock deviceLock,
+  ) async {
     await folder.create(recursive: true);
     // If the app is started twice at once, the second one waits here. It must
     // not make a key of its own.
