@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../backup/backup_page.dart';
+import '../backup/backup_reminder.dart';
 import '../capture/quick_capture.dart';
 import '../dashboard/dashboard_page.dart';
 import '../data/app_data.dart';
@@ -48,6 +50,7 @@ class _AppShellState extends State<AppShell> {
     final width = MediaQuery.sizeOf(context).width;
     final hasRail = width >= _railFromWidth;
     final isRailWide = width >= _wideRailFromWidth;
+    final backups = widget.data.backups;
 
     // IndexedStack keeps both pages alive, so switching doesn't lose your
     // place.
@@ -60,12 +63,27 @@ class _AppShellState extends State<AppShell> {
     );
 
     return Scaffold(
-      appBar: AppBar(title: const Text('MindScribe')),
+      appBar: AppBar(
+        title: const Text('MindScribe'),
+        actions: [
+          if (backups != null)
+            IconButton(
+              onPressed: () => BackupPage.open(context, widget.data, backups),
+              tooltip: 'Backup and restore',
+              icon: const Icon(Icons.settings_backup_restore),
+            ),
+          const SizedBox(width: 8),
+        ],
+      ),
       body: SafeArea(
         top: false,
         child: Column(
           children: [
             if (!widget.data.keepsNotes) const NotSavedNotice(),
+            // Only with the notebooks, so that it doesn't get in the way of
+            // writing.
+            if (backups != null && _selected == 0)
+              BackupReminder(data: widget.data, backups: backups),
             Expanded(
               child: hasRail
                   ? Row(

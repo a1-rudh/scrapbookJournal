@@ -231,6 +231,7 @@ void main() {
       final again = await pc.backups.restore(file, _password);
       expect(again, (addedEntries: 0, updatedEntries: 0, addedNotebooks: 0));
       expect(pc.everything(), after, reason: 'a second time adds nothing');
+      expect(await pc.backups.canUndoRestore(), isFalse);
     });
 
     test('a tag with the same name becomes one tag', () async {

@@ -62,6 +62,7 @@ class Backups {
   /// Whether [undoRestore] can bring back the notes from before the last
   /// restore. Not once something has been written since: that would be lost.
   Future<bool> canUndoRestore() async =>
+      _store.fact(_restoredFact) != null &&
       _store.fact(_restoredFact) == _store.lastChange() &&
       await _safetyCopy.exists();
 
@@ -157,7 +158,9 @@ class Backups {
           throw const BackupException(BackupProblem.failed);
         }
         final result = mergeOther(vault);
-        _setFact(vault, _restoredFact, _lastChange(vault));
+        // If the notes already had everything, there is nothing to undo.
+        final last = _lastChange(vault);
+        _setFact(vault, _restoredFact, last == change ? null : last);
         return result;
       });
     } finally {
