@@ -58,9 +58,17 @@ Owner's choices for P1:
 
 ## Next step
 
-The owner is trying steps 7, 8 and 8b, which are committed but not pushed. Take
-their review points first, then open one pull request for all three. After
-that, step 9.
+Steps 7, 8 and 8b work for the owner and are in a pull request for them to
+merge. Next, their review points from 2026-12-13, then step 9:
+
+- Quick captures should be recognisable in the list, with an icon or
+  thumbnail. Entries don't record how they were made yet.
+- Moods should be emojis.
+- An entry should also be able to say what the owner was up to, not only their
+  mood. The register has mood and reflection (PN-JRN-012) but not this, so
+  agree on what it means and add a requirement first (PN-DEV-013).
+
+Finding entries by tag can wait; the owner is in no hurry for it.
 
 After P1, hold the planning session in `docs/roadmap.md` before starting P2.
 
@@ -69,8 +77,8 @@ so that all open pages refresh. `EntryDraft` holds an entry while it is being
 written, and the page and its side tools share it. New tools for the writing
 page go in `entry_tools.dart`.
 
-The five moods (Great, Good, Okay, Low, Rough) are the agent's choice. Confirm
-them with the owner before P2 stores them.
+The five moods (Great, Good, Okay, Low, Rough) are the agent's choice. Settle
+them with the emoji change, before P2 stores them.
 
 From step 5 on, the owner wants "vibe coding": they describe what they want
 and try the result, and the agent writes the code. Don't set coding exercises.
