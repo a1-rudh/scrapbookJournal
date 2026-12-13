@@ -106,12 +106,11 @@ CREATE TABLE blocks (
 ) WITHOUT ROWID, STRICT;
 CREATE INDEX blocks_on_surface ON blocks (surface_id, reading_order, id);
 
--- One row for each saved change, for sync in P8 (PN-SYN-009).
+-- The latest change to each thing, in order, for sync in P8 (PN-SYN-009).
 CREATE TABLE changes (
   number INTEGER PRIMARY KEY AUTOINCREMENT,
-  entity_id TEXT NOT NULL REFERENCES entities (id),
+  entity_id TEXT NOT NULL UNIQUE REFERENCES entities (id),
   version INTEGER NOT NULL,
   changed_at INTEGER NOT NULL
 ) STRICT;
-CREATE INDEX changes_to_entity ON changes (entity_id);
 ''';

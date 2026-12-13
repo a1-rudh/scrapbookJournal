@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:notebook_core/notebook_core.dart';
@@ -28,7 +29,8 @@ Future<void> openEntryEditor(
   ),
 );
 
-/// The page for writing an entry. Nothing changes until the user saves.
+/// The page for writing an entry. It saves by itself, so there is nothing to
+/// lose by leaving.
 ///
 /// Wide windows have the tools on both sides of the paper. Elsewhere, a
 /// button above the title opens them (PN-PLT-008).
@@ -50,6 +52,7 @@ class EntryEditorPage extends StatefulWidget {
 
 class _EntryEditorPageState extends State<EntryEditorPage> {
   static const _sideToolsFromWidth = 1100.0;
+  static const _saveStateFromWidth = 600.0;
   static const _fontSize = 16.0;
   static const _lineHeight = 28.0;
 
@@ -59,45 +62,64 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
     notebookId: widget.notebookId,
   );
 
+  late final AppLifecycleListener _lifecycle;
+  bool _isLeaving = false;
+
   @override
   void initState() {
     super.initState();
     unawaited(_draft.load());
+    _lifecycle = AppLifecycleListener(
+      // Android can close an app in the background without telling it.
+      onInactive: () => unawaited(_draft.save()),
+      onExitRequested: () async {
+        await _draft.save();
+        return AppExitResponse.exit;
+      },
+    );
   }
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     _draft.dispose();
     super.dispose();
   }
 
-  Future<void> _save() async {
-    if (!_draft.canSave) return;
-    final messenger = ScaffoldMessenger.of(context);
-    await _draft.save();
-    if (!mounted) return;
-    if (_draft.wasMoved) _sayWhereItWent(messenger);
-    Navigator.pop(context);
-  }
-
-  /// A filed entry leaves the journal's list, so say where it is now.
-  void _sayWhereItWent(ScaffoldMessengerState messenger) {
-    final notebook = _draft.notebook;
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text(
-            notebook == null
-                ? 'Moved to your journal'
-                : 'Put in "${notebook.name}"',
-          ),
-        ),
-      );
-  }
-
+  /// Saves what is left and goes back.
   Future<void> _leave() async {
-    if (await confirmLeaving(context) && mounted) Navigator.pop(context);
+    if (_isLeaving) return;
+    _isLeaving = true;
+    final messenger = ScaffoldMessenger.of(context);
+    final isSaved = await _draft.save();
+    if (mounted && (isSaved || await confirmLeaving(context)) && mounted) {
+      final message = _parting;
+      if (isSaved && message != null) {
+        messenger
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(message)));
+      }
+      Navigator.pop(context);
+    }
+    _isLeaving = false;
+  }
+
+  /// What the user should know on leaving, or null if there is nothing.
+  String? get _parting {
+    if (_draft.isBlank) {
+      if (_draft.isStored) {
+        return "An entry can't be empty, so its last version was kept";
+      }
+      return _draft.isChanged
+          ? 'Not saved, because it has no title or writing'
+          : null;
+    }
+    if (!_draft.wasMoved) return null;
+    // A filed entry leaves the journal's list, so say where it is now.
+    final notebook = _draft.notebook;
+    return notebook == null
+        ? 'Moved to your journal'
+        : 'Put in "${notebook.name}"';
   }
 
   Future<void> _showTools() => showModalBottomSheet<void>(
@@ -126,53 +148,79 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
 
   @override
   Widget build(BuildContext context) {
-    final hasSideTools =
-        MediaQuery.sizeOf(context).width >= _sideToolsFromWidth;
+    final width = MediaQuery.sizeOf(context).width;
+    final hasSideTools = width >= _sideToolsFromWidth;
+    final isNarrow = width < _saveStateFromWidth;
     return ListenableBuilder(
       listenable: _draft,
-      builder: (context, _) => PopScope(
-        canPop: !_draft.isChanged,
-        onPopInvokedWithResult: (didPop, _) {
-          if (!didPop && !_draft.isSaving) unawaited(_leave());
-        },
-        child: SaveShortcut(
-          onSave: _save,
-          child: Scaffold(
-            appBar: AppBar(
-              title: Text(_draft.isNew ? 'New entry' : 'Edit entry'),
-              actions: [
-                Tooltip(
-                  message: SaveShortcut.isWorthShowing(context)
-                      ? 'Save (Ctrl+Enter)'
-                      : 'Save',
-                  child: FilledButton.icon(
-                    onPressed: _draft.canSave ? _save : null,
-                    icon: const Icon(Icons.check),
-                    label: const Text('Save'),
+      builder: (context, _) {
+        final saveState = _saveState(context);
+        return PopScope(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, _) {
+            if (!didPop) unawaited(_leave());
+          },
+          child: SaveShortcut(
+            onSave: () => unawaited(_leave()),
+            child: Scaffold(
+              appBar: AppBar(
+                // Phones have no room for both.
+                title: isNarrow && saveState != null
+                    ? saveState
+                    : Text(_draft.isNew ? 'New entry' : 'Edit entry'),
+                actions: [
+                  if (!isNarrow && saveState != null) ...[
+                    saveState,
+                    const SizedBox(width: 12),
+                  ],
+                  Tooltip(
+                    message: SaveShortcut.isWorthShowing(context)
+                        ? 'Done (Ctrl+Enter)'
+                        : 'Done',
+                    child: FilledButton.icon(
+                      onPressed: _leave,
+                      icon: const Icon(Icons.check),
+                      label: const Text('Done'),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 16),
-              ],
-            ),
-            body: SafeArea(
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (hasSideTools)
-                    _side(width: 280, child: AboutEntryTools(draft: _draft)),
-                  // The key keeps the cursor where it is when the window is
-                  // resized and the side tools come or go.
-                  Expanded(
-                    key: const ValueKey('page'),
-                    child: _page(context, hasSideTools: hasSideTools),
-                  ),
-                  if (hasSideTools)
-                    _side(width: 180, child: WritingTools(draft: _draft)),
+                  const SizedBox(width: 16),
                 ],
+              ),
+              body: SafeArea(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (hasSideTools)
+                      _side(width: 280, child: AboutEntryTools(draft: _draft)),
+                    // The key keeps the cursor where it is when the window is
+                    // resized and the side tools come or go.
+                    Expanded(
+                      key: const ValueKey('page'),
+                      child: _page(context, hasSideTools: hasSideTools),
+                    ),
+                    if (hasSideTools)
+                      _side(width: 180, child: WritingTools(draft: _draft)),
+                  ],
+                ),
               ),
             ),
           ),
-        ),
+        );
+      },
+    );
+  }
+
+  /// Says whether the writing is saved, or null before there is any.
+  Text? _saveState(BuildContext context) {
+    final theme = Theme.of(context);
+    final isWaiting = _draft.needsSaving;
+    if (!_draft.hasFailed && !isWaiting && !_draft.isStored) return null;
+    return Text(
+      _draft.hasFailed ? 'Not saved' : (isWaiting ? 'Saving...' : 'Saved'),
+      style: theme.textTheme.bodyMedium?.copyWith(
+        color: _draft.hasFailed
+            ? theme.colorScheme.error
+            : theme.colorScheme.onSurfaceVariant,
       ),
     );
   }

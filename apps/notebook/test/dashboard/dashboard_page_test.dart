@@ -1,6 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:notebook/src/app.dart';
 import 'package:notebook/src/dashboard/notebook_card.dart';
 import 'package:notebook/src/data/app_data.dart';
 import 'package:notebook_core/notebook_core.dart';
@@ -16,7 +15,7 @@ void main() {
     for (final notebook in notebooks) {
       await data.saveNotebook(notebook);
     }
-    await tester.pumpWidget(NotebookApp(data: data));
+    await tester.pumpWidget(appWith(data));
     await tester.pumpAndSettle();
   }
 

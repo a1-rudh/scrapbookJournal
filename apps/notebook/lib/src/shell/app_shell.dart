@@ -65,7 +65,7 @@ class _AppShellState extends State<AppShell> {
         top: false,
         child: Column(
           children: [
-            const NotSavedNotice(),
+            if (!widget.data.keepsNotes) const NotSavedNotice(),
             Expanded(
               child: hasRail
                   ? Row(

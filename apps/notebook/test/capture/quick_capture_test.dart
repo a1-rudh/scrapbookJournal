@@ -2,7 +2,6 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:notebook/src/app.dart';
 import 'package:notebook/src/data/app_data.dart';
 import 'package:notebook_core/notebook_core.dart';
 
@@ -14,7 +13,7 @@ void main() {
   setUp(() => data = emptyData());
 
   Future<void> openApp(WidgetTester tester) async {
-    await tester.pumpWidget(NotebookApp(data: data));
+    await tester.pumpWidget(appWith(data));
     await tester.pumpAndSettle();
   }
 
@@ -73,7 +72,7 @@ void main() {
     );
     await tester.enterText(title, 'Shopping');
     await tester.pump();
-    await tester.tap(find.text('Save'));
+    await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
     expect(find.text('Shopping'), findsOneWidget);
     expect(find.text('PostIt #1'), findsNothing);
@@ -119,6 +118,38 @@ void main() {
     await tester.pumpAndSettle();
     await press(tester, LogicalKeyboardKey.keyN);
     expect(box, findsOneWidget);
+  });
+
+  testWidgets('PN-HIS-003 a capture is kept if the app closes', (tester) async {
+    await openApp(tester);
+    Future<void> type(String text) async {
+      await tester.tap(find.byType(FloatingActionButton));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), text);
+    }
+
+    await type('On the bus');
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pump();
+    expect((await data.journal.page(limit: 9)).single.text, 'On the bus');
+
+    for (final state in [
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pumpAndSettle();
+    await type('At my desk');
+    await tester.binding.handleRequestAppExit();
+    expect(await data.journal.page(limit: 9), hasLength(2));
   });
 
   testWidgets('cancelling asks first if something was written', (tester) async {

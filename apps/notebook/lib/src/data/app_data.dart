@@ -6,11 +6,19 @@ import 'package:notebook_core/notebook_core.dart';
 /// Save changes through here rather than through a repository, so that every
 /// page showing them hears about the change and reloads.
 class AppData extends ChangeNotifier {
-  AppData({required this.notebooks, required this.journal, required this.tags});
+  AppData({
+    required this.notebooks,
+    required this.journal,
+    required this.tags,
+    required this.keepsNotes,
+  });
 
   final NotebookRepository notebooks;
   final JournalRepository journal;
   final TagRepository tags;
+
+  /// False if everything is lost when the app closes.
+  final bool keepsNotes;
 
   Future<void> saveNotebook(Notebook notebook) async {
     await notebooks.save(notebook);

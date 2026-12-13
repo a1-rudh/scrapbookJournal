@@ -6,9 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:notebook/src/app.dart';
 import 'package:notebook/src/data/app_data.dart';
-import 'package:notebook/src/data/in_memory_journal_repository.dart';
-import 'package:notebook/src/data/in_memory_notebook_repository.dart';
-import 'package:notebook/src/data/in_memory_tag_repository.dart';
+import 'package:notebook/src/data/open_data.dart';
 import 'package:notebook/src/journal/entry_card.dart';
 import 'package:notebook_core/notebook_core.dart';
 
@@ -36,13 +34,9 @@ File? _results;
 Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
   if (args.isNotEmpty) _results = File(args.first)..writeAsStringSync('');
-  final data = AppData(
-    notebooks: InMemoryNotebookRepository(),
-    journal: InMemoryJournalRepository(),
-    tags: InMemoryTagRepository(),
-  );
+  final data = memoryData();
   await _addEntries(data);
-  runApp(NotebookApp(data: data));
+  runApp(NotebookApp(open: () async => data));
   try {
     await _run(LiveWidgetController(WidgetsBinding.instance));
   } on Object catch (error) {
@@ -137,8 +131,8 @@ Future<int> _scrollToEnd(LiveWidgetController app) async {
   return flings;
 }
 
-/// Opens an entry that is on the screen, adds a sentence, and saves it or
-/// leaves.
+/// Opens an entry that is on the screen, adds a sentence to it or
+/// not, and goes back.
 Future<void> _editOne(LiveWidgetController app, {required bool save}) async {
   await app.tap(find.byType(EntryCard).hitTestable().first);
   await app.pumpAndSettle();
@@ -148,7 +142,7 @@ Future<void> _editOne(LiveWidgetController app, {required bool save}) async {
       text.controller.text += ' $word';
       await Future<void>.delayed(const Duration(milliseconds: 80));
     }
-    await app.tap(find.text('Save'));
+    await app.tap(find.text('Done'));
   } else {
     await app.tap(find.byType(BackButton));
   }

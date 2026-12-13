@@ -11,6 +11,8 @@ resolution: workspace
 
 # Every dependency is justified in docs/dependencies.md (PN-DEV-008).
 dependencies:
+  # Our own package, from packages/notebook_core in this workspace.
+  notebook_core: any
   path: ^1.9.0
   sqlite3: ^3.9.3
 

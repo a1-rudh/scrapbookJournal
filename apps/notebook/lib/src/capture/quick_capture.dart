@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -69,11 +70,29 @@ class _QuickCaptureDialog extends StatefulWidget {
 class _QuickCaptureDialogState extends State<_QuickCaptureDialog> {
   final _text = TextEditingController();
   bool _isSaving = false;
+  bool _hasFailed = false;
+
+  late final AppLifecycleListener _lifecycle;
 
   bool get _isBlank => _text.text.trim().isEmpty;
 
   @override
+  void initState() {
+    super.initState();
+    // Keep the writing if the app is closed, or goes to the background on a
+    // phone, where it can be closed at any moment.
+    _lifecycle = AppLifecycleListener(
+      onPause: () => unawaited(_save()),
+      onExitRequested: () async {
+        await _save();
+        return AppExitResponse.exit;
+      },
+    );
+  }
+
+  @override
   void dispose() {
+    _lifecycle.dispose();
     _text.dispose();
     super.dispose();
   }
@@ -81,8 +100,14 @@ class _QuickCaptureDialogState extends State<_QuickCaptureDialog> {
   Future<void> _save() async {
     if (_isSaving || _isBlank) return;
     _isSaving = true;
-    final entry = await widget.data.capture(_text.text.trim());
-    if (mounted) Navigator.pop(context, entry);
+    try {
+      final entry = await widget.data.capture(_text.text.trim());
+      if (mounted) Navigator.pop(context, entry);
+    } on Exception {
+      // The writing is still in the box, so the user can try again.
+      if (mounted) setState(() => _hasFailed = true);
+    }
+    _isSaving = false;
   }
 
   Future<void> _leave() async {
@@ -122,6 +147,7 @@ class _QuickCaptureDialogState extends State<_QuickCaptureDialog> {
                       'You can put it in a notebook later.'
                       '${SaveShortcut.isWorthShowing(context) ? '\nCtrl+Enter saves it.' : ''}',
                   helperMaxLines: 4,
+                  errorText: _hasFailed ? "Couldn't save. Try again." : null,
                   border: const OutlineInputBorder(),
                 ),
               ),

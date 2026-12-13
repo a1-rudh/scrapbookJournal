@@ -29,6 +29,20 @@ final class Vault {
   /// its own key the notes are lost for good.
   static Future<Vault> open(Directory folder, DeviceLock deviceLock) async {
     await folder.create(recursive: true);
+    // If the app is started twice at once, the second one waits here. It must
+    // not make a key of its own.
+    final turn = await File(
+      p.join(folder.path, 'notes.lock'),
+    ).open(mode: FileMode.append);
+    try {
+      await turn.lock(FileLock.blockingExclusive);
+      return await _open(folder, deviceLock);
+    } finally {
+      await turn.close();
+    }
+  }
+
+  static Future<Vault> _open(Directory folder, DeviceLock deviceLock) async {
     final database = File(p.join(folder.path, databaseFile));
     final keyFile = File(p.join(folder.path, Vault.keyFile));
 
@@ -93,6 +107,8 @@ final class Vault {
         ..execute('''PRAGMA key = "x'$hex'"''')
         // The first read fails if the key is wrong or the file is damaged.
         ..select('SELECT count(*) FROM sqlite_master')
+        // Wait a moment if something else is using the file.
+        ..execute('PRAGMA busy_timeout = 5000')
         ..execute('PRAGMA foreign_keys = ON')
         // Wait for each save to reach the disk, so that a power cut can't
         // lose it.

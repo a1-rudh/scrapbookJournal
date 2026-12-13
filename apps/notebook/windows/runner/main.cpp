@@ -7,6 +7,18 @@
 
 int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
                       _In_ wchar_t *command_line, _In_ int show_command) {
+  // Two copies of the app could overwrite each other's changes to an entry. If
+  // one is open already, show that one. The mutex is freed when the app ends.
+  ::CreateMutex(nullptr, FALSE, L"dev.scrapbookjournal.notebook");
+  if (::GetLastError() == ERROR_ALREADY_EXISTS) {
+    HWND open = ::FindWindow(L"FLUTTER_RUNNER_WIN32_WINDOW", L"MindScribe");
+    if (open != nullptr) {
+      if (::IsIconic(open)) ::ShowWindow(open, SW_RESTORE);
+      ::SetForegroundWindow(open);
+    }
+    return EXIT_SUCCESS;
+  }
+
   // Attach to console when present (e.g., 'flutter run') or create a
   // new console when running with a debugger.
   if (!::AttachConsole(ATTACH_PARENT_PROCESS) && ::IsDebuggerPresent()) {

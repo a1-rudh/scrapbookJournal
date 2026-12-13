@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:notebook_core/notebook_core.dart';
@@ -5,25 +7,35 @@ import 'package:notebook_core/notebook_core.dart';
 import '../data/app_data.dart';
 import 'post_it.dart';
 
-/// An entry while it is being written. Nothing is stored until [save].
+/// An entry while it is being written. It saves itself shortly after each
+/// change (PN-HIS-003).
 ///
 /// The page and the tools beside it share one draft, so a change in one shows
 /// up in the other.
 class EntryDraft extends ChangeNotifier {
   EntryDraft(this._data, {JournalEntry? entry, EntityId? notebookId})
-    : _entry = entry,
+    : isNew = entry == null,
+      _stored = entry,
       title = TextEditingController(text: entry?.title),
       text = TextEditingController(text: entry?.text),
       upTo = TextEditingController(text: entry?.upTo),
       _startDate = entry?.date ?? JournalDate.fromDateTime(DateTime.now()),
       _startNotebookId = entry?.notebookId ?? notebookId {
-    title.addListener(notifyListeners);
-    text.addListener(notifyListeners);
-    upTo.addListener(notifyListeners);
+    title.addListener(_changed);
+    text.addListener(_changed);
+    upTo.addListener(_changed);
   }
 
+  /// At most this much time passes between a change and saving it.
+  static const saveDelay = Duration(seconds: 2);
+
   final AppData _data;
-  final JournalEntry? _entry;
+
+  /// Whether this started as a new entry.
+  final bool isNew;
+
+  /// The entry as it was last saved, or null if it never was.
+  JournalEntry? _stored;
   final JournalDate _startDate;
   final EntityId? _startNotebookId;
 
@@ -35,33 +47,39 @@ class EntryDraft extends ChangeNotifier {
 
   late JournalDate _date = _startDate;
   late EntityId? _notebookId = _startNotebookId;
-  late Mood? _mood = _entry?.mood;
-  late final Set<EntityId> _tagIds = {...?_entry?.tagIds};
+  late Mood? _mood = _stored?.mood;
+  late final Set<EntityId> _tagIds = {...?_stored?.tagIds};
 
   List<Notebook> _notebooks = const [];
   List<Tag> _allTags = const [];
-  bool _isSaving = false;
+  Timer? _saveTimer;
+  Future<void>? _saving;
+  bool _hasFailed = false;
   bool _isDisposed = false;
 
-  bool get isNew => _entry == null;
-
   /// The entry's name while it has no title, if it was a quick capture.
-  String? get postIt => postItName(_entry);
+  String? get postIt => postItName(_stored);
 
-  bool get isSaving => _isSaving;
+  /// Whether the last try to save failed.
+  bool get hasFailed => _hasFailed;
+
+  bool get isStored => _stored != null;
 
   bool get isBlank => title.text.trim().isEmpty && text.text.trim().isEmpty;
 
+  /// Whether anything is different from what was last saved.
   bool get isChanged =>
-      title.text != (_entry?.title ?? '') ||
-      text.text != (_entry?.text ?? '') ||
-      upTo.text.trim() != (_entry?.upTo ?? '') ||
-      date != _startDate ||
-      wasMoved ||
-      mood != _entry?.mood ||
-      !setEquals(_tagIds, _entry?.tagIds ?? const {});
+      title.text.trim() != (_stored?.title ?? '') ||
+      text.text != (_stored?.text ?? '') ||
+      upTo.text.trim() != (_stored?.upTo ?? '') ||
+      date != (_stored?.date ?? _startDate) ||
+      notebookId !=
+          (_stored == null ? _startNotebookId : _stored?.notebookId) ||
+      mood != _stored?.mood ||
+      !setEquals(_tagIds, _stored?.tagIds ?? const {});
 
-  bool get canSave => isChanged && !isBlank && !isSaving;
+  /// An entry needs a title or some writing before it is saved.
+  bool get needsSaving => isChanged && !isBlank;
 
   /// Whether the user chose another notebook.
   bool get wasMoved => notebookId != _startNotebookId;
@@ -69,19 +87,19 @@ class EntryDraft extends ChangeNotifier {
   JournalDate get date => _date;
   set date(JournalDate value) {
     _date = value;
-    notifyListeners();
+    _changed();
   }
 
   EntityId? get notebookId => _notebookId;
   set notebookId(EntityId? value) {
     _notebookId = value;
-    notifyListeners();
+    _changed();
   }
 
   Mood? get mood => _mood;
   set mood(Mood? value) {
     _mood = value;
-    notifyListeners();
+    _changed();
   }
 
   /// The notebooks the entry can go in.
@@ -116,12 +134,12 @@ class EntryDraft extends ChangeNotifier {
       _allTags = [..._allTags, tag]..sort(Tag.compareByName);
     }
     _tagIds.add(tag.id);
-    notifyListeners();
+    _changed();
   }
 
   void removeTag(Tag tag) {
     _tagIds.remove(tag.id);
-    notifyListeners();
+    _changed();
   }
 
   /// Loads the notebooks and tags to choose from.
@@ -143,29 +161,58 @@ class EntryDraft extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> save() async {
-    _isSaving = true;
+  // The timer isn't started again by later changes. Otherwise someone who
+  // never stops typing would never have their writing saved.
+  void _changed() {
+    if (needsSaving) _saveTimer ??= Timer(saveDelay, () => unawaited(save()));
     notifyListeners();
-    final entry = _entry ?? JournalEntry.create();
-    await _data.saveEntry(
-      entry
-          .edit(
-            title: title.text.trim(),
-            text: text.text,
-            date: _date,
-            upTo: upTo.text.trim(),
-          )
-          .moveTo(_notebookId)
-          .withMood(_mood)
-          .withTags(_tagIds),
+  }
+
+  /// Saves now if there is anything to save. True means nothing is left
+  /// unsaved, apart from an entry that is blank.
+  Future<bool> save() async {
+    _saveTimer?.cancel();
+    _saveTimer = null;
+    // Let a save that is already running finish first, so that an older
+    // version can't replace a newer one.
+    while (_saving != null) {
+      await _saving;
+    }
+    if (_isDisposed || !needsSaving) return !needsSaving;
+    final saving = _store();
+    _saving = saving;
+    await saving;
+    _saving = null;
+    if (!_isDisposed) notifyListeners();
+    return !_hasFailed;
+  }
+
+  Future<void> _store() async {
+    final entry = (_stored ?? JournalEntry.create())
+        .edit(
+          title: title.text.trim(),
+          text: text.text,
+          date: _date,
+          upTo: upTo.text.trim(),
+        )
+        .moveTo(_notebookId)
+        .withMood(_mood)
+        .withTags(_tagIds);
+    try {
       // Saving a tag that is already stored changes nothing.
-      tags: tags,
-    );
+      await _data.saveEntry(entry, tags: tags);
+      _stored = entry;
+      _hasFailed = false;
+    } on Exception {
+      // The writing is still on the page. The next change tries again.
+      _hasFailed = true;
+    }
   }
 
   @override
   void dispose() {
     _isDisposed = true;
+    _saveTimer?.cancel();
     title.dispose();
     text.dispose();
     upTo.dispose();
