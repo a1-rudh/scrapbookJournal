@@ -19,6 +19,11 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
 
   flutter::DartProject project(L"data");
 
+  // Draw with Skia, Flutter's older engine. The default one, Impeller, missed
+  // far more frames and used more memory on Windows in the P1 benchmark
+  // (ADR-0002). Measure again after a Flutter upgrade.
+  project.set_impeller_switch(flutter::ImpellerSwitch::Disabled);
+
   std::vector<std::string> command_line_arguments =
       GetCommandLineArguments();
 
