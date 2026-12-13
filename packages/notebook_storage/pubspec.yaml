@@ -1,0 +1,19 @@
+name: notebook_storage
+description: >-
+  Keeps MindScribe's data in an encrypted database on the device. Plain Dart:
+  no Flutter.
+publish_to: none
+
+environment:
+  sdk: ^3.10.0
+
+resolution: workspace
+
+# Every dependency is justified in docs/dependencies.md (PN-DEV-008).
+dependencies:
+  path: ^1.9.0
+  sqlite3: ^3.9.3
+
+dev_dependencies:
+  lints: ">=5.1.0 <7.0.0"
+  test: ^1.25.0
