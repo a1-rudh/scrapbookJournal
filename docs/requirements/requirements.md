@@ -344,7 +344,7 @@ Priority counts: MUST 268, SHOULD 63, FUTURE 5, BASELINE 4, DEFERRED 4, TBD 4, P
 - **PN-SYN-006** [MUST] The application shall support automatic synchronisation when connectivity is available.
 - **PN-SYN-007** [MUST] Users shall be able to initiate manual synchronisation.
 - **PN-SYN-008** [MUST] The application shall display synchronisation status.
-- **PN-SYN-009** [MUST] Synchronisation shall replicate application changes rather than copying the live SQLite database file.
+- **PN-SYN-009** [MUST] Synchronisation shall replicate application changes rather than copying the live SQLite database file. _(Implementation: Implemented; Verification: Not Verified)_
 - **PN-SYN-010** [MUST] Synchronisation shall support attachments and associated metadata.
 - **PN-SYN-011** [MUST] The application shall detect unresolved concurrent-edit conflicts.
 - **PN-SYN-012** [SHOULD] Safe conflicts should be resolved automatically.
@@ -362,7 +362,7 @@ Priority counts: MUST 268, SHOULD 63, FUTURE 5, BASELINE 4, DEFERRED 4, TBD 4, P
 - **PN-DAT-001** [MUST] Every persistent independently addressable entity shall have a permanent UUIDv4 identity. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-DAT-002** [MUST] Entity identity shall remain stable when content moves between notebooks.
 - **PN-DAT-003** [MUST] The data model shall distinguish user-facing Items from independently addressable subordinate objects.
-- **PN-DAT-004** [SHOULD] A central addressable-object registry should be used to validate cross-entity references.
+- **PN-DAT-004** [SHOULD] A central addressable-object registry should be used to validate cross-entity references. _(Implementation: Implemented; Verification: Not Verified)_
 - **PN-DAT-005** [MUST] Notebook membership shall be represented separately from content ownership.
 - **PN-DAT-006** [MUST] An Item may exist without a notebook. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-DAT-007** [MUST] An Item shall have at most one primary notebook.
@@ -383,10 +383,10 @@ Priority counts: MUST 268, SHOULD 63, FUTURE 5, BASELINE 4, DEFERRED 4, TBD 4, P
 - **PN-DAT-022** [MUST] A single attachment shall be reusable by multiple content blocks.
 - **PN-DAT-023** [MUST] Removing one attachment reference shall not delete the original if other references exist.
 - **PN-DAT-024** [MUST] Attachment deletion shall check references and support recovery.
-- **PN-DAT-025** [MUST] Content blocks shall have independent permanent identities.
+- **PN-DAT-025** [MUST] Content blocks shall have independent permanent identities. _(Implementation: Implemented; Verification: Not Verified)_
 - **PN-DAT-026** [MUST] Duplicating a block shall create a new identity.
 - **PN-DAT-027** [MUST] Moving a block shall preserve its identity.
-- **PN-DAT-028** [MUST] Content surfaces shall be associated with their owning Journal Entry or Document Page.
+- **PN-DAT-028** [MUST] Content surfaces shall be associated with their owning Journal Entry or Document Page. _(Implementation: Implemented; Verification: Not Verified)_
 - **PN-DAT-029** [MUST] A content surface shall support its selected layout mode.
 - **PN-DAT-030** [MUST] Paginated and canvas layouts shall retain their respective ordering and placement information.
 - **PN-DAT-031** [MUST] Relationships shall support predefined and user-defined relationship types.
@@ -400,7 +400,7 @@ Priority counts: MUST 268, SHOULD 63, FUTURE 5, BASELINE 4, DEFERRED 4, TBD 4, P
 
 - **PN-HIS-001** [MUST] The application shall maintain meaningful content revisions.
 - **PN-HIS-002** [MUST] Revisions shall not be generated for every keystroke.
-- **PN-HIS-003** [MUST] Working changes shall be persisted frequently independently of revision snapshots.
+- **PN-HIS-003** [MUST] Working changes shall be persisted frequently independently of revision snapshots. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-HIS-004** [SHOULD] Revision history should be retained indefinitely initially.
 - **PN-HIS-005** [MUST] Historical revisions shall be immutable.
 - **PN-HIS-006** [MUST] Restoring a historical revision shall create a new revision.

@@ -62,12 +62,23 @@ Owner's choices for P1:
 
 ## Next step
 
-P2 step 2: save notebooks, entries and tags, with repositories that replace the
-in-memory ones. Step 1 is done: `packages/notebook_storage` has the encrypted
-database. `Vault.open` opens it or makes a new one, and `schema.dart` has the
-tables. The app doesn't use it yet.
-Until a build that saves has been given to the owner, the tables can still be
-changed freely. After that, only add steps to `schema.dart`.
+P2 step 3: backup and restore. Steps 1 and 2 are done: notebooks, entries and
+tags are saved in an encrypted database, and entries save themselves within two
+seconds while writing (`EntryDraft`).
+
+**The owner's real notes may now be on their PC and phone.** So:
+
+- Never change a released step in `schema.dart`. Add a new one, with a test that
+  opens a database made by the old version.
+- Never delete or change the app's folder: `%LOCALAPPDATA%\MindScribe` on the
+  PC. Tests and benchmarks use folders of their own.
+- Android only updates an app signed with the same key. Builds from the owner's
+  PC share one key, but the app from CI has another. Installing that one means
+  removing the old app, which **erases the notes on the phone**. Make a
+  permanent signing key before anyone needs to install from CI.
+
+On Linux nothing is saved yet, because there is no way to lock the key there
+(ADR-0007). The app shows a warning instead.
 
 `apps/notebook/benchmark/` has two programs to run on real devices: one for
 journaling (ADR-0002) and one for storage (ADR-0003). After a Flutter upgrade,
@@ -92,8 +103,8 @@ so that all open pages refresh. `EntryDraft` holds an entry while it is being
 written, and the page and its side tools share it. New tools for the writing
 page go in `entry_tools.dart`.
 
-P2 stores the five mood names (Great, Good, Okay, Low, Rough), so change them
-before then or not at all.
+The five mood names (Great, Good, Okay, Low, Rough) are stored, so they can't
+change.
 
 From step 5 on, the owner wants "vibe coding": they describe what they want
 and try the result, and the agent writes the code. Don't set coding exercises.

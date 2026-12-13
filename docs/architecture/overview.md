@@ -149,10 +149,11 @@ Text, images, drawings and other content live in **Content Blocks** on a
   such as closing an entry, a long pause or an explicit save, never per
   keystroke (PN-HIS-001…006). The snapshot and dedup mechanism is
   PN-TBD-008.
-- Every write also appends a record to a local **change journal**: which
-  entity changed, on which device, and its new version. P8 sync reads this
-  journal instead of copying the database file (PN-SYN-009). Building it in
-  from P2 avoids a schema migration later.
+- Every write also records the change in a local **change journal**: which
+  entity changed, and its new version. Only the latest change to each entity is
+  kept, so saving every few seconds doesn't fill it up. P8 sync reads this
+  journal instead of copying the database file (PN-SYN-009), and adds which
+  device made the change.
 - Queries that can grow are paged (PN-PER-009). Large documents and canvases
   load page by page and region by region (PN-PER-005, PN-PER-008).
 - Content revisions, sync events and security audit events are separate

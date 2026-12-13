@@ -77,6 +77,10 @@ Journal Entry or Document Page
 
 ### Serialisation (PN-TBD-006)
 
+- **In P2**, the writing of an entry is one `text` block, version 1, with the
+  payload `{"text": "..."}`. P3 adds formatting and splits it into paragraphs
+  as version 2.
+
 - **Proposed for P3:** JSON payloads in a versioned envelope,
   `{"t": type, "v": payloadVersion, "d": data}`. JSON is readable, easy to
   debug and maps directly onto the JSON export (PN-EXP-002).

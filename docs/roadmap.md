@@ -23,8 +23,8 @@ The owner approved this plan on 2026-12-13.
 | Step | What you get | Status |
 |---|---|---|
 | 1 | An encrypted database, tested on the PC and phone. Nothing new to see. | Done |
-| 2 | Notes are still there after closing the app. They save while you type. | Next |
-| 3 | Backup and restore: one file, protected by a password you choose | |
+| 2 | Notes are still there after closing the app. They save while you type. | Done |
+| 3 | Backup and restore: one file, protected by a password you choose | Next |
 | 4 | Delete entries and notebooks, with a trash to restore them from | |
 | 5 | Collections, and dragging notebook cards into your own order | |
 | 6 | Speed and memory tests again, and a fix for the half-second freeze | |
