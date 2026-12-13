@@ -6,7 +6,7 @@ import 'test_data.dart';
 
 void main() {
   testWidgets(
-    'the app opens on the notebooks and warns that nothing is saved',
+    'PN-UI-001 the app opens on the notebooks and warns that nothing is saved',
     (tester) async {
       await tester.pumpWidget(NotebookApp(data: emptyData()));
 

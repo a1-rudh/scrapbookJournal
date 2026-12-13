@@ -13,7 +13,7 @@ phase, and the workbook has the requirements behind each phase.
 | 8 | Quick capture. The Journal tab shows only entries in no notebook, unless you turn on "All entries" | Done |
 | 8b | Tools beside the page: date, notebook, mood and tags on the left, word count on the right | Done |
 | 8c | Quick captures as yellow "PostIt #1" notes, emoji moods, and an "Up to" line | Done |
-| 9 | Speed and memory tests with 1,000 entries on the PC and phone | Next |
+| 9 | Speed and memory tests with 1,000 entries on the PC and phone | Done |
 | 10 | Linking highlighted text to a notebook or entry | On hold |
 
 After P1 there is a **planning session** on pictures, drawing and connected
@@ -25,7 +25,7 @@ diagrams. It comes before P2, because P2 decides how entries are saved.
 |---|---|
 | P2 | Real saving, so nothing is lost when the app closes. Collections. |
 | Early P4 | Pictures in entries, brought forward to come after P2. |
-| P3 | Longer documents with pages, and the block system |
+| P3 | Longer documents with pages, the block system, and **templates** |
 | P4 | Headings, lists and tables; an endless canvas; **drawing on pages** with a pen or finger; **diagrams** whose lines stay joined when you move things (PN-EDT-018). May run into P5. |
 | P5 | Goals, activities, ideas, learning, projects and people |
 | P6 | Password, encryption and recovery |
@@ -39,6 +39,15 @@ diagrams. It comes before P2, because P2 decides how entries are saved.
 The writing coach is covered by PN-AI-013. It must run on the device
 (PN-AI-001, PN-AI-002), stay off until asked (PN-AI-006), and never change the
 owner's writing without approval (PN-AI-010, PN-AI-011).
+
+## Templates (P3)
+
+Before building them, hold a planning session with the owner to choose the
+templates and what each contains (PN-UI-009). Ideas so far:
+
+- **About wellbeing, with a mood:** Gratitude, and "How am I doing?".
+- **Without a mood:** goal setting or a goal journal, finance tracking, and an
+  inventor's notebook.
 
 ## Ideas without a place yet
 

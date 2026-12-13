@@ -55,61 +55,61 @@ Priority counts: MUST 268, SHOULD 62, FUTURE 5, BASELINE 4, DEFERRED 4, TBD 4, P
 - **PN-GEN-002** [MUST] The application shall combine journaling, personal organisation, brainstorming, scrapbooking, learning and project documentation.
 - **PN-GEN-003** [MUST] The application shall support independent content creation without forcing users into predefined productivity workflows.
 - **PN-GEN-004** [MUST] The application shall support both structured and free-form content.
-- **PN-GEN-005** [MUST] Content shall be able to exist independently or be associated with notebooks and collections.
+- **PN-GEN-005** [MUST] Content shall be able to exist independently or be associated with notebooks and collections. _(Implementation: Implemented; Verification: Not Verified)_
 - **PN-GEN-006** [MUST] All user-created content shall be private by default.
-- **PN-GEN-007** [MUST] The application shall support offline operation for its core functionality.
+- **PN-GEN-007** [MUST] The application shall support offline operation for its core functionality. _(Implementation: Implemented; Verification: Not Verified)_
 - **PN-GEN-008** [MUST] The application shall preserve user ownership and portability of data.
-- **PN-GEN-009** [MUST] Ordinary notebook operation shall not require an external cloud service.
-- **PN-GEN-010** [MUST] The application shall support keyboard, touch and stylus interactions where the platform provides them.
+- **PN-GEN-009** [MUST] Ordinary notebook operation shall not require an external cloud service. _(Implementation: Implemented; Verification: Not Verified)_
+- **PN-GEN-010** [MUST] The application shall support keyboard, touch and stylus interactions where the platform provides them. _(Implementation: Tested; Verification: Not Verified)_
 
 ### Platforms
 
-- **PN-PLT-001** [MUST] The application shall support Android.
+- **PN-PLT-001** [MUST] The application shall support Android. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-PLT-002** [MUST] The application shall support iOS.
-- **PN-PLT-003** [MUST] The application shall support Windows.
-- **PN-PLT-004** [MUST] The application shall support Linux.
+- **PN-PLT-003** [MUST] The application shall support Windows. _(Implementation: Tested; Verification: Not Verified)_
+- **PN-PLT-004** [MUST] The application shall support Linux. _(Implementation: Implemented; Verification: Not Verified)_
 - **PN-PLT-005** [SHOULD] The architecture should support a future custom Linux tablet with a colour display and stylus.
-- **PN-PLT-006** [MUST] The application shall provide a consistent underlying data model across platforms.
-- **PN-PLT-007** [MUST] Platform-specific capabilities shall be isolated behind suitable abstractions.
-- **PN-PLT-008** [SHOULD] The application should adapt its layout to different display sizes and input methods.
+- **PN-PLT-006** [MUST] The application shall provide a consistent underlying data model across platforms. _(Implementation: Implemented; Verification: Not Verified)_
+- **PN-PLT-007** [MUST] Platform-specific capabilities shall be isolated behind suitable abstractions. _(Implementation: Implemented; Verification: Not Verified)_
+- **PN-PLT-008** [SHOULD] The application should adapt its layout to different display sizes and input methods. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-PLT-009** [BASELINE] E-ink-specific optimisation is not required.
 
 ### UI & Navigation
 
-- **PN-UI-001** [MUST] The application shall provide a home dashboard.
-- **PN-UI-002** [MUST] The dashboard shall display notebook cards.
-- **PN-UI-003** [MUST] Users shall be able to create, rename, archive and delete notebooks.
-- **PN-UI-004** [MUST] Users shall be able to pin and rearrange notebook cards.
+- **PN-UI-001** [MUST] The application shall provide a home dashboard. _(Implementation: Tested; Verification: Not Verified)_
+- **PN-UI-002** [MUST] The dashboard shall display notebook cards. _(Implementation: Tested; Verification: Not Verified)_
+- **PN-UI-003** [MUST] Users shall be able to create, rename, archive and delete notebooks. _(Implementation: Tested; Verification: Not Verified)_
+- **PN-UI-004** [MUST] Users shall be able to pin and rearrange notebook cards. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-UI-005** [MUST] Users shall be able to customise notebook card appearances.
 - **PN-UI-006** [MUST] Users shall be able to create and manage collections.
 - **PN-UI-007** [MUST] The application shall provide configurable navigation.
 - **PN-UI-008** [SHOULD] The dashboard should support configurable widgets and layouts.
 - **PN-UI-009** [SHOULD] The application should provide reusable customisable templates.
-- **PN-UI-010** [MUST] The application shall provide a universal quick-capture mechanism.
-- **PN-UI-011** [MUST] Quick capture shall allow users to record information before deciding where to organise it.
-- **PN-UI-012** [SHOULD] The interface should use a notebook/scrapbook-inspired visual language.
+- **PN-UI-010** [MUST] The application shall provide a universal quick-capture mechanism. _(Implementation: Tested; Verification: Not Verified)_
+- **PN-UI-011** [MUST] Quick capture shall allow users to record information before deciding where to organise it. _(Implementation: Tested; Verification: Not Verified)_
+- **PN-UI-012** [SHOULD] The interface should use a notebook/scrapbook-inspired visual language. _(Implementation: Implemented; Verification: Not Verified)_
 - **PN-UI-013** [MUST] The interface shall prioritise usability over reproducing physical notebook dimensions.
 - **PN-UI-014** [MUST] The application shall provide an archive or trash area for recoverable deleted content.
 - **PN-UI-015** [SHOULD] The application should provide recent-content and relevant activity views.
-- **PN-UI-016** [SHOULD] Quick captures should stay recognisable in entry lists and carry a numbered default name until the user gives them a title.
+- **PN-UI-016** [SHOULD] Quick captures should stay recognisable in entry lists and carry a numbered default name until the user gives them a title. _(Implementation: Tested; Verification: Not Verified)_
 
 ### Journal
 
-- **PN-JRN-001** [MUST] Users shall be able to create independent journal entries.
-- **PN-JRN-002** [MUST] Users shall be able to create multiple journal entries on the same date.
-- **PN-JRN-003** [MUST] Journal entries shall not be restricted to one entry per day.
-- **PN-JRN-004** [MUST] Journal entries shall not be forced into a single daily document.
-- **PN-JRN-005** [MUST] Journal date shall be stored independently from the entry's creation timestamp.
-- **PN-JRN-006** [MUST] Users shall be able to associate entries with notebooks and collections.
+- **PN-JRN-001** [MUST] Users shall be able to create independent journal entries. _(Implementation: Tested; Verification: Not Verified)_
+- **PN-JRN-002** [MUST] Users shall be able to create multiple journal entries on the same date. _(Implementation: Tested; Verification: Not Verified)_
+- **PN-JRN-003** [MUST] Journal entries shall not be restricted to one entry per day. _(Implementation: Tested; Verification: Not Verified)_
+- **PN-JRN-004** [MUST] Journal entries shall not be forced into a single daily document. _(Implementation: Tested; Verification: Not Verified)_
+- **PN-JRN-005** [MUST] Journal date shall be stored independently from the entry's creation timestamp. _(Implementation: Tested; Verification: Not Verified)_
+- **PN-JRN-006** [MUST] Users shall be able to associate entries with notebooks and collections. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-JRN-007** [MUST] Users shall be able to link journal entries to other entries and application entities.
 - **PN-JRN-008** [MUST] The application shall support a daily index of entries.
-- **PN-JRN-009** [SHOULD] Daily grouping should be derived from journal dates unless the user adds persistent day-level information.
-- **PN-JRN-010** [MUST] Users shall be able to search and filter journal entries.
+- **PN-JRN-009** [SHOULD] Daily grouping should be derived from journal dates unless the user adds persistent day-level information. _(Implementation: Tested; Verification: Not Verified)_
+- **PN-JRN-010** [MUST] Users shall be able to search and filter journal entries. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-JRN-011** [MUST] Journal entries shall support rich text and mixed-media content.
-- **PN-JRN-012** [SHOULD] Journal entries should support optional mood and reflection metadata.
-- **PN-JRN-013** [MUST] Journal entries shall retain their identity when moved between notebooks.
+- **PN-JRN-012** [SHOULD] Journal entries should support optional mood and reflection metadata. _(Implementation: Tested; Verification: Not Verified)_
+- **PN-JRN-013** [MUST] Journal entries shall retain their identity when moved between notebooks. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-JRN-014** [MUST] Journal entries shall remain usable independently of linked projects, people or documents.
-- **PN-JRN-015** [SHOULD] Journal entries should support an optional free-text note, which may include emoji, about what the user was doing.
+- **PN-JRN-015** [SHOULD] Journal entries should support an optional free-text note, which may include emoji, about what the user was doing. _(Implementation: Tested; Verification: Not Verified)_
 
 ### Notebook Documents
 
@@ -326,7 +326,7 @@ Priority counts: MUST 268, SHOULD 62, FUTURE 5, BASELINE 4, DEFERRED 4, TBD 4, P
 - **PN-SEC-017** [MUST] The application shall communicate the consequences of losing both password and recovery material.
 - **PN-SEC-018** [SHOULD] The application should support automatic locking after configurable inactivity.
 - **PN-SEC-019** [MUST] Temporary plaintext files and previews shall receive appropriate protection.
-- **PN-SEC-020** [MUST] Sensitive information shall not appear in application logs.
+- **PN-SEC-020** [MUST] Sensitive information shall not appear in application logs. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-SEC-021** [MUST] The application shall support device revocation.
 - **PN-SEC-022** [MUST] The security design shall consider stolen locked devices, copied databases, copied attachments and backup compromise.
 - **PN-SEC-023** [MUST] The application shall not rely on obscurity as its primary security mechanism.
@@ -358,18 +358,18 @@ Priority counts: MUST 268, SHOULD 62, FUTURE 5, BASELINE 4, DEFERRED 4, TBD 4, P
 
 ### Data Architecture
 
-- **PN-DAT-001** [MUST] Every persistent independently addressable entity shall have a permanent UUIDv4 identity.
+- **PN-DAT-001** [MUST] Every persistent independently addressable entity shall have a permanent UUIDv4 identity. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-DAT-002** [MUST] Entity identity shall remain stable when content moves between notebooks.
 - **PN-DAT-003** [MUST] The data model shall distinguish user-facing Items from independently addressable subordinate objects.
 - **PN-DAT-004** [SHOULD] A central addressable-object registry should be used to validate cross-entity references.
 - **PN-DAT-005** [MUST] Notebook membership shall be represented separately from content ownership.
-- **PN-DAT-006** [MUST] An Item may exist without a notebook.
+- **PN-DAT-006** [MUST] An Item may exist without a notebook. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-DAT-007** [MUST] An Item shall have at most one primary notebook.
 - **PN-DAT-008** [MUST] Collections shall support many-to-many references to Items.
 - **PN-DAT-009** [MUST] Deleting a notebook shall not delete its content.
 - **PN-DAT-010** [MUST] Deleting a collection shall not delete referenced content.
-- **PN-DAT-011** [MUST] Tags shall support assignment to applicable top-level Items and content blocks.
-- **PN-DAT-012** [MUST] Tags shall support flat and hierarchical organisation.
+- **PN-DAT-011** [MUST] Tags shall support assignment to applicable top-level Items and content blocks. _(Implementation: Tested; Verification: Not Verified)_
+- **PN-DAT-012** [MUST] Tags shall support flat and hierarchical organisation. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-DAT-013** [MUST] Parent tag inheritance shall not occur implicitly.
 - **PN-DAT-014** [MUST] Circular tag hierarchies shall be prevented.
 - **PN-DAT-015** [MUST] Custom metadata shall support typed fields.
@@ -455,10 +455,10 @@ Priority counts: MUST 268, SHOULD 62, FUTURE 5, BASELINE 4, DEFERRED 4, TBD 4, P
 - **PN-PER-006** [SHOULD] Images should use appropriately sized previews and thumbnails.
 - **PN-PER-007** [SHOULD] Full-resolution media should be decoded only when required.
 - **PN-PER-008** [SHOULD] Infinite canvases should render visible regions rather than every object.
-- **PN-PER-009** [MUST] Database queries shall support pagination where result sets can become large.
+- **PN-PER-009** [MUST] Database queries shall support pagination where result sets can become large. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-PER-010** [MUST] Search and indexing shall avoid unnecessary full-database materialisation.
 - **PN-PER-011** [MUST] Video rendering and local AI inference shall not be permanently loaded into the core application process unless required.
-- **PN-PER-012** [PROPOSED] The application should target approximately 40–80 MB idle RAM and 80–150 MB for ordinary journaling on representative devices.
+- **PN-PER-012** [PROPOSED] The application should target approximately 40–80 MB idle RAM and 80–150 MB for ordinary journaling on representative devices. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-PER-013** [PROPOSED] Normal intensive editing should target approximately 150–250 MB RAM, subject to workload and platform.
 - **PN-PER-014** [SHOULD] Installation size should be monitored separately from user data and AI model storage.
 - **PN-PER-015** [SHOULD] Performance regression tests should be included in release validation.

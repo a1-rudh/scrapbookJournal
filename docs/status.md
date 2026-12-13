@@ -42,7 +42,7 @@ the owner try it, and commit.
 - [x] 8c. Review points: quick captures look like yellow notes named "PostIt #1"
       and so on until they get a title; moods are emojis; a free-text "Up to"
       line (PN-UI-016, PN-JRN-015).
-- [ ] 9. Benchmark on Windows and the phone; update the register's traceability.
+- [x] 9. Benchmark on Windows and the phone; update the register's traceability.
 - [ ] 10. **On hold.** Proof of concept: highlight text in an entry and link it to a notebook
       or another entry. Requested by the owner on 2026-12-13. See the open item
       below before building it.
@@ -61,13 +61,21 @@ Owner's choices for P1:
 
 ## Next step
 
-Pull request #4 (steps 7, 8 and 8b) is merged. Step 8c, with Ctrl+Enter to save
-in quick capture and on the writing page, is in the next pull request. Then
-step 9.
+Pull requests #4 and #5 (steps 7 to 8c) are merged. Step 9 is in the next pull
+request. Its results are in ADR-0002: Flutter passes the limits on the PC and
+the phone, but memory is above the PN-PER-012 targets. Windows uses Flutter's
+older drawing engine (`windows/runner/main.cpp`), because the default one was
+far slower. After a Flutter upgrade, run `apps/notebook/benchmark/` again with
+both engines.
 
 Finding entries by tag can wait; the owner is in no hurry for it.
 
 After P1, hold the planning session in `docs/roadmap.md` before starting P2.
+
+Templates (PN-UI-009) come in P3, after a planning session (plan mode) with the
+owner on which ones to make. Mood belongs to the journal and to templates about
+wellbeing, not to goal setting or other notebooks. For now every entry still
+offers it.
 
 Every page shares one `AppData`, which holds the repositories. Save through it
 so that all open pages refresh. `EntryDraft` holds an entry while it is being
@@ -105,6 +113,10 @@ and try the result, and the agent writes the code. Don't set coding exercises.
   in the register, so add it there before designing for it (PN-DEV-013).
 
 ## Open items for the owner
+
+- Decide whether the missed memory targets in ADR-0002 are acceptable
+  (PN-PER-012, PN-TBD-022). The recommendation is to accept them for now and
+  measure again in P2.
 
 - **On hold at the owner's request (2026-12-13): don't raise it until they
   do.** Decide how links from highlighted text should work (P1 step 10). The
