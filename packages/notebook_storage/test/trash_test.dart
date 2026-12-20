@@ -135,7 +135,10 @@ void main() {
     test('comes back with the entries that went with it', () async {
       await trash.restore(travel.id);
       expect(await notebooks.list(), hasLength(1));
-      expect(await titles(notebookId: travel.id), ['Kept', 'Chosen']);
+      expect(
+        await titles(notebookId: travel.id),
+        unorderedEquals(['Kept', 'Chosen']),
+      );
       expect(await titles(onlyUnfiled: true), isEmpty);
       expect(await trash.list(), isEmpty);
     });

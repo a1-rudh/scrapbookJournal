@@ -65,6 +65,9 @@ class EntryDraft extends ChangeNotifier {
 
   bool get isStored => _stored != null;
 
+  /// The entry as it was last saved, or null if it never was.
+  JournalEntry? get stored => _stored;
+
   bool get isBlank => title.text.trim().isEmpty && text.text.trim().isEmpty;
 
   /// Whether anything is different from what was last saved.

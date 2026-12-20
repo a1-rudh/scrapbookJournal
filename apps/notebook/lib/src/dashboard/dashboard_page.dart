@@ -6,6 +6,7 @@ import 'package:notebook_core/notebook_core.dart';
 import '../data/app_data.dart';
 import '../shell/empty_page.dart';
 import '../shell/page_header.dart';
+import '../trash/trash_page.dart';
 import 'dashboard_controller.dart';
 import 'notebook_card.dart';
 import 'notebook_name_dialog.dart';
@@ -42,6 +43,11 @@ class _DashboardPageState extends State<DashboardPage> {
     MaterialPageRoute<void>(
       builder: (_) => NotebookPage(data: widget.data, notebook: notebook),
     ),
+  );
+
+  Future<void> _openTrash() => Navigator.push(
+    context,
+    MaterialPageRoute<void>(builder: (_) => TrashPage(data: widget.data)),
   );
 
   Future<void> _create() async {
@@ -121,6 +127,12 @@ class _DashboardPageState extends State<DashboardPage> {
                 : 'Archived (${_controller.archived.length})',
           ),
         ),
+        if (!_showArchived)
+          TextButton.icon(
+            onPressed: _openTrash,
+            icon: const Icon(Icons.delete_outline),
+            label: Text('Trash (${_controller.trashCount})'),
+          ),
         if (!_showArchived)
           FilledButton.icon(
             onPressed: _create,

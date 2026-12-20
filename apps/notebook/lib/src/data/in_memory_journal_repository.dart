@@ -7,6 +7,11 @@ import 'package:notebook_core/notebook_core.dart';
 base class InMemoryJournalRepository implements JournalRepository {
   final Map<EntityId, JournalEntry> _entries = {};
 
+  /// Set by the trash, which hides what it holds.
+  bool Function(EntityId id) isTrashed = (_) => false;
+
+  /// Entries in the trash are left out. An entry whose notebook is in the
+  /// trash counts as being in no notebook (PN-DAT-009).
   @override
   Future<List<JournalEntry>> page({
     required int limit,
@@ -15,15 +20,21 @@ base class InMemoryJournalRepository implements JournalRepository {
     bool onlyUnfiled = false,
   }) async {
     final matches = _entries.values.where((entry) {
+      if (isTrashed(entry.id)) return false;
       if (notebookId != null && entry.notebookId != notebookId) return false;
-      if (onlyUnfiled && entry.notebookId != null) return false;
+      final inside = entry.notebookId;
+      if (onlyUnfiled && inside != null && !isTrashed(inside)) return false;
       return after == null || JournalEntry.compareNewestFirst(after, entry) < 0;
     }).toList()..sort(JournalEntry.compareNewestFirst);
     return matches.take(limit).toList();
   }
 
+  /// Null for an entry in the trash, unless [includeTrashed].
   @override
-  Future<JournalEntry?> find(EntityId id) async => _entries[id];
+  Future<JournalEntry?> find(
+    EntityId id, {
+    bool includeTrashed = false,
+  }) async => includeTrashed || !isTrashed(id) ? _entries[id] : null;
 
   @override
   Future<int> lastPostItNumber() async => _entries.values.fold<int>(
@@ -35,4 +46,10 @@ base class InMemoryJournalRepository implements JournalRepository {
   Future<void> save(JournalEntry entry) async {
     _entries[entry.id] = entry;
   }
+
+  /// Every entry, also those in the trash. For the trash.
+  Iterable<JournalEntry> get all => [..._entries.values];
+
+  /// For the trash.
+  void remove(EntityId id) => _entries.remove(id);
 }

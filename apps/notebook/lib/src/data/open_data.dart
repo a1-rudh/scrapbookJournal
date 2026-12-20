@@ -7,6 +7,7 @@ import 'app_data.dart';
 import 'in_memory_journal_repository.dart';
 import 'in_memory_notebook_repository.dart';
 import 'in_memory_tag_repository.dart';
+import 'in_memory_trash_repository.dart';
 
 /// Opens the user's saved notes.
 ///
@@ -22,6 +23,7 @@ Future<AppData> openData() async {
     notebooks: SqlNotebookRepository(vault.database),
     journal: SqlJournalRepository(vault.database),
     tags: SqlTagRepository(vault.database),
+    trash: SqlTrashRepository(vault.database),
     keepsNotes: true,
     backups: files == null ? null : BackupService(vault.backups, files, folder),
   );
@@ -31,9 +33,14 @@ Future<AppData> openData() async {
 Future<void> setNotesAside() async => Vault.setAside(await appFolder());
 
 /// Keeps nothing after the app closes.
-AppData memoryData() => AppData(
-  notebooks: InMemoryNotebookRepository(),
-  journal: InMemoryJournalRepository(),
-  tags: InMemoryTagRepository(),
-  keepsNotes: false,
-);
+AppData memoryData() {
+  final notebooks = InMemoryNotebookRepository();
+  final journal = InMemoryJournalRepository();
+  return AppData(
+    notebooks: notebooks,
+    journal: journal,
+    tags: InMemoryTagRepository(),
+    trash: InMemoryTrashRepository(notebooks, journal),
+    keepsNotes: false,
+  );
+}

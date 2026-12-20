@@ -186,6 +186,7 @@ void main() {
         notebooks: data.notebooks,
         journal: journal,
         tags: data.tags,
+        trash: data.trash,
         keepsNotes: true,
       );
       await openJournal(tester);

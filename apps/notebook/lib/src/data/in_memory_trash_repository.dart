@@ -1,0 +1,115 @@
+import 'package:notebook_core/notebook_core.dart';
+
+import 'in_memory_journal_repository.dart';
+import 'in_memory_notebook_repository.dart';
+
+/// Keeps the trash in memory, for tests and for devices that the app can't
+/// save on yet. It hides what it holds from [notebooks] and [journal].
+final class InMemoryTrashRepository implements TrashRepository {
+  InMemoryTrashRepository(this.notebooks, this.journal) {
+    notebooks.isTrashed = journal.isTrashed = _trashed.containsKey;
+  }
+
+  final InMemoryNotebookRepository notebooks;
+  final InMemoryJournalRepository journal;
+
+  /// When each thing went to the trash, and the notebook it went with.
+  final Map<EntityId, ({DateTime at, EntityId? withNotebook})> _trashed = {};
+  DateTime? _notBefore;
+
+  @override
+  Future<List<TrashedItem>> list() async {
+    final items = <TrashedItem>[];
+    for (final MapEntry(key: id, value: (:at, :withNotebook))
+        in _trashed.entries) {
+      if (withNotebook != null) continue;
+      final notebook = await notebooks.find(id, includeTrashed: true);
+      final entry = await journal.find(id, includeTrashed: true);
+      if (notebook != null) {
+        items.add(
+          TrashedItem.notebook(
+            notebook,
+            trashedAt: at,
+            entryCount: _wentWith(id).length,
+          ),
+        );
+      } else if (entry != null) {
+        items.add(TrashedItem.entry(entry, trashedAt: at));
+      }
+    }
+    return items..sort((a, b) => b.trashedAt.compareTo(a.trashedAt));
+  }
+
+  @override
+  Future<void> trashEntry(EntityId id, {DateTime? now}) async {
+    if (_trashed.containsKey(id) || await journal.find(id) == null) return;
+    _trashed[id] = (at: (now ?? DateTime.now()).toUtc(), withNotebook: null);
+  }
+
+  @override
+  Future<void> trashNotebook(
+    EntityId id, {
+    Set<EntityId> entries = const {},
+    DateTime? now,
+  }) async {
+    if (_trashed.containsKey(id) || await notebooks.find(id) == null) return;
+    final at = (now ?? DateTime.now()).toUtc();
+    _trashed[id] = (at: at, withNotebook: null);
+    for (final entryId in entries) {
+      final entry = await journal.find(entryId);
+      if (entry != null && entry.notebookId == id) {
+        _trashed[entryId] = (at: at, withNotebook: id);
+      }
+    }
+  }
+
+  @override
+  Future<void> restore(EntityId id) async {
+    _wentWith(id).forEach(_trashed.remove);
+    _trashed.remove(id);
+  }
+
+  @override
+  Future<void> deleteForever(EntityId id) async {
+    if (!_trashed.containsKey(id)) return;
+    for (final entryId in [..._wentWith(id), id]) {
+      _trashed.remove(entryId);
+      journal.remove(entryId);
+    }
+    if (notebooks.remove(id)) {
+      // Its other entries stay, in no notebook.
+      for (final entry in journal.all) {
+        if (entry.notebookId == id) await journal.save(entry.moveTo(null));
+      }
+    }
+  }
+
+  @override
+  Future<void> empty() async {
+    for (final id in [..._trashed.keys]) {
+      await deleteForever(id);
+    }
+  }
+
+  @override
+  Future<bool> isReminderDue([DateTime? now]) async => isTrashReminderDue(
+    oldest: _trashed.values
+        .map((trashed) => trashed.at)
+        .fold<DateTime?>(
+          null,
+          (oldest, at) => oldest == null || at.isBefore(oldest) ? at : oldest,
+        ),
+    notBefore: _notBefore,
+    now: (now ?? DateTime.now()).toUtc(),
+  );
+
+  @override
+  Future<void> remindLater([DateTime? now]) async {
+    _notBefore = (now ?? DateTime.now()).toUtc().add(trashReminderAfter);
+  }
+
+  List<EntityId> _wentWith(EntityId notebook) => [
+    for (final MapEntry(key: id, value: trashed) in _trashed.entries)
+      if (trashed.withNotebook == notebook) id,
+  ];
+}
