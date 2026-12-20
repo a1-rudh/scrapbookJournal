@@ -8,11 +8,14 @@ import 'theme/app_theme.dart';
 
 /// The whole application: its name, its look and its first screen.
 class NotebookApp extends StatefulWidget {
-  const NotebookApp({required this.open, super.key});
+  const NotebookApp({required this.open, this.setAside, super.key});
 
   /// Opens the user's notes. Called when the app starts, and again if the
   /// user asks to retry.
   final Future<AppData> Function() open;
+
+  /// Puts notes that can't be opened aside, without deleting them.
+  final Future<void> Function()? setAside;
 
   @override
   State<NotebookApp> createState() => _NotebookAppState();
@@ -24,6 +27,10 @@ class _NotebookAppState extends State<NotebookApp> {
 
   void _retry() => setState(() {
     _opening = widget.open();
+  });
+
+  void _startAgain() => setState(() {
+    _opening = widget.setAside!().then((_) => widget.open());
   });
 
   @override
@@ -49,7 +56,11 @@ class _NotebookAppState extends State<NotebookApp> {
             // would only flicker.
             ? const Scaffold()
             : data == null
-            ? CannotOpenPage(error: notes.error, onRetry: _retry)
+            ? CannotOpenPage(
+                error: notes.error,
+                onRetry: _retry,
+                onStartAgain: widget.setAside == null ? null : _startAgain,
+              )
             : AppShell(data: data),
       );
     },

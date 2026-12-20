@@ -74,7 +74,7 @@ knowingly don't protect against.
 | Reading attachments, thumbnails or previews from disk | A1, A2 | Per-file authenticated encryption, including derivatives | PN-SEC-003, PN-SEC-019 | P4, P6 |
 | Offline password guessing on a stolen or copied vault | A1, A2, A3 | Argon2id with per-vault salt and device-tuned cost; no hint stored | PN-SEC-009 | P6 |
 | Tampering with database or attachment files | A1, A2 | Authenticated encryption detects changes; the app refuses tampered data and tells the user | PN-SEC-022, PN-SEC-025 | P6 |
-| Reading or tampering with a backup or archive | A3 | Backups encrypted with their own subkey; integrity verified before restore | PN-SEC-004, PN-EXP-006, PN-EXP-009, PN-EXP-010 | P7 |
+| Reading or tampering with a backup or archive | A3 | Backups encrypted with a password the user chooses (ADR-0008); every page verified before restore | PN-SEC-004, PN-EXP-006, PN-EXP-009, PN-EXP-010 | P2 |
 | Server reads content | A4 | End-to-end encryption; the server holds no keys | PN-SEC-005, PN-SEC-006 | P8 |
 | Server learns metadata (sizes, timing, counts) | A4 | Accepted in part. Payloads are encrypted, but sizes and timing are visible. Self-hosting limits who the operator is. | PN-SYN-002 | P8 |
 | Server deletes, replays or rolls back changes | A4 | Each device checks change versions and signatures; rollback is detected and reported, not applied | PN-SYN-011, PN-SYN-014 | P8 |
@@ -118,7 +118,7 @@ These become automated or scripted manual tests as the features land.
 | ST-01 | Copy the database and WAL off a device; try to read them without credentials | AT-014, PN-SEC-002 | P6 |
 | ST-02 | Copy the attachment folder; try to read files and thumbnails | PN-SEC-003, PN-SEC-019 | P6 |
 | ST-03 | Flip bytes in the database, an attachment and an archive; the app must detect it and refuse | PN-SEC-022 | P6, P7 |
-| ST-04 | Restore a complete archive on a fresh install | AT-013, PN-EXP-010 | P7 |
+| ST-04 | Restore a complete archive on a fresh install | AT-013, PN-EXP-010 | P2, P7 |
 | ST-05 | Wrong password, then recovery secret, then lose both: data stays locked and the warning was shown at setup | PN-SEC-014…017 | P6 |
 | ST-06 | Biometric unavailable or changed: password unlock still works | PN-SEC-014 | P6 |
 | ST-07 | Auto-lock clears keys; nothing readable afterwards without unlocking | PN-SEC-018 | P6 |

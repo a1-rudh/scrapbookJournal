@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:notebook_core/notebook_core.dart';
 
+import '../backup/backup_service.dart';
+
 /// The notebooks, journal entries and tags that every page shares.
 ///
 /// Save changes through here rather than through a repository, so that every
@@ -11,6 +13,7 @@ class AppData extends ChangeNotifier {
     required this.journal,
     required this.tags,
     required this.keepsNotes,
+    this.backups,
   });
 
   final NotebookRepository notebooks;
@@ -19,6 +22,12 @@ class AppData extends ChangeNotifier {
 
   /// False if everything is lost when the app closes.
   final bool keepsNotes;
+
+  /// Null if the notes can't be backed up on this device.
+  final BackupService? backups;
+
+  /// Tells every page to read the notes again, after a restore.
+  void reload() => notifyListeners();
 
   Future<void> saveNotebook(Notebook notebook) async {
     await notebooks.save(notebook);

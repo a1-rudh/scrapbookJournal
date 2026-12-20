@@ -3,10 +3,58 @@ import 'package:notebook_storage/notebook_storage.dart';
 
 /// Shown instead of the app when the saved notes can't be opened.
 class CannotOpenPage extends StatelessWidget {
-  const CannotOpenPage({required this.error, required this.onRetry, super.key});
+  const CannotOpenPage({
+    required this.error,
+    required this.onRetry,
+    this.onStartAgain,
+    super.key,
+  });
 
   final Object? error;
   final VoidCallback onRetry;
+
+  /// Puts the notes aside and opens the app without them.
+  final VoidCallback? onStartAgain;
+
+  /// Starting again only helps if these notes will never open.
+  bool get _canStartAgain {
+    final error = this.error;
+    return onStartAgain != null &&
+        error is VaultException &&
+        switch (error.problem) {
+          VaultProblem.keyMissing ||
+          VaultProblem.keyLocked ||
+          VaultProblem.unreadable => true,
+          VaultProblem.tooNew || VaultProblem.noEncryption => false,
+        };
+  }
+
+  Future<void> _askToStartAgain(BuildContext context) async {
+    final start = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Start again with a backup?'),
+        scrollable: true,
+        content: const Text(
+          'MindScribe will open empty, and you can then restore a backup. The '
+          "notes that can't be opened are put aside on this device, not "
+          'deleted.\n\n'
+          'Try restarting the device first. Sometimes that is enough.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Start again'),
+          ),
+        ],
+      ),
+    );
+    if (start ?? false) onStartAgain!();
+  }
 
   String get _reason {
     final error = this.error;
@@ -64,6 +112,13 @@ class CannotOpenPage extends StatelessWidget {
                     onPressed: onRetry,
                     child: const Text('Try again'),
                   ),
+                  if (_canStartAgain) ...[
+                    const SizedBox(height: 12),
+                    TextButton(
+                      onPressed: () => _askToStartAgain(context),
+                      child: const Text('Start again with a backup'),
+                    ),
+                  ],
                 ],
               ),
             ),

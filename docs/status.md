@@ -7,17 +7,17 @@ the next session, in any tool, can pick up without the previous chat.
 The project was set up in a claude.ai chat that can't be moved into VS Code.
 Everything that chat decided is recorded here and in `docs/`.
 
-_Last updated: 2026-12-13_
+_Last updated: 2026-12-14_
 
 ## Current phase
 
 - **P0 (requirements, architecture, threat model, repository): done.** Merged
   in PR #1.
 - **P1 (application shell and dashboard): done.** Merged in PRs #3 to #6.
-- **P2 (saving): in progress** on branch `p2-saving`. The plan is in
-  `docs/roadmap.md`.
-- **ADR-0002 (Flutter) is Accepted (provisional).** ADRs 0001 and 0003 to 0006
-  are **Accepted**. ADR-0007 (passwords) is still **Proposed**, apart from how
+- **P2 (saving): in progress.** Steps 1 and 2 are merged (PR #7). Step 3 is on
+  branch `p2-backup`. The plan is in `docs/roadmap.md`.
+- **ADR-0002 (Flutter) is Accepted (provisional).** ADRs 0001, 0003 to
+  0006 and 0008 are **Accepted**. ADR-0007 (passwords) is still **Proposed**, apart from how
   the key is kept until P6.
 
 ## P1 plan
@@ -62,16 +62,34 @@ Owner's choices for P1:
 
 ## Next step
 
-P2 step 3: backup and restore. Steps 1 and 2 are done: notebooks, entries and
-tags are saved in an encrypted database, and entries save themselves within two
-seconds while writing (`EntryDraft`).
+**First finish P2 step 3**, on branch `p2-backup`. It is built and pushed, but
+has no pull request yet. On 2026-12-14 the owner made a backup on the phone and
+restored it on the PC. The notes arrived, but the open window didn't show the
+new notebook. That is fixed, and so is undo after restoring the same file twice.
+Still to do:
+
+1. Check GitHub's results for the last commit on the branch.
+2. Build the newest version for the PC and the phone. The PC still has the one
+   without either fix, and the phone lacks the undo fix.
+3. Let the owner check that the notebooks from both devices are on the PC, and try a restore again.
+4. Then open the pull request page.
+
+**After that:** P2 step 4: delete entries and notebooks, with a trash. A restore must not bring
+back what was deleted later than the backup: `mergeOther` in `merge.dart`
+compares the time of the last change, so moving to the trash must count as one.
+
+Steps 1 to 3 are done. Notes are saved in an encrypted database, and entries
+save themselves within two seconds while writing (`EntryDraft`). Backups are one
+file with a password (ADR-0008).
 
 **The owner's real notes may now be on their PC and phone.** So:
 
 - Never change a released step in `schema.dart`. Add a new one, with a test that
   opens a database made by the old version.
+- A new table must also be added to `merge.dart`, or backups lose it.
 - Never delete or change the app's folder: `%LOCALAPPDATA%\MindScribe` on the
-  PC. Tests and benchmarks use folders of their own.
+  PC. Tests and benchmarks use folders of their own. To try the real Windows app
+  safely, start it with `LOCALAPPDATA` set to another folder.
 - Android only updates an app signed with the same key. Builds from the owner's
   PC share one key, but the app from CI has another. Installing that one means
   removing the old app, which **erases the notes on the phone**. Make a
@@ -89,6 +107,8 @@ Owner's choices for P2 (2026-12-13):
 - Notes are encrypted from the first save. The device keeps the key until the
   password screen in P6.
 - Pictures go anywhere on the page, as in a scrapbook. Drawings go in a box.
+- Restoring a backup adds to the notes, and the copy changed last wins. The app
+  suggests a backup after a week with changes.
 - The memory use measured in P1 is acceptable for now. Measure again in step 6.
 
 Finding entries by tag can wait; the owner is in no hurry for it.

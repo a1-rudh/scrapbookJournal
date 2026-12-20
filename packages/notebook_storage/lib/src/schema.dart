@@ -6,19 +6,23 @@ import 'vault_exception.dart';
 ///
 /// Each step runs once, and all of them succeed or none do. Never change a
 /// step after it has been released: add another one.
-void updateSchema(Database database) {
+///
+/// Tests can stop at the version in [upTo], to make a database like an older
+/// app did.
+void updateSchema(Database database, {int? upTo}) {
+  final newest = upTo ?? _steps.length;
   final version = database.userVersion;
-  if (version > _steps.length) {
+  if (version > newest) {
     throw const VaultException(VaultProblem.tooNew);
   }
-  if (version == _steps.length) return;
+  if (version == newest) return;
   database.execute('BEGIN IMMEDIATE');
   try {
-    for (final step in _steps.skip(version)) {
+    for (final step in _steps.take(newest).skip(version)) {
       database.execute(step);
     }
     database
-      ..userVersion = _steps.length
+      ..userVersion = newest
       ..execute('COMMIT');
   } on Object {
     database.execute('ROLLBACK');
@@ -26,7 +30,7 @@ void updateSchema(Database database) {
   }
 }
 
-const _steps = [_version1];
+const _steps = [_version1, _version2];
 
 const _version1 = '''
 -- Everything that has a permanent id (PN-DAT-001, PN-DAT-004). References
@@ -113,4 +117,13 @@ CREATE TABLE changes (
   version INTEGER NOT NULL,
   changed_at INTEGER NOT NULL
 ) STRICT;
+''';
+
+const _version2 = '''
+-- What the app remembers about this device, such as the time of the last
+-- backup. Not part of the notes, so backups leave it out.
+CREATE TABLE device_facts (
+  name TEXT NOT NULL PRIMARY KEY,
+  value INTEGER
+) WITHOUT ROWID, STRICT;
 ''';

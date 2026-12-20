@@ -1,5 +1,7 @@
 import 'package:notebook_storage/notebook_storage.dart';
 
+import '../backup/backup_files.dart';
+import '../backup/backup_service.dart';
 import '../vault/device_locks.dart';
 import 'app_data.dart';
 import 'in_memory_journal_repository.dart';
@@ -13,14 +15,20 @@ import 'in_memory_tag_repository.dart';
 Future<AppData> openData() async {
   final lock = deviceLock();
   if (lock == null) return memoryData();
-  final vault = await Vault.open(await appFolder(), lock);
+  final folder = await appFolder();
+  final vault = await Vault.open(folder, lock);
+  final files = backupFiles();
   return AppData(
     notebooks: SqlNotebookRepository(vault.database),
     journal: SqlJournalRepository(vault.database),
     tags: SqlTagRepository(vault.database),
     keepsNotes: true,
+    backups: files == null ? null : BackupService(vault.backups, files, folder),
   );
 }
+
+/// Puts notes that can't be opened aside, so that the app can start again.
+Future<void> setNotesAside() async => Vault.setAside(await appFolder());
 
 /// Keeps nothing after the app closes.
 AppData memoryData() => AppData(

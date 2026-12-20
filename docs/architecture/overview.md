@@ -214,7 +214,7 @@ installed (AT-018).
 | PN-TBD-007 Stroke encoding | P4 | ADR in P4 |
 | PN-TBD-004 Recovery phrase format | P6 | [ADR-0007](../adr/0007-key-hierarchy.md) |
 | PN-TBD-005 Biometric key protection | P6 | [ADR-0007](../adr/0007-key-hierarchy.md) |
-| PN-TBD-014 Backup frequency and retention | P7 | — |
+| PN-TBD-014 Backup frequency and retention | Done | [ADR-0008](../adr/0008-backups.md) |
 | PN-TBD-019 Incremental and per-notebook export | P7 | — |
 | PN-TBD-012 Sync conflict rules by type | P8 | — |
 | PN-TBD-013 Remote VPS access | P8 | — |

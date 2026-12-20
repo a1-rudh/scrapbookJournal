@@ -311,12 +311,12 @@ Priority counts: MUST 268, SHOULD 63, FUTURE 5, BASELINE 4, DEFERRED 4, TBD 4, P
 - **PN-SEC-001** [MUST] The application shall encrypt private user data at rest. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-SEC-002** [MUST] Database encryption shall be supported. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-SEC-003** [MUST] Attachments shall be encrypted independently or through an equivalent protected storage mechanism.
-- **PN-SEC-004** [MUST] Backups shall be encrypted.
+- **PN-SEC-004** [MUST] Backups shall be encrypted. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-SEC-005** [MUST] Synchronised data shall remain end-to-end encrypted.
 - **PN-SEC-006** [MUST] The synchronisation server shall not possess the keys required to decrypt private content.
 - **PN-SEC-007** [MUST] The application shall use established cryptographic libraries and algorithms. _(Implementation: Implemented; Verification: Not Verified)_
 - **PN-SEC-008** [MUST] Custom cryptographic algorithms shall not be developed for this application. _(Implementation: Implemented; Verification: Not Verified)_
-- **PN-SEC-009** [MUST] Password-derived keys shall use an appropriate password-based key derivation function.
+- **PN-SEC-009** [MUST] Password-derived keys shall use an appropriate password-based key derivation function. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-SEC-010** [SHOULD] A randomly generated data-encryption key should be protected by a password-derived key-encryption key.
 - **PN-SEC-011** [MUST] The application shall support a master password.
 - **PN-SEC-012** [SHOULD] The application should support biometric unlocking through operating-system facilities.
@@ -428,11 +428,11 @@ Priority counts: MUST 268, SHOULD 63, FUTURE 5, BASELINE 4, DEFERRED 4, TBD 4, P
 - **PN-EXP-003** [SHOULD] Vector drawings should be exportable as SVG where appropriate.
 - **PN-EXP-004** [MUST] Original media files shall be included in appropriate exports.
 - **PN-EXP-005** [MUST] Exports shall preserve relevant relationships and metadata.
-- **PN-EXP-006** [MUST] The application shall support a complete encrypted archive.
+- **PN-EXP-006** [MUST] The application shall support a complete encrypted archive. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-EXP-007** [MUST] Complete archives shall include attachments and supported handwriting/canvas data.
 - **PN-EXP-008** [MUST] Complete archives shall preserve supported revision history.
-- **PN-EXP-009** [MUST] The application shall support archive integrity verification.
-- **PN-EXP-010** [MUST] The application shall support restoration from a complete archive.
+- **PN-EXP-009** [MUST] The application shall support archive integrity verification. _(Implementation: Tested; Verification: Not Verified)_
+- **PN-EXP-010** [MUST] The application shall support restoration from a complete archive. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-EXP-011** [MUST] Basic exported text and structured content shall not depend on proprietary application-only formats.
 - **PN-EXP-012** [TBD] Per-notebook and incremental export behaviour requires further specification.
 
@@ -499,7 +499,7 @@ Priority counts: MUST 268, SHOULD 63, FUTURE 5, BASELINE 4, DEFERRED 4, TBD 4, P
 | PN-TBD-011 | Permanent purge and tombstone retention | Define retention policy | TBD |  |
 | PN-TBD-012 | Sync conflict rules by content type | Define before sync implementation | TBD |  |
 | PN-TBD-013 | Remote VPS access policy | LAN-only initially; explicit remote-access decision | TBD |  |
-| PN-TBD-014 | Backup frequency and retention | Define before production data use | TBD |  |
+| PN-TBD-014 | Backup frequency and retention | Define before production data use | Accepted | Decided on 2026-12-13 (ADR-0008). The user makes each backup by hand, because it needs their password. The app suggests one when the last is more than 7 days old and something has changed since. The user decides which old files to keep. |
 | PN-TBD-015 | Device registration limits | Define before multi-device rollout | TBD |  |
 | PN-TBD-016 | AI model manager and model selection | In-app local model manager is recommended | TBD |  |
 | PN-TBD-017 | AI hardware and storage requirements | Benchmark candidate models | TBD |  |
