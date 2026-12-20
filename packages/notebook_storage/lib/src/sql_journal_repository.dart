@@ -12,6 +12,8 @@ import 'store.dart';
 final class SqlJournalRepository extends Store implements JournalRepository {
   SqlJournalRepository(super.database);
 
+  /// Entries in the trash are left out. An entry whose notebook is in the
+  /// trash counts as being in no notebook (PN-DAT-009).
   @override
   Future<List<JournalEntry>> page({
     required int limit,
@@ -22,15 +24,18 @@ final class SqlJournalRepository extends Store implements JournalRepository {
     // The same order as JournalEntry.compareNewestFirst.
     const order = 'date DESC, created_at DESC, id';
     final where = [
+      "EXISTS (SELECT 1 FROM entities x WHERE x.id = entries.id "
+          "AND x.state = 'active')",
       if (notebookId != null) 'notebook_id = :notebook',
-      if (onlyUnfiled) 'notebook_id IS NULL',
+      if (onlyUnfiled)
+        'notebook_id IS NULL OR NOT EXISTS (SELECT 1 FROM entities n '
+            "WHERE n.id = notebook_id AND n.state = 'active')",
       if (after != null)
         'date <= :date AND (date < :date OR created_at < :created '
             'OR (created_at = :created AND id > :id))',
     ].map((condition) => '($condition)').join(' AND ');
     return _read(
-      'SELECT * FROM entries ${where.isEmpty ? '' : 'WHERE $where '}'
-      'ORDER BY $order LIMIT :limit',
+      'SELECT * FROM entries WHERE $where ORDER BY $order LIMIT :limit',
       {
         ':limit': limit,
         if (notebookId != null) ':notebook': '$notebookId',
@@ -43,9 +48,16 @@ final class SqlJournalRepository extends Store implements JournalRepository {
     );
   }
 
+  /// Null for an entry in the trash, unless [includeTrashed].
   @override
-  Future<JournalEntry?> find(EntityId id) async =>
-      _read('SELECT * FROM entries WHERE id = :id', {':id': '$id'}).firstOrNull;
+  Future<JournalEntry?> find(
+    EntityId id, {
+    bool includeTrashed = false,
+  }) async => _read(
+    'SELECT * FROM entries WHERE id = :id AND (:trashed OR EXISTS '
+    "(SELECT 1 FROM entities x WHERE x.id = entries.id AND x.state = 'active'))",
+    {':id': '$id', ':trashed': includeTrashed ? 1 : 0},
+  ).firstOrNull;
 
   @override
   Future<int> lastPostItNumber() async =>

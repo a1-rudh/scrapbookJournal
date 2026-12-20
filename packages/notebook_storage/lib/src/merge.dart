@@ -18,6 +18,9 @@ typedef MergeResult = ({
 MergeResult mergeOther(Database database) {
   _findSameTags(database);
   database
+    // An entry may point to a notebook that was deleted for good here. That
+    // is sorted out at the end.
+    ..execute('PRAGMA defer_foreign_keys = ON')
     ..execute('DROP TABLE IF EXISTS temp.incoming')
     ..execute('DROP TABLE IF EXISTS temp.incoming_parts')
     ..execute('DROP TABLE IF EXISTS temp.old_parts')
@@ -50,11 +53,15 @@ MergeResult mergeOther(Database database) {
         AND id NOT IN temp.incoming_parts''')
     // Add the newer ones.
     ..execute('''
-      INSERT INTO main.entities (id, type, state, version)
-      SELECT id, type, state, version FROM other.entities
+      INSERT INTO main.entities
+        (id, type, state, version, trashed_at, trashed_with)
+      SELECT id, type, state, version, trashed_at, trashed_with
+      FROM other.entities
       WHERE id IN temp.incoming_parts
       ON CONFLICT DO UPDATE SET state = excluded.state,
-        version = max(version, excluded.version)''')
+        version = max(version, excluded.version),
+        trashed_at = excluded.trashed_at,
+        trashed_with = excluded.trashed_with''')
     ..execute('''
       INSERT INTO main.notebooks (id, name, created_at, is_pinned, is_archived)
       SELECT id, name, created_at, is_pinned, is_archived
@@ -81,12 +88,22 @@ MergeResult mergeOther(Database database) {
       SELECT e.id, e.version, c.changed_at
       FROM other.changes c JOIN main.entities e ON e.id = c.entity_id
       WHERE c.entity_id IN temp.incoming_parts
-      ORDER BY c.number''');
+      ORDER BY c.number''')
+    // A notebook deleted for good on the other device goes here too. Entries
+    // that were in a deleted notebook stay, in no notebook.
+    ..execute('''
+      DELETE FROM main.notebooks WHERE id IN
+        (SELECT id FROM main.entities WHERE state = 'purged')''')
+    ..execute('''
+      UPDATE main.entries SET notebook_id = NULL
+      WHERE notebook_id NOT IN (SELECT id FROM main.notebooks)''');
 
   int count(String type, {required bool isNew}) =>
       database
               .select(
-                'SELECT count(*) FROM temp.incoming WHERE type = ? AND is_new = ?',
+                'SELECT count(*) FROM temp.incoming i '
+                'JOIN main.entities e ON e.id = i.id '
+                "WHERE i.type = ? AND i.is_new = ? AND e.state <> 'purged'",
                 [type, isNew ? 1 : 0],
               )
               .single
@@ -164,11 +181,15 @@ String _things(String from) =>
   GROUP BY e.id''';
 
 /// Each thing in [from] with the ids of all it is made of, its own included.
+/// Something deleted for good is only its id, so that the delete is passed on
+/// like any other change.
 String _parts(String from) =>
     '''
   SELECT id, id AS part FROM $from.notebooks
   UNION ALL SELECT id, id FROM $from.tags
   UNION ALL SELECT id, id FROM $from.entries
+  UNION ALL SELECT id, id FROM $from.entities
+  WHERE state = 'purged' AND type IN ('notebook', 'entry')
   UNION ALL SELECT owner_id, id FROM $from.surfaces
   UNION ALL SELECT s.owner_id, b.id
   FROM $from.surfaces s JOIN $from.blocks b ON b.surface_id = s.id''';

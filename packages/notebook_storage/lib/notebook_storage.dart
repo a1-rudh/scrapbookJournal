@@ -9,6 +9,7 @@ export 'src/merge.dart' show MergeResult;
 export 'src/sql_journal_repository.dart';
 export 'src/sql_notebook_repository.dart';
 export 'src/sql_tag_repository.dart';
+export 'src/sql_trash_repository.dart';
 export 'src/store.dart' show StorageException;
 export 'src/vault.dart';
 export 'src/vault_exception.dart';

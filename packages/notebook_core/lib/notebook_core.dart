@@ -14,3 +14,4 @@ export 'src/notebook/notebook.dart';
 export 'src/notebook/notebook_repository.dart';
 export 'src/tag/tag.dart';
 export 'src/tag/tag_repository.dart';
+export 'src/trash/trash_repository.dart';
