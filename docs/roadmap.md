@@ -26,8 +26,8 @@ The owner approved this plan on 2026-12-13.
 | 2 | Notes are still there after closing the app. They save while you type. | Done |
 | 3 | Backup and restore: one file, protected by a password you choose | Done |
 | 4 | Delete entries and notebooks, with a trash to restore them from | Done |
-| 5 | Collections, and dragging notebook cards into your own order | Next |
-| 6 | Speed and memory tests again, and a fix for the half-second freeze | |
+| 5 | Collections, a home page of three shelves, and dragging notebook cards into your own order | Done |
+| 6 | Speed and memory tests again, and a fix for the half-second freeze | Next |
 
 ## After P2: scrapbook pages
 
@@ -40,6 +40,7 @@ resize and overlap.
 | 1 | Pictures from files or the phone's gallery, placed anywhere |
 | 2 | A reading view on the phone: the boxes in one readable column. A button shows the whole page, and you can zoom. |
 | 3 | A drawing box, with pen colours, thickness and an eraser |
+| 4 | Cover pictures for notebooks and journal tiles, from the device: a trip photo, or an equation or Newton's face for a calculus notebook (PN-UI-018) |
 
 ## Later phases
 
