@@ -33,6 +33,16 @@ void showMovedToTrash(
     ),
   );
 
+/// Asks before everything in the trash is deleted for good. True means yes.
+Future<bool> confirmEmptyTrash(BuildContext context) => confirmDeleteForever(
+  context,
+  title: 'Empty the trash?',
+  message:
+      'Everything in the trash will be deleted forever. '
+      "This can't be undone.",
+  action: 'Empty trash',
+);
+
 /// Asks before something is deleted for good (PN-HIS-012). True means yes.
 Future<bool> confirmDeleteForever(
   BuildContext context, {

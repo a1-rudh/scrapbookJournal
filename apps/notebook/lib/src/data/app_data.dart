@@ -77,6 +77,9 @@ class AppData extends ChangeNotifier {
 
   Future<void> emptyTrash() => _changeTrash(trash.empty());
 
+  /// "Not now" to the reminder to empty the trash.
+  Future<void> remindAboutTrashLater() => _changeTrash(trash.remindLater());
+
   Future<void> _changeTrash(Future<void> change) async {
     await change;
     notifyListeners();

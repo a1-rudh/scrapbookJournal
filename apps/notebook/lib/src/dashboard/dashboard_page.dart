@@ -9,6 +9,7 @@ import '../shell/page_header.dart';
 import '../trash/trash_messages.dart';
 import '../trash/trash_notebook_dialog.dart';
 import '../trash/trash_page.dart';
+import '../trash/trash_reminder.dart';
 import 'dashboard_controller.dart';
 import 'notebook_card.dart';
 import 'notebook_name_dialog.dart';
@@ -124,6 +125,13 @@ class _DashboardPageState extends State<DashboardPage> {
       return CustomScrollView(
         slivers: [
           SliverToBoxAdapter(child: _header()),
+          if (!_showArchived)
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              sliver: SliverToBoxAdapter(
+                child: TrashReminder(data: widget.data),
+              ),
+            ),
           if (shown.isEmpty)
             SliverFillRemaining(hasScrollBody: false, child: _empty())
           else

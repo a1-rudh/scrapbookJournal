@@ -75,15 +75,7 @@ class _TrashPageState extends State<TrashPage> {
   }
 
   Future<void> _empty() async {
-    final isSure = await confirmDeleteForever(
-      context,
-      title: 'Empty the trash?',
-      message:
-          'Everything in the trash will be deleted forever. '
-          "This can't be undone.",
-      action: 'Empty trash',
-    );
-    if (isSure) await widget.data.emptyTrash();
+    if (await confirmEmptyTrash(context)) await widget.data.emptyTrash();
   }
 
   @override
