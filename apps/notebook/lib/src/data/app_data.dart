@@ -12,6 +12,7 @@ class AppData extends ChangeNotifier {
     required this.notebooks,
     required this.journal,
     required this.tags,
+    required this.trash,
     required this.keepsNotes,
     this.backups,
   });
@@ -19,6 +20,7 @@ class AppData extends ChangeNotifier {
   final NotebookRepository notebooks;
   final JournalRepository journal;
   final TagRepository tags;
+  final TrashRepository trash;
 
   /// False if everything is lost when the app closes.
   final bool keepsNotes;
@@ -43,6 +45,43 @@ class AppData extends ChangeNotifier {
       await this.tags.save(tag);
     }
     await journal.save(entry);
+    notifyListeners();
+  }
+
+  /// Every entry in the notebook [notebookId], newest first.
+  Future<List<JournalEntry>> entriesIn(EntityId notebookId) async {
+    const pageSize = 200;
+    final all = <JournalEntry>[];
+    while (true) {
+      final page = await journal.page(
+        limit: pageSize,
+        after: all.lastOrNull,
+        notebookId: notebookId,
+      );
+      all.addAll(page);
+      if (page.length < pageSize) return all;
+    }
+  }
+
+  Future<void> trashEntry(EntityId id) => _changeTrash(trash.trashEntry(id));
+
+  /// Moves a notebook to the trash with the chosen [entries] of it. Its other
+  /// entries stay (PN-DAT-009).
+  Future<void> trashNotebook(EntityId id, {Set<EntityId> entries = const {}}) =>
+      _changeTrash(trash.trashNotebook(id, entries: entries));
+
+  Future<void> restoreFromTrash(EntityId id) => _changeTrash(trash.restore(id));
+
+  Future<void> deleteForever(EntityId id) =>
+      _changeTrash(trash.deleteForever(id));
+
+  Future<void> emptyTrash() => _changeTrash(trash.empty());
+
+  /// "Not now" to the reminder to empty the trash.
+  Future<void> remindAboutTrashLater() => _changeTrash(trash.remindLater());
+
+  Future<void> _changeTrash(Future<void> change) async {
+    await change;
     notifyListeners();
   }
 

@@ -17,13 +17,15 @@ final class _Device {
   _Device(this.folder, this.vault)
     : notebooks = SqlNotebookRepository(vault.database),
       tags = SqlTagRepository(vault.database),
-      journal = SqlJournalRepository(vault.database);
+      journal = SqlJournalRepository(vault.database),
+      trash = SqlTrashRepository(vault.database);
 
   final Directory folder;
   final Vault vault;
   final SqlNotebookRepository notebooks;
   final SqlTagRepository tags;
   final SqlJournalRepository journal;
+  final SqlTrashRepository trash;
 
   Backups get backups => vault.backups;
 
@@ -252,6 +254,75 @@ void main() {
       await pc.backups.restore(await phone.backUp(), _password);
       await pc.journal.save(entry.edit(text: 'two'));
       expect(await pc.writing(), {'A': 'two'});
+    });
+  });
+
+  group('PN-HIS-011 a restore respects the trash', () {
+    late JournalEntry entry;
+    late File file;
+
+    setUp(() async {
+      entry = JournalEntry.create(title: 'A', text: 'one');
+      await pc.journal.save(entry);
+      file = await pc.backUp();
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+    });
+
+    test('an older backup does not bring back what is in the trash', () async {
+      await pc.trash.trashEntry(entry.id);
+      final result = await pc.backups.restore(file, _password);
+      expect(result.updatedEntries, 0);
+      expect(await pc.writing(), isEmpty);
+      expect(await pc.trash.list(), hasLength(1));
+    });
+
+    test('nor what was deleted forever', () async {
+      await pc.trash.trashEntry(entry.id);
+      await pc.trash.deleteForever(entry.id);
+      final result = await pc.backups.restore(file, _password);
+      expect(result, (addedEntries: 0, updatedEntries: 0, addedNotebooks: 0));
+      expect(await pc.writing(), isEmpty);
+      expect(await pc.trash.list(), isEmpty);
+    });
+
+    test('things moved to the trash later arrive in the trash', () async {
+      await phone.backups.restore(file, _password);
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      await pc.trash.trashEntry(entry.id);
+      await phone.backups.restore(await pc.backUp(), _password);
+      expect(await phone.writing(), isEmpty);
+      expect((await phone.trash.list()).single.id, entry.id);
+    });
+
+    test('a delete forever reaches a device that still had it', () async {
+      await phone.backups.restore(file, _password);
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      await pc.trash.trashEntry(entry.id);
+      await pc.trash.deleteForever(entry.id);
+      final result = await phone.backups.restore(await pc.backUp(), _password);
+      expect(result.addedEntries, 0);
+      expect(await phone.writing(), isEmpty);
+      expect(
+        phone.vault.database.select('SELECT * FROM blocks'),
+        isEmpty,
+        reason: 'its writing is gone there too',
+      );
+    });
+
+    test('an entry in a notebook deleted forever arrives in none', () async {
+      final travel = Notebook.create(name: 'Travel');
+      await phone.notebooks.save(travel);
+      await pc.backups.restore(await phone.backUp(), _password);
+      await pc.trash.trashNotebook(travel.id);
+      await pc.trash.deleteForever(travel.id);
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      final late = JournalEntry.create(title: 'Late', notebookId: travel.id);
+      await phone.journal.save(late);
+
+      await pc.backups.restore(await phone.backUp(), _password);
+      expect(await pc.notebooks.list(), isEmpty);
+      expect((await pc.journal.find(late.id))!.notebookId, isNull);
+      expect(pc.vault.database.select('PRAGMA foreign_key_check'), isEmpty);
     });
   });
 

@@ -7,17 +7,22 @@ import 'store.dart';
 final class SqlNotebookRepository extends Store implements NotebookRepository {
   SqlNotebookRepository(super.database);
 
+  /// Notebooks in the trash are left out.
   @override
   Future<List<Notebook>> list({bool archived = false}) async => read(
-    'SELECT * FROM notebooks WHERE is_archived = ?',
+    'SELECT n.* FROM notebooks n JOIN entities e ON e.id = n.id '
+    "WHERE n.is_archived = ? AND e.state = 'active'",
     [archived ? 1 : 0],
   ).map(_notebook).toList()..sort(Notebook.compareForDashboard);
 
+  /// Null for a notebook in the trash, unless [includeTrashed].
   @override
-  Future<Notebook?> find(EntityId id) async => read(
-    'SELECT * FROM notebooks WHERE id = ?',
-    ['$id'],
-  ).map(_notebook).firstOrNull;
+  Future<Notebook?> find(EntityId id, {bool includeTrashed = false}) async =>
+      read(
+        'SELECT n.* FROM notebooks n JOIN entities e ON e.id = n.id '
+        "WHERE n.id = ? AND (e.state = 'active' OR ?)",
+        ['$id', includeTrashed ? 1 : 0],
+      ).map(_notebook).firstOrNull;
 
   @override
   Future<void> save(Notebook notebook) async => change(() {

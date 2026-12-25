@@ -6,6 +6,10 @@ import 'package:notebook_core/notebook_core.dart';
 import '../data/app_data.dart';
 import '../shell/empty_page.dart';
 import '../shell/page_header.dart';
+import '../trash/trash_messages.dart';
+import '../trash/trash_notebook_dialog.dart';
+import '../trash/trash_page.dart';
+import '../trash/trash_reminder.dart';
 import 'dashboard_controller.dart';
 import 'notebook_card.dart';
 import 'notebook_name_dialog.dart';
@@ -44,6 +48,11 @@ class _DashboardPageState extends State<DashboardPage> {
     ),
   );
 
+  Future<void> _openTrash() => Navigator.push(
+    context,
+    MaterialPageRoute<void>(builder: (_) => TrashPage(data: widget.data)),
+  );
+
   Future<void> _create() async {
     final name = await askForNotebookName(
       context,
@@ -80,12 +89,30 @@ class _DashboardPageState extends State<DashboardPage> {
       );
   }
 
+  /// Asks which entries go with the notebook, then moves them to the trash
+  /// (PN-DAT-009).
+  Future<void> _trash(Notebook notebook) async {
+    final data = widget.data;
+    final entries = await data.entriesIn(notebook.id);
+    if (!mounted) return;
+    final ticked = await askWhatToTrash(
+      context,
+      notebook: notebook,
+      entries: entries,
+    );
+    if (ticked == null || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    await data.trashNotebook(notebook.id, entries: ticked);
+    showMovedToTrash(messenger, data, id: notebook.id, what: notebook.name);
+  }
+
   Future<void> _act(Notebook notebook, NotebookAction action) =>
       switch (action) {
         NotebookAction.rename => _rename(notebook),
         NotebookAction.togglePin => _controller.togglePin(notebook),
         NotebookAction.archive => _archive(notebook),
         NotebookAction.restore => _controller.restore(notebook),
+        NotebookAction.trash => _trash(notebook),
       };
 
   @override
@@ -98,6 +125,13 @@ class _DashboardPageState extends State<DashboardPage> {
       return CustomScrollView(
         slivers: [
           SliverToBoxAdapter(child: _header()),
+          if (!_showArchived)
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(horizontal: 24),
+              sliver: SliverToBoxAdapter(
+                child: TrashReminder(data: widget.data),
+              ),
+            ),
           if (shown.isEmpty)
             SliverFillRemaining(hasScrollBody: false, child: _empty())
           else
@@ -121,6 +155,12 @@ class _DashboardPageState extends State<DashboardPage> {
                 : 'Archived (${_controller.archived.length})',
           ),
         ),
+        if (!_showArchived)
+          TextButton.icon(
+            onPressed: _openTrash,
+            icon: const Icon(Icons.delete_outline),
+            label: Text('Trash (${_controller.trashCount})'),
+          ),
         if (!_showArchived)
           FilledButton.icon(
             onPressed: _create,

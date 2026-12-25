@@ -7,15 +7,15 @@ the next session, in any tool, can pick up without the previous chat.
 The project was set up in a claude.ai chat that can't be moved into VS Code.
 Everything that chat decided is recorded here and in `docs/`.
 
-_Last updated: 2026-12-14_
+_Last updated: 2026-12-25_
 
 ## Current phase
 
 - **P0 (requirements, architecture, threat model, repository): done.** Merged
   in PR #1.
 - **P1 (application shell and dashboard): done.** Merged in PRs #3 to #6.
-- **P2 (saving): in progress.** Steps 1 and 2 are merged (PR #7). Step 3 is on
-  branch `p2-backup`. The plan is in `docs/roadmap.md`.
+- **P2 (saving): in progress.** Steps 1 to 3 are merged (PRs #7 and #8). Step 4
+  is on branch `p2-trash`. The plan is in `docs/roadmap.md`.
 - **ADR-0002 (Flutter) is Accepted (provisional).** ADRs 0001, 0003 to
   0006 and 0008 are **Accepted**. ADR-0007 (passwords) is still **Proposed**, apart from how
   the key is kept until P6.
@@ -62,25 +62,35 @@ Owner's choices for P1:
 
 ## Next step
 
-**First finish P2 step 3**, on branch `p2-backup`. It is built and pushed, but
-has no pull request yet. On 2026-12-14 the owner made a backup on the phone and
-restored it on the PC. The notes arrived, but the open window didn't show the
-new notebook. That is fixed, and so is undo after restoring the same file twice.
-Still to do:
+**First finish P2 step 4 (the trash)**, on branch `p2-trash`. The code, tests,
+workbook and mirror are done, and an agent tried every part in the Windows app
+with a practice folder. Still to do:
 
-1. Check GitHub's results for the last commit on the branch.
-2. Build the newest version for the PC and the phone. The PC still has the one
-   without either fix, and the phone lacks the undo fix.
-3. Let the owner check that the notebooks from both devices are on the PC, and try a restore again.
-4. Then open the pull request page.
+1. Push the branch and check GitHub's results.
+2. Build the newest version for the PC and the phone. Opening the owner's notes
+   with it upgrades them to schema version 3, which older builds can't open, so
+   do it only now, at the end of the step.
+3. Let the owner try it, then open the pull request page.
 
-**After that:** P2 step 4: delete entries and notebooks, with a trash. A restore must not bring
-back what was deleted later than the backup: `mergeOther` in `merge.dart`
-compares the time of the last change, so moving to the trash must count as one.
+**After that:** P2 step 5: collections, and dragging notebook cards into your
+own order.
 
-Steps 1 to 3 are done. Notes are saved in an encrypted database, and entries
+Steps 1 to 4 are done. Notes are saved in an encrypted database, and entries
 save themselves within two seconds while writing (`EntryDraft`). Backups are one
 file with a password (ADR-0008).
+
+The trash (step 4, owner's choices of 2026-12-20):
+
+- Entries go to the trash from their card or their page, with Undo. Deleting a
+  notebook asks which of its entries go with it, with Select all (PN-DAT-037).
+  Nothing is ticked at first. Kept entries show in the journal in no notebook,
+  and go back into the notebook if it is restored.
+- The Trash page is next to Archived on the notebooks page.
+- Nothing leaves the trash until the owner deletes it forever or empties the
+  trash. After 3 weeks the notebooks page suggests emptying it; "Not now" waits
+  another 3 weeks (PN-TBD-011).
+- Deleting forever keeps a small marker, so a backup restore doesn't bring the
+  thing back. Trashing counts as a change for backups.
 
 **The owner's real notes may now be on their PC and phone.** So:
 

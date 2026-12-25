@@ -22,12 +22,19 @@ class DashboardController extends ChangeNotifier {
 
   List<Notebook> get archived => _archived;
 
+  /// How many notebooks and entries are in the trash, not counting entries
+  /// that went with a notebook.
+  int get trashCount => _trashCount;
+  int _trashCount = 0;
+
   Future<void> load() async {
     final active = await _data.notebooks.list();
     final archived = await _data.notebooks.list(archived: true);
+    final trash = await _data.trash.list();
     if (_isDisposed) return;
     _active = active;
     _archived = archived;
+    _trashCount = trash.length;
     notifyListeners();
   }
 

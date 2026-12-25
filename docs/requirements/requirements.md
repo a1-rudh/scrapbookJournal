@@ -12,7 +12,7 @@
 - **Product:** MindScribe
 - **Platforms:** Android, iOS, Windows, Linux
 - **Development environment:** Windows, VS Code, Codex, GitHub
-- **Requirements count:** 352
+- **Requirements count:** 353
 - **Open decisions:** 22
 - **Acceptance scenarios:** 20
 
@@ -27,7 +27,7 @@
 7. Use the Acceptance Tests sheet to track end-to-end verification scenarios.
 8. Print the Requirements sheet in landscape orientation; it is configured to repeat the header row and fit to page width.
 
-Priority counts: MUST 268, SHOULD 63, FUTURE 5, BASELINE 4, DEFERRED 4, TBD 4, PROPOSED 4.
+Priority counts: MUST 269, SHOULD 63, FUTURE 5, BASELINE 4, DEFERRED 4, TBD 4, PROPOSED 4.
 
 ## Development phases
 
@@ -89,7 +89,7 @@ Priority counts: MUST 268, SHOULD 63, FUTURE 5, BASELINE 4, DEFERRED 4, TBD 4, P
 - **PN-UI-011** [MUST] Quick capture shall allow users to record information before deciding where to organise it. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-UI-012** [SHOULD] The interface should use a notebook/scrapbook-inspired visual language. _(Implementation: Implemented; Verification: Not Verified)_
 - **PN-UI-013** [MUST] The interface shall prioritise usability over reproducing physical notebook dimensions.
-- **PN-UI-014** [MUST] The application shall provide an archive or trash area for recoverable deleted content.
+- **PN-UI-014** [MUST] The application shall provide an archive or trash area for recoverable deleted content. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-UI-015** [SHOULD] The application should provide recent-content and relevant activity views.
 - **PN-UI-016** [SHOULD] Quick captures should stay recognisable in entry lists and carry a numbered default name until the user gives them a title. _(Implementation: Tested; Verification: Not Verified)_
 
@@ -367,7 +367,7 @@ Priority counts: MUST 268, SHOULD 63, FUTURE 5, BASELINE 4, DEFERRED 4, TBD 4, P
 - **PN-DAT-006** [MUST] An Item may exist without a notebook. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-DAT-007** [MUST] An Item shall have at most one primary notebook.
 - **PN-DAT-008** [MUST] Collections shall support many-to-many references to Items.
-- **PN-DAT-009** [MUST] Deleting a notebook shall not delete its content.
+- **PN-DAT-009** [MUST] Deleting a notebook shall not delete its content. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-DAT-010** [MUST] Deleting a collection shall not delete referenced content.
 - **PN-DAT-011** [MUST] Tags shall support assignment to applicable top-level Items and content blocks. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-DAT-012** [MUST] Tags shall support flat and hierarchical organisation. _(Implementation: Tested; Verification: Not Verified)_
@@ -394,7 +394,8 @@ Priority counts: MUST 268, SHOULD 63, FUTURE 5, BASELINE 4, DEFERRED 4, TBD 4, P
 - **PN-DAT-033** [MUST] Non-directional duplicate relationships shall be prevented.
 - **PN-DAT-034** [MUST] Relationship endpoints shall resolve to valid addressable entities.
 - **PN-DAT-035** [MUST] AI relationship suggestions shall remain separate until approved by the user.
-- **PN-DAT-036** [SHOULD] Permanent deletion may retain minimal tombstone information to preserve reference integrity.
+- **PN-DAT-036** [SHOULD] Permanent deletion may retain minimal tombstone information to preserve reference integrity. _(Implementation: Implemented; Verification: Not Verified)_
+- **PN-DAT-037** [MUST] When deleting a notebook, users shall be able to choose which of its entries go to the trash with it, including all or none. Entries not chosen shall remain. _(Implementation: Tested; Verification: Not Verified)_
 
 ### Revision History & Deletion
 
@@ -407,9 +408,9 @@ Priority counts: MUST 268, SHOULD 63, FUTURE 5, BASELINE 4, DEFERRED 4, TBD 4, P
 - **PN-HIS-007** [MUST] Document revisions shall account for page membership and ordering.
 - **PN-HIS-008** [MUST] Linked independent entities shall not create unrelated revisions automatically.
 - **PN-HIS-009** [MUST] Content revisions, sync events and security audit events shall remain conceptually separate.
-- **PN-HIS-010** [MUST] The application shall support Active, Trashed and Purged lifecycle states.
-- **PN-HIS-011** [MUST] Trash operations shall preserve identities and references.
-- **PN-HIS-012** [MUST] Permanent deletion shall be an explicit user action.
+- **PN-HIS-010** [MUST] The application shall support Active, Trashed and Purged lifecycle states. _(Implementation: Tested; Verification: Not Verified)_
+- **PN-HIS-011** [MUST] Trash operations shall preserve identities and references. _(Implementation: Tested; Verification: Not Verified)_
+- **PN-HIS-012** [MUST] Permanent deletion shall be an explicit user action. _(Implementation: Tested; Verification: Not Verified)_
 
 ### Search & Retrieval
 
@@ -496,7 +497,7 @@ Priority counts: MUST 268, SHOULD 63, FUTURE 5, BASELINE 4, DEFERRED 4, TBD 4, P
 | PN-TBD-008 | Revision snapshot and deduplication mechanism | Content-addressed/incremental storage | TBD |  |
 | PN-TBD-009 | Activity and Learning Session physical schema | Validate common Activity integration | TBD |  |
 | PN-TBD-010 | Smart collection behaviour | Defer until manual collections are established | TBD |  |
-| PN-TBD-011 | Permanent purge and tombstone retention | Define retention policy | TBD |  |
+| PN-TBD-011 | Permanent purge and tombstone retention | Define retention policy | Accepted | Decided by the owner on 2026-12-20. Nothing leaves the trash until the owner deletes it forever or empties the trash, each after a question. When something has been in the trash for 3 weeks, the notebooks page suggests emptying it; "Not now" waits another 3 weeks. Deleting forever keeps only a small marker (the id, the kind of thing and when it changed), kept indefinitely for now, so backups and sync don't bring the thing back. |
 | PN-TBD-012 | Sync conflict rules by content type | Define before sync implementation | TBD |  |
 | PN-TBD-013 | Remote VPS access policy | LAN-only initially; explicit remote-access decision | TBD |  |
 | PN-TBD-014 | Backup frequency and retention | Define before production data use | Accepted | Decided on 2026-12-13 (ADR-0008). The user makes each backup by hand, because it needs their password. The app suggests one when the last is more than 7 days old and something has changed since. The user decides which old files to keep. |

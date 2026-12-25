@@ -25,6 +25,7 @@ void main() {
       notebooks: memory.notebooks,
       journal: memory.journal,
       tags: memory.tags,
+      trash: memory.trash,
       keepsNotes: true,
     );
     await tester.pumpWidget(appWith(data));

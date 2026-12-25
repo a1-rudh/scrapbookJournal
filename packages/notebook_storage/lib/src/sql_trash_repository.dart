@@ -1,0 +1,212 @@
+import 'package:notebook_core/notebook_core.dart';
+import 'package:sqlite3/sqlite3.dart';
+
+import 'sql_journal_repository.dart';
+import 'sql_notebook_repository.dart';
+import 'store.dart';
+
+/// Keeps the trash in the database. Trash only changes an entity's state
+/// (PN-HIS-010), and each move counts as a change, so that a restored backup
+/// doesn't bring back what was deleted after it was made.
+final class SqlTrashRepository extends Store implements TrashRepository {
+  SqlTrashRepository(super.database)
+    : _notebooks = SqlNotebookRepository(database),
+      _journal = SqlJournalRepository(database);
+
+  final SqlNotebookRepository _notebooks;
+  final SqlJournalRepository _journal;
+
+  static const _remindFact = 'trash_remind_at';
+
+  @override
+  Future<List<TrashedItem>> list() async {
+    final rows = read('''
+      SELECT e.id, e.type, e.trashed_at,
+        (SELECT count(*) FROM entities w
+         WHERE w.trashed_with = e.id AND w.state = 'trashed') AS with_count
+      FROM entities e
+      WHERE e.state = 'trashed' AND e.trashed_with IS NULL
+        AND e.type IN ('notebook', 'entry')
+      ORDER BY e.trashed_at DESC, e.id''');
+    return [for (final row in rows) ?await _item(row)];
+  }
+
+  Future<TrashedItem?> _item(Row row) async {
+    final id = toId(row['id'])!;
+    final at = fromMicros(row['trashed_at'] ?? 0);
+    if (row['type'] == 'notebook') {
+      final notebook = await _notebooks.find(id, includeTrashed: true);
+      return notebook == null
+          ? null
+          : TrashedItem.notebook(
+              notebook,
+              trashedAt: at,
+              entryCount: row['with_count'] as int,
+            );
+    }
+    final entry = await _journal.find(id, includeTrashed: true);
+    return entry == null ? null : TrashedItem.entry(entry, trashedAt: at);
+  }
+
+  @override
+  Future<void> trashEntry(EntityId id, {DateTime? now}) async => change(() {
+    _trash('$id', _at(now), null);
+  });
+
+  @override
+  Future<void> trashNotebook(
+    EntityId id, {
+    Set<EntityId> entries = const {},
+    DateTime? now,
+  }) async => change(() {
+    final notebook = '$id';
+    final at = _at(now);
+    if (!_trash(notebook, at, null)) return;
+    for (final entry in entries) {
+      // Only entries that are really in this notebook go with it.
+      final isInside = read(
+        'SELECT 1 FROM entries WHERE id = ? AND notebook_id = ?',
+        ['$entry', notebook],
+      ).isNotEmpty;
+      if (isInside) _trash('$entry', at, notebook);
+    }
+  });
+
+  @override
+  Future<void> restore(EntityId id) async => change(() {
+    final ids = ['$id', ..._wentWith('$id')];
+    for (final each in ids) {
+      final isChanged = write(
+        "UPDATE entities SET state = 'active', trashed_at = NULL, "
+        "trashed_with = NULL WHERE id = ? AND state = 'trashed'",
+        [each],
+      );
+      if (isChanged) noteChange(each);
+    }
+  });
+
+  @override
+  Future<void> deleteForever(EntityId id) async => change(() {
+    _deleteForever('$id');
+  });
+
+  @override
+  Future<void> empty() async => change(() {
+    // Notebooks first, so that the entries that went with them go too.
+    final ids = read(
+      "SELECT id FROM entities WHERE state = 'trashed' "
+      "ORDER BY type = 'notebook' DESC, id",
+    );
+    for (final row in ids) {
+      _deleteForever(row['id'] as String);
+    }
+  });
+
+  @override
+  Future<bool> isReminderDue([DateTime? now]) async {
+    final oldest =
+        read(
+              "SELECT min(trashed_at) AS oldest FROM entities "
+              "WHERE state = 'trashed'",
+            ).single['oldest']
+            as int?;
+    final notBefore =
+        read('SELECT value FROM device_facts WHERE name = ?', [
+              _remindFact,
+            ]).firstOrNull?['value']
+            as int?;
+    return isTrashReminderDue(
+      oldest: oldest == null ? null : fromMicros(oldest),
+      notBefore: notBefore == null ? null : fromMicros(notBefore),
+      now: (now ?? DateTime.now()).toUtc(),
+    );
+  }
+
+  @override
+  Future<void> remindLater([DateTime? now]) async => change(() {
+    final later = (now ?? DateTime.now()).add(trashReminderAfter);
+    write('INSERT OR REPLACE INTO device_facts (name, value) VALUES (?, ?)', [
+      _remindFact,
+      toMicros(later),
+    ]);
+  });
+
+  static int _at(DateTime? now) => toMicros(now ?? DateTime.now());
+
+  /// True if [id] was active and is now in the trash.
+  bool _trash(String id, int at, String? withNotebook) {
+    final isChanged = write(
+      "UPDATE entities SET state = 'trashed', trashed_at = ?, "
+      "trashed_with = ? WHERE id = ? AND state = 'active' "
+      "AND type IN ('notebook', 'entry')",
+      [at, withNotebook, id],
+    );
+    if (isChanged) noteChange(id);
+    return isChanged;
+  }
+
+  List<String> _wentWith(String notebook) => [
+    for (final row in read(
+      "SELECT id FROM entities WHERE trashed_with = ? AND state = 'trashed'",
+      [notebook],
+    ))
+      row['id'] as String,
+  ];
+
+  void _deleteForever(String id) {
+    final type = read(
+      "SELECT type FROM entities WHERE id = ? AND state = 'trashed'",
+      [id],
+    ).firstOrNull?['type'];
+    if (type == 'entry') {
+      _purgeEntry(id);
+    } else if (type == 'notebook') {
+      _wentWith(id).forEach(_purgeEntry);
+      // Its other entries stay, in no notebook.
+      final kept = read('SELECT id FROM entries WHERE notebook_id = ?', [id]);
+      write('UPDATE entries SET notebook_id = NULL WHERE notebook_id = ?', [
+        id,
+      ]);
+      for (final row in kept) {
+        noteChange(row['id'] as String);
+      }
+      write('DELETE FROM notebooks WHERE id = ?', [id]);
+      _markPurged(id);
+    }
+  }
+
+  /// Deletes the entry with its page. Only its id is kept.
+  void _purgeEntry(String id) {
+    final parts = [
+      for (final row in read(
+        'SELECT s.id FROM surfaces s WHERE s.owner_id = ? '
+        'UNION ALL SELECT b.id FROM blocks b '
+        'JOIN surfaces s ON s.id = b.surface_id WHERE s.owner_id = ?',
+        [id, id],
+      ))
+        row['id'] as String,
+    ];
+    write(
+      'DELETE FROM blocks WHERE surface_id IN '
+      '(SELECT id FROM surfaces WHERE owner_id = ?)',
+      [id],
+    );
+    write('DELETE FROM surfaces WHERE owner_id = ?', [id]);
+    write('DELETE FROM entry_tags WHERE entry_id = ?', [id]);
+    write('DELETE FROM entries WHERE id = ?', [id]);
+    for (final part in parts) {
+      write('DELETE FROM changes WHERE entity_id = ?', [part]);
+      write('DELETE FROM entities WHERE id = ?', [part]);
+    }
+    _markPurged(id);
+  }
+
+  void _markPurged(String id) {
+    write(
+      "UPDATE entities SET state = 'purged', trashed_at = NULL, "
+      'trashed_with = NULL WHERE id = ?',
+      [id],
+    );
+    noteChange(id);
+  }
+}

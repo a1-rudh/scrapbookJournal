@@ -30,7 +30,7 @@ void updateSchema(Database database, {int? upTo}) {
   }
 }
 
-const _steps = [_version1, _version2];
+const _steps = [_version1, _version2, _version3];
 
 const _version1 = '''
 -- Everything that has a permanent id (PN-DAT-001, PN-DAT-004). References
@@ -126,4 +126,12 @@ CREATE TABLE device_facts (
   name TEXT NOT NULL PRIMARY KEY,
   value INTEGER
 ) WITHOUT ROWID, STRICT;
+''';
+
+const _version3 = '''
+-- When something went to the trash, and for an entry, the notebook it went
+-- with. Something deleted for good keeps only its row here, as 'purged', so
+-- that a backup can't bring it back (PN-DAT-036).
+ALTER TABLE entities ADD COLUMN trashed_at INTEGER;
+ALTER TABLE entities ADD COLUMN trashed_with TEXT;
 ''';

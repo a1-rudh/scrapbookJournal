@@ -16,6 +16,7 @@ class EntryCard extends StatelessWidget {
     required this.notebookName,
     required this.tags,
     required this.onTap,
+    this.onTrash,
     super.key,
   });
 
@@ -25,6 +26,9 @@ class EntryCard extends StatelessWidget {
   final String? notebookName;
   final List<Tag> tags;
   final VoidCallback onTap;
+
+  /// Moves the entry to the trash. Without it, the card has no menu.
+  final VoidCallback? onTrash;
 
   /// The start of the text, without blank lines.
   String get _preview {
@@ -44,6 +48,52 @@ class EntryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final isPostIt = postItName(entry) != null;
+    return Material(
+      color: isPostIt
+          ? postItColor(theme.brightness)
+          : theme.colorScheme.surfaceContainerLowest,
+      elevation: 1,
+      shape: isPostIt
+          ? const BeveledRectangleBorder(
+              borderRadius: BorderRadius.only(bottomRight: Radius.circular(20)),
+            )
+          : RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: _content(context)),
+            if (onTrash case final onTrash?)
+              Padding(
+                padding: const EdgeInsets.only(top: 4, right: 4),
+                child: PopupMenuButton<String>(
+                  tooltip: 'Options',
+                  onSelected: (_) => onTrash(),
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(
+                      value: 'trash',
+                      child: Row(
+                        children: [
+                          Icon(Icons.delete_outline, size: 20),
+                          SizedBox(width: 12),
+                          Text('Move to trash'),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _content(BuildContext context) {
+    final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final time = _time(context);
     final notebookName = this.notebookName;
@@ -55,85 +105,70 @@ class EntryCard extends StatelessWidget {
       color: colors.onSurfaceVariant,
     );
 
-    return Material(
-      color: isPostIt
-          ? postItColor(theme.brightness)
-          : colors.surfaceContainerLowest,
-      elevation: 1,
-      shape: isPostIt
-          ? const BeveledRectangleBorder(
-              borderRadius: BorderRadius.only(bottomRight: Radius.circular(20)),
-            )
-          : RoundedRectangleBorder(borderRadius: BorderRadius.circular(6)),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            spacing: 6,
-            children: [
-              if (title != null && title.isNotEmpty)
-                Row(
-                  spacing: 8,
-                  children: [
-                    if (isPostIt)
-                      Icon(
-                        Icons.bolt,
-                        color: colors.primary,
-                        semanticLabel: 'Quick capture',
-                      ),
-                    Expanded(
-                      child: Text(
-                        title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.titleLarge,
-                      ),
-                    ),
-                  ],
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 6,
+        children: [
+          if (title != null && title.isNotEmpty)
+            Row(
+              spacing: 8,
+              children: [
+                if (isPostIt)
+                  Icon(
+                    Icons.bolt,
+                    color: colors.primary,
+                    semanticLabel: 'Quick capture',
+                  ),
+                Expanded(
+                  child: Text(
+                    title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleLarge,
+                  ),
                 ),
-              if (entry.text.isNotEmpty)
-                Text(
-                  _preview,
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodyLarge,
-                ),
-              if (time != null ||
-                  notebookName != null ||
-                  mood != null ||
-                  entry.upTo.isNotEmpty ||
-                  tags.isNotEmpty)
-                Wrap(
-                  spacing: 16,
-                  runSpacing: 4,
-                  children: [
-                    if (time != null) Text(time, style: small),
-                    if (notebookName != null)
-                      _detail(Icons.auto_stories_outlined, notebookName, small),
-                    if (mood != null)
-                      Text('${mood.emoji} ${mood.label}', style: small),
-                    if (entry.upTo.isNotEmpty)
-                      Text(
-                        entry.upTo,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: small,
-                      ),
-                    for (final tag in tags)
-                      Text(
-                        '#${tag.name}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: small,
-                      ),
-                  ],
-                ),
-            ],
-          ),
-        ),
+              ],
+            ),
+          if (entry.text.isNotEmpty)
+            Text(
+              _preview,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodyLarge,
+            ),
+          if (time != null ||
+              notebookName != null ||
+              mood != null ||
+              entry.upTo.isNotEmpty ||
+              tags.isNotEmpty)
+            Wrap(
+              spacing: 16,
+              runSpacing: 4,
+              children: [
+                if (time != null) Text(time, style: small),
+                if (notebookName != null)
+                  _detail(Icons.auto_stories_outlined, notebookName, small),
+                if (mood != null)
+                  Text('${mood.emoji} ${mood.label}', style: small),
+                if (entry.upTo.isNotEmpty)
+                  Text(
+                    entry.upTo,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: small,
+                  ),
+                for (final tag in tags)
+                  Text(
+                    '#${tag.name}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: small,
+                  ),
+              ],
+            ),
+        ],
       ),
     );
   }

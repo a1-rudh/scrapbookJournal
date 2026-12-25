@@ -8,6 +8,7 @@ import '../data/app_data.dart';
 import '../shell/confirm_leaving.dart';
 import '../shell/save_shortcut.dart';
 import '../theme/paper_sheet.dart';
+import '../trash/trash_messages.dart';
 import 'date_text.dart';
 import 'entry_draft.dart';
 import 'entry_tools.dart';
@@ -104,6 +105,26 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
     _isLeaving = false;
   }
 
+  /// Saves the latest writing, moves the entry to the trash and goes back.
+  Future<void> _trash() async {
+    if (_isLeaving) return;
+    _isLeaving = true;
+    final messenger = ScaffoldMessenger.of(context);
+    await _draft.save();
+    final entry = _draft.stored;
+    if (entry != null) {
+      await widget.data.trashEntry(entry.id);
+      showMovedToTrash(
+        messenger,
+        widget.data,
+        id: entry.id,
+        what: entryLabel(entry),
+      );
+    }
+    if (mounted) Navigator.pop(context);
+    _isLeaving = false;
+  }
+
   /// What the user should know on leaving, or null if there is nothing.
   String? get _parting {
     if (_draft.isBlank) {
@@ -183,7 +204,25 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
                       label: const Text('Done'),
                     ),
                   ),
-                  const SizedBox(width: 16),
+                  if (_draft.isStored || _draft.needsSaving)
+                    PopupMenuButton<String>(
+                      tooltip: 'More',
+                      onSelected: (_) => unawaited(_trash()),
+                      itemBuilder: (_) => const [
+                        PopupMenuItem(
+                          value: 'trash',
+                          child: Row(
+                            children: [
+                              Icon(Icons.delete_outline, size: 20),
+                              SizedBox(width: 12),
+                              Text('Move to trash'),
+                            ],
+                          ),
+                        ),
+                      ],
+                    )
+                  else
+                    const SizedBox(width: 16),
                 ],
               ),
               body: SafeArea(

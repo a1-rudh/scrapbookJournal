@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:notebook_core/notebook_core.dart';
 
 import '../data/app_data.dart';
+import '../trash/trash_messages.dart';
 import 'date_text.dart';
 import 'entry_card.dart';
 import 'entry_editor_page.dart';
@@ -101,6 +102,17 @@ class _EntryListState extends State<EntryList> {
     },
   );
 
+  Future<void> _trash(JournalEntry entry) async {
+    final messenger = ScaffoldMessenger.of(context);
+    await widget.data.trashEntry(entry.id);
+    showMovedToTrash(
+      messenger,
+      widget.data,
+      id: entry.id,
+      what: entryLabel(entry),
+    );
+  }
+
   Widget _item(BuildContext context, int index) {
     final entries = _controller.entries;
     // Fetch the next page shortly before the end comes into view.
@@ -137,6 +149,7 @@ class _EntryListState extends State<EntryList> {
                   : null,
               tags: _controller.tagsOf(entry),
               onTap: () => openEntryEditor(context, widget.data, entry: entry),
+              onTrash: () => _trash(entry),
             ),
           ),
         ),
