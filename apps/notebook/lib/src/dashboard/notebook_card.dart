@@ -6,6 +6,7 @@ enum NotebookAction {
   togglePin,
   moveEarlier,
   moveLater,
+  collections,
   archive,
   restore,
   trash,
@@ -117,6 +118,11 @@ class NotebookCard extends StatelessWidget {
           _item(NotebookAction.moveEarlier, Icons.arrow_back, 'Move earlier'),
         if (canMoveLater)
           _item(NotebookAction.moveLater, Icons.arrow_forward, 'Move later'),
+        _item(
+          NotebookAction.collections,
+          Icons.collections_bookmark_outlined,
+          'Add to collections…',
+        ),
         _item(NotebookAction.archive, Icons.archive_outlined, 'Archive'),
       ],
       _item(NotebookAction.trash, Icons.delete_outline, 'Move to trash'),

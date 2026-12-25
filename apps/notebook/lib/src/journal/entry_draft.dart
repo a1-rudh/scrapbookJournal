@@ -31,6 +31,9 @@ class EntryDraft extends ChangeNotifier {
 
   final AppData _data;
 
+  /// Where the entry is saved, for tools that need more than the draft.
+  AppData get data => _data;
+
   /// Whether this started as a new entry.
   final bool isNew;
 
@@ -52,6 +55,11 @@ class EntryDraft extends ChangeNotifier {
 
   List<Notebook> _notebooks = const [];
   List<Tag> _allTags = const [];
+  List<Collection> _allCollections = const [];
+
+  /// The collections the entry is in as last saved, and as chosen now.
+  Set<EntityId> _storedCollectionIds = const {};
+  Set<EntityId> _collectionIds = const {};
   Timer? _saveTimer;
   Future<void>? _saving;
   bool _hasFailed = false;
@@ -79,7 +87,8 @@ class EntryDraft extends ChangeNotifier {
       notebookId !=
           (_stored == null ? _startNotebookId : _stored?.notebookId) ||
       mood != _stored?.mood ||
-      !setEquals(_tagIds, _stored?.tagIds ?? const {});
+      !setEquals(_tagIds, _stored?.tagIds ?? const {}) ||
+      !setEquals(_collectionIds, _storedCollectionIds);
 
   /// An entry needs a title or some writing before it is saved.
   bool get needsSaving => isChanged && !isBlank;
@@ -145,6 +154,25 @@ class EntryDraft extends ChangeNotifier {
     _changed();
   }
 
+  /// The collections the entry is in (PN-UI-006), by name.
+  List<Collection> get collections => _allCollections
+      .where((collection) => _collectionIds.contains(collection.id))
+      .toList();
+
+  Set<EntityId> get collectionIds => _collectionIds;
+  set collectionIds(Set<EntityId> value) {
+    _collectionIds = {...value};
+    _changed();
+  }
+
+  /// Loads the collections again, after one was made.
+  Future<void> reloadCollections() async {
+    final all = await _data.collections.list();
+    if (_isDisposed) return;
+    _allCollections = all;
+    notifyListeners();
+  }
+
   /// Loads the notebooks and tags to choose from.
   Future<void> load() async {
     final active = await _data.notebooks.list();
@@ -155,12 +183,23 @@ class EntryDraft extends ChangeNotifier {
         ? null
         : await _data.notebooks.find(startId);
     final stored = await _data.tags.list();
+    final collections = await _data.collections.list();
+    final entryId = _stored?.id;
+    final inCollections = entryId == null
+        ? const <EntityId>{}
+        : await _data.collections.collectionsOf(entryId);
     if (_isDisposed) return;
     _notebooks = [
       ...active,
       if (current != null && current.isArchived) current,
     ];
     _allTags = stored;
+    _allCollections = collections;
+    // Keep a choice made while loading.
+    if (setEquals(_collectionIds, _storedCollectionIds)) {
+      _collectionIds = inCollections;
+    }
+    _storedCollectionIds = inCollections;
     notifyListeners();
   }
 
@@ -205,6 +244,11 @@ class EntryDraft extends ChangeNotifier {
       // Saving a tag that is already stored changes nothing.
       await _data.saveEntry(entry, tags: tags);
       _stored = entry;
+      final collectionIds = _collectionIds;
+      if (!setEquals(collectionIds, _storedCollectionIds)) {
+        await _data.setCollectionsOf(entry.id, collectionIds);
+        _storedCollectionIds = collectionIds;
+      }
       _hasFailed = false;
     } on Exception {
       // The writing is still on the page. The next change tries again.

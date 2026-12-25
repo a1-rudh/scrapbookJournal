@@ -4,11 +4,13 @@ import 'package:material_ui/material_ui.dart';
 import 'package:notebook_core/notebook_core.dart';
 
 import '../collections/collection_page.dart';
+import '../collections/collection_picker.dart';
 import '../collections/collections_page.dart';
 import '../data/app_data.dart';
 import '../journal/entry_editor_page.dart';
 import '../shell/empty_page.dart';
 import '../shell/page_header.dart';
+import '../trash/trash_messages.dart';
 import '../trash/trash_page.dart';
 import '../trash/trash_reminder.dart';
 import 'dashboard_controller.dart';
@@ -72,6 +74,17 @@ class _DashboardPageState extends State<DashboardPage> {
       action: 'Create',
     );
     if (name != null) await _controller.createCollection(name);
+  }
+
+  Future<void> _trashEntry(JournalEntry entry) async {
+    final messenger = ScaffoldMessenger.of(context);
+    await widget.data.trashEntry(entry.id);
+    showMovedToTrash(
+      messenger,
+      widget.data,
+      id: entry.id,
+      what: entryLabel(entry),
+    );
   }
 
   Future<void> _act(Notebook notebook, NotebookAction action) =>
@@ -189,6 +202,13 @@ class _DashboardPageState extends State<DashboardPage> {
                   entry: entry,
                   onTap: () =>
                       openEntryEditor(context, widget.data, entry: entry),
+                  onCollections: () => chooseCollectionsFor(
+                    context,
+                    widget.data,
+                    item: entry.id,
+                    what: entryLabel(entry),
+                  ),
+                  onTrash: () => _trashEntry(entry),
                 ),
             ],
           ),

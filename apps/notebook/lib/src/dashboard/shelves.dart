@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:notebook_core/notebook_core.dart';
 
 import '../journal/date_text.dart';
+import '../journal/entry_card.dart';
 import '../journal/post_it.dart';
 import '../theme/app_theme.dart';
 import '../trash/trash_messages.dart';
@@ -83,12 +84,20 @@ class ShelfRow extends StatelessWidget {
 /// A small card for an entry on the journal shelf. A quick capture looks
 /// like a sticky note (PN-UI-016).
 class EntryTile extends StatelessWidget {
-  const EntryTile({required this.entry, required this.onTap, super.key});
+  const EntryTile({
+    required this.entry,
+    required this.onTap,
+    this.onCollections,
+    this.onTrash,
+    super.key,
+  });
 
   static const width = 220.0;
 
   final JournalEntry entry;
   final VoidCallback onTap;
+  final VoidCallback? onCollections;
+  final VoidCallback? onTrash;
 
   @override
   Widget build(BuildContext context) {
@@ -138,6 +147,16 @@ class EntryTile extends StatelessWidget {
                         style: theme.textTheme.titleMedium,
                       ),
                     ),
+                    if (onCollections != null || onTrash != null)
+                      SizedBox.square(
+                        dimension: 24,
+                        child: EntryMenu(
+                          onCollections: onCollections,
+                          onTrash: onTrash,
+                          compact: true,
+                          tooltip: 'Options for $title',
+                        ),
+                      ),
                   ],
                 ),
                 Expanded(

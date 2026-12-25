@@ -14,6 +14,7 @@ import '../journal/entry_editor_page.dart';
 import '../shell/empty_page.dart';
 import '../shell/page_header.dart';
 import '../trash/trash_messages.dart';
+import 'collection_picker.dart';
 
 /// Opens a collection's page, and remembers that it was opened, for "Recent
 /// collections".
@@ -203,6 +204,12 @@ class _CollectionPageState extends State<CollectionPage> {
                         onTap: () =>
                             openEntryEditor(context, _data, entry: entry),
                         onTrash: () => _trashEntry(entry),
+                        onCollections: () => chooseCollectionsFor(
+                          context,
+                          _data,
+                          item: entry.id,
+                          what: entryLabel(entry),
+                        ),
                       );
                     },
                   ),

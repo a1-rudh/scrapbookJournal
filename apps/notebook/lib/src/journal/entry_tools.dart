@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:notebook_core/notebook_core.dart';
 
+import '../collections/collection_picker.dart';
 import 'date_text.dart';
 import 'entry_draft.dart';
 import 'mood_look.dart';
@@ -44,9 +45,55 @@ class AboutEntryTools extends StatelessWidget {
         _upTo(context),
         const _Heading('Tags'),
         _Tags(draft: draft),
+        const _Heading('Collections'),
+        _collections(context),
       ],
     ),
   );
+
+  /// The collections the entry is in, and a button to choose (PN-UI-006).
+  Widget _collections(BuildContext context) {
+    final chosen = draft.collections;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 8,
+      children: [
+        if (chosen.isNotEmpty)
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final collection in chosen)
+                Chip(
+                  key: ValueKey(collection.id),
+                  avatar: const Icon(Icons.collections_bookmark_outlined),
+                  label: Text(collection.name),
+                ),
+            ],
+          ),
+        OutlinedButton.icon(
+          onPressed: () => _chooseCollections(context),
+          icon: const Icon(Icons.collections_bookmark_outlined),
+          label: Text(
+            chosen.isEmpty ? 'Add to collections' : 'Change collections',
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _chooseCollections(BuildContext context) async {
+    final title = draft.title.text.trim();
+    final picked = await askForCollections(
+      context,
+      draft.data,
+      what: title.isNotEmpty ? title : (draft.postIt ?? 'this entry'),
+      chosen: draft.collectionIds,
+    );
+    // A collection may have been made in the window.
+    await draft.reloadCollections();
+    if (picked != null) draft.collectionIds = picked;
+  }
 
   Widget _notebookList() => DropdownButton<EntityId?>(
     isExpanded: true,

@@ -20,6 +20,8 @@ void main() {
   }
 
   Future<void> choose(WidgetTester tester, String name, String action) async {
+    await tester.ensureVisible(find.byTooltip('Options for $name'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Options for $name'));
     await tester.pumpAndSettle();
     await tester.tap(find.text(action));
@@ -207,6 +209,75 @@ void main() {
         ),
         findsNWidgets(2),
       );
+    });
+  });
+
+  group('PN-UI-006 adding to collections', () {
+    Future<void> tickAndSave(WidgetTester tester, List<String> names) async {
+      for (final name in names) {
+        await tester.tap(find.widgetWithText(CheckboxListTile, name));
+        await tester.pump();
+      }
+      await tester.tap(find.widgetWithText(FilledButton, 'Save'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a notebook from its card, which then leaves the shelf', (
+      tester,
+    ) async {
+      final [a, _, _] = await threeNotebooks();
+      final trips = Collection.create(name: 'Trips');
+      await data.saveCollection(trips);
+      await open(tester);
+
+      await choose(tester, 'A', 'Add to collections…');
+      expect(find.text('Choose where "A" belongs.'), findsOneWidget);
+      await tickAndSave(tester, ['Trips']);
+
+      expect(await data.collections.collectionsOf(a.id), {trips.id});
+      expect(cardNames(tester), ['C', 'B']);
+    });
+
+    testWidgets('cancelling changes nothing', (tester) async {
+      final [a, _, _] = await threeNotebooks();
+      await data.saveCollection(Collection.create(name: 'Trips'));
+      await open(tester);
+      await choose(tester, 'A', 'Add to collections…');
+      await tester.tap(find.widgetWithText(CheckboxListTile, 'Trips'));
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(await data.collections.collectionsOf(a.id), isEmpty);
+    });
+
+    testWidgets('an entry from its tile, which then leaves the shelf', (
+      tester,
+    ) async {
+      final trips = Collection.create(name: 'Trips');
+      await data.saveCollection(trips);
+      final lisbon = JournalEntry.create(title: 'Lisbon');
+      await data.saveEntry(lisbon);
+      await data.saveEntry(JournalEntry.create(title: 'Porto'));
+      await open(tester);
+
+      await tester.tap(find.byTooltip('Options for Lisbon'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add to collections…'));
+      await tester.pumpAndSettle();
+      await tickAndSave(tester, ['Trips']);
+
+      expect(await data.collections.collectionsOf(lisbon.id), {trips.id});
+      expect(entryTitles(tester), ['Porto']);
+    });
+
+    testWidgets('an entry from its tile goes to the trash', (tester) async {
+      await data.saveEntry(JournalEntry.create(title: 'Lisbon'));
+      await open(tester);
+      await tester.tap(find.byTooltip('Options for Lisbon'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Move to trash'));
+      await tester.pumpAndSettle();
+      expect(find.text('"Lisbon" moved to the trash'), findsOneWidget);
+      expect(entryTitles(tester), isEmpty);
     });
   });
 

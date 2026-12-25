@@ -373,6 +373,55 @@ void main() {
       expect(entry.tagIds, isEmpty);
     });
 
+    testWidgets('PN-UI-006 put an entry in collections from its page', (
+      tester,
+    ) async {
+      useSize(tester, const Size(1280, 720));
+      final trips = Collection.create(name: 'Trips');
+      await data.saveCollection(trips);
+      await openJournal(tester);
+      await tapText(tester, 'New entry');
+      await write(tester, text: 'Lisbon');
+
+      Future<void> choose(String button, List<String> taps) async {
+        await tester.ensureVisible(find.text(button));
+        await tester.pumpAndSettle();
+        await tapText(tester, button);
+        for (final text in taps) {
+          await tapText(tester, text);
+        }
+        await tapText(tester, 'Save');
+      }
+
+      // A new collection can be made in the same window, and is ticked.
+      await tester.ensureVisible(find.text('Add to collections'));
+      await tester.pumpAndSettle();
+      await tapText(tester, 'Add to collections');
+      await tapText(tester, 'Trips');
+      await tapText(tester, 'New collection');
+      await tester.enterText(find.byType(TextField).last, 'Portugal');
+      await tester.pump();
+      await tapText(tester, 'Create');
+      await tapText(tester, 'Save');
+      expect(find.widgetWithText(Chip, 'Portugal'), findsOneWidget);
+      await tapText(tester, 'Done');
+
+      final entry = (await saved()).single;
+      final portugal = (await data.collections.list()).firstWhere(
+        (c) => c.name == 'Portugal',
+      );
+      expect(await data.collections.collectionsOf(entry.id), {
+        trips.id,
+        portugal.id,
+      });
+
+      // Taking it out of one again.
+      await tapText(tester, 'Lisbon');
+      await choose('Change collections', ['Trips']);
+      await tapText(tester, 'Done');
+      expect(await data.collections.collectionsOf(entry.id), {portugal.id});
+    });
+
     testWidgets('a new tag is not kept if the entry is not saved', (
       tester,
     ) async {

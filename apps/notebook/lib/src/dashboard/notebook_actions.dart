@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:notebook_core/notebook_core.dart';
 
+import '../collections/collection_picker.dart';
 import '../data/app_data.dart';
 import '../trash/trash_messages.dart';
 import '../trash/trash_notebook_dialog.dart';
@@ -58,6 +59,13 @@ Future<void> actOnNotebook(
         );
     case NotebookAction.restore:
       await data.saveNotebook(notebook.restore());
+    case NotebookAction.collections:
+      await chooseCollectionsFor(
+        context,
+        data,
+        item: notebook.id,
+        what: notebook.name,
+      );
     case NotebookAction.trash:
       await _trash(context, data, notebook);
     case NotebookAction.moveEarlier || NotebookAction.moveLater:

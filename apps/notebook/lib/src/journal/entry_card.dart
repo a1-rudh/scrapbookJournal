@@ -17,6 +17,7 @@ class EntryCard extends StatelessWidget {
     required this.tags,
     required this.onTap,
     this.onTrash,
+    this.onCollections,
     super.key,
   });
 
@@ -27,8 +28,12 @@ class EntryCard extends StatelessWidget {
   final List<Tag> tags;
   final VoidCallback onTap;
 
-  /// Moves the entry to the trash. Without it, the card has no menu.
+  /// Moves the entry to the trash.
   final VoidCallback? onTrash;
+
+  /// Asks which collections the entry is in (PN-UI-006). Without this and
+  /// [onTrash], the card has no menu.
+  final VoidCallback? onCollections;
 
   /// The start of the text, without blank lines.
   String get _preview {
@@ -66,24 +71,12 @@ class EntryCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(child: _content(context)),
-            if (onTrash case final onTrash?)
+            if (onTrash != null || onCollections != null)
               Padding(
                 padding: const EdgeInsets.only(top: 4, right: 4),
-                child: PopupMenuButton<String>(
-                  tooltip: 'Options',
-                  onSelected: (_) => onTrash(),
-                  itemBuilder: (_) => const [
-                    PopupMenuItem(
-                      value: 'trash',
-                      child: Row(
-                        children: [
-                          Icon(Icons.delete_outline, size: 20),
-                          SizedBox(width: 12),
-                          Text('Move to trash'),
-                        ],
-                      ),
-                    ),
-                  ],
+                child: EntryMenu(
+                  onCollections: onCollections,
+                  onTrash: onTrash,
                 ),
               ),
           ],
@@ -187,5 +180,57 @@ class EntryCard extends StatelessWidget {
         ),
       ),
     ],
+  );
+}
+
+/// The ⋮ menu of an entry: add it to collections, or move it to the trash.
+class EntryMenu extends StatelessWidget {
+  const EntryMenu({
+    this.onCollections,
+    this.onTrash,
+    this.compact = false,
+    this.tooltip = 'Options',
+    super.key,
+  });
+
+  final VoidCallback? onCollections;
+  final VoidCallback? onTrash;
+  final String tooltip;
+
+  /// Small enough for a tile's title line.
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) => PopupMenuButton<VoidCallback>(
+    tooltip: tooltip,
+    padding: compact ? EdgeInsets.zero : const EdgeInsets.all(8),
+    iconSize: compact ? 20 : null,
+    icon: const Icon(Icons.more_vert),
+    onSelected: (action) => action(),
+    itemBuilder: (_) => [
+      if (onCollections case final onCollections?)
+        _item(
+          onCollections,
+          Icons.collections_bookmark_outlined,
+          'Add to collections…',
+        ),
+      if (onTrash case final onTrash?)
+        _item(onTrash, Icons.delete_outline, 'Move to trash'),
+    ],
+  );
+
+  static PopupMenuItem<VoidCallback> _item(
+    VoidCallback action,
+    IconData icon,
+    String label,
+  ) => PopupMenuItem(
+    value: action,
+    child: Row(
+      children: [
+        Icon(icon, size: 20),
+        const SizedBox(width: 12),
+        Flexible(child: Text(label)),
+      ],
+    ),
   );
 }
