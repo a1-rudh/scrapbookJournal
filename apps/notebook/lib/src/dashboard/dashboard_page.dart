@@ -6,6 +6,8 @@ import 'package:notebook_core/notebook_core.dart';
 import '../data/app_data.dart';
 import '../shell/empty_page.dart';
 import '../shell/page_header.dart';
+import '../trash/trash_messages.dart';
+import '../trash/trash_notebook_dialog.dart';
 import '../trash/trash_page.dart';
 import 'dashboard_controller.dart';
 import 'notebook_card.dart';
@@ -86,12 +88,30 @@ class _DashboardPageState extends State<DashboardPage> {
       );
   }
 
+  /// Asks which entries go with the notebook, then moves them to the trash
+  /// (PN-DAT-009).
+  Future<void> _trash(Notebook notebook) async {
+    final data = widget.data;
+    final entries = await data.entriesIn(notebook.id);
+    if (!mounted) return;
+    final ticked = await askWhatToTrash(
+      context,
+      notebook: notebook,
+      entries: entries,
+    );
+    if (ticked == null || !mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+    await data.trashNotebook(notebook.id, entries: ticked);
+    showMovedToTrash(messenger, data, id: notebook.id, what: notebook.name);
+  }
+
   Future<void> _act(Notebook notebook, NotebookAction action) =>
       switch (action) {
         NotebookAction.rename => _rename(notebook),
         NotebookAction.togglePin => _controller.togglePin(notebook),
         NotebookAction.archive => _archive(notebook),
         NotebookAction.restore => _controller.restore(notebook),
+        NotebookAction.trash => _trash(notebook),
       };
 
   @override

@@ -48,6 +48,21 @@ class AppData extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Every entry in the notebook [notebookId], newest first.
+  Future<List<JournalEntry>> entriesIn(EntityId notebookId) async {
+    const pageSize = 200;
+    final all = <JournalEntry>[];
+    while (true) {
+      final page = await journal.page(
+        limit: pageSize,
+        after: all.lastOrNull,
+        notebookId: notebookId,
+      );
+      all.addAll(page);
+      if (page.length < pageSize) return all;
+    }
+  }
+
   Future<void> trashEntry(EntityId id) => _changeTrash(trash.trashEntry(id));
 
   /// Moves a notebook to the trash with the chosen [entries] of it. Its other

@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:notebook_core/notebook_core.dart';
 
-enum NotebookAction { rename, togglePin, archive, restore }
+enum NotebookAction { rename, togglePin, archive, restore, trash }
 
 /// A notebook drawn as a small book: a coloured cover, a darker spine and a
 /// paper label with the name.
@@ -100,6 +100,7 @@ class NotebookCard extends StatelessWidget {
         ),
         _item(NotebookAction.archive, Icons.archive_outlined, 'Archive'),
       ],
+      _item(NotebookAction.trash, Icons.delete_outline, 'Move to trash'),
     ],
   );
 
@@ -110,7 +111,12 @@ class NotebookCard extends StatelessWidget {
   ) => PopupMenuItem(
     value: action,
     child: Row(
-      children: [Icon(icon, size: 20), const SizedBox(width: 12), Text(label)],
+      children: [
+        Icon(icon, size: 20),
+        const SizedBox(width: 12),
+        // Wraps rather than overflows with large text on a phone.
+        Flexible(child: Text(label)),
+      ],
     ),
   );
 }
