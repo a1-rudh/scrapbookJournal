@@ -1,19 +1,29 @@
+import '../collection/collection.dart';
 import '../identity/entity_id.dart';
 import '../journal/journal_entry.dart';
 import '../notebook/notebook.dart';
 
-/// A notebook or an entry in the trash (PN-UI-014). It can be restored until
-/// the user deletes it for good (PN-HIS-012).
+/// A notebook, an entry or a collection in the trash (PN-UI-014). It can be
+/// restored until the user deletes it for good (PN-HIS-012).
 final class TrashedItem {
   const TrashedItem.notebook(
     Notebook this.notebook, {
     required this.trashedAt,
     this.entryCount = 0,
-  }) : entry = null;
+  }) : entry = null,
+       collection = null;
 
   const TrashedItem.entry(JournalEntry this.entry, {required this.trashedAt})
     : notebook = null,
+      collection = null,
       entryCount = 0;
+
+  const TrashedItem.collection(
+    Collection this.collection, {
+    required this.trashedAt,
+  }) : notebook = null,
+       entry = null,
+       entryCount = 0;
 
   /// Set for a notebook, otherwise null.
   final Notebook? notebook;
@@ -21,12 +31,15 @@ final class TrashedItem {
   /// Set for an entry, otherwise null.
   final JournalEntry? entry;
 
+  /// Set for a collection, otherwise null. What it holds stays where it is.
+  final Collection? collection;
+
   final DateTime trashedAt;
 
   /// For a notebook: how many of its entries went to the trash with it.
   final int entryCount;
 
-  EntityId get id => notebook?.id ?? entry!.id;
+  EntityId get id => notebook?.id ?? entry?.id ?? collection!.id;
 }
 
 /// How long something stays in the trash before the app suggests emptying it,
@@ -64,6 +77,10 @@ abstract interface class TrashRepository {
     Set<EntityId> entries = const {},
     DateTime? now,
   });
+
+  /// Moves a collection to the trash. What it holds isn't touched
+  /// (PN-DAT-010).
+  Future<void> trashCollection(EntityId id, {DateTime? now});
 
   /// Brings something back from the trash. A notebook brings back the entries
   /// that went with it.

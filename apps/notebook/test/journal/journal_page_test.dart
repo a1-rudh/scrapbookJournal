@@ -186,6 +186,7 @@ void main() {
         notebooks: data.notebooks,
         journal: journal,
         tags: data.tags,
+        collections: data.collections,
         trash: data.trash,
         keepsNotes: true,
       );

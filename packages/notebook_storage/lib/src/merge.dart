@@ -63,11 +63,22 @@ MergeResult mergeOther(Database database) {
         trashed_at = excluded.trashed_at,
         trashed_with = excluded.trashed_with''')
     ..execute('''
-      INSERT INTO main.notebooks (id, name, created_at, is_pinned, is_archived)
-      SELECT id, name, created_at, is_pinned, is_archived
+      INSERT INTO main.notebooks
+        (id, name, created_at, is_pinned, is_archived, position)
+      SELECT id, name, created_at, is_pinned, is_archived, position
       FROM other.notebooks WHERE id IN temp.incoming_parts
       ON CONFLICT DO UPDATE SET name = excluded.name,
-        is_pinned = excluded.is_pinned, is_archived = excluded.is_archived''')
+        is_pinned = excluded.is_pinned, is_archived = excluded.is_archived,
+        position = excluded.position''')
+    // A collection comes with what it holds, which replaces what it held here.
+    ..execute('''
+      INSERT INTO main.collections (id, name, created_at)
+      SELECT id, name, created_at
+      FROM other.collections WHERE id IN temp.incoming_parts
+      ON CONFLICT DO UPDATE SET name = excluded.name''')
+    ..execute('''
+      DELETE FROM main.collection_items
+      WHERE collection_id IN temp.incoming_parts''')
     ..execute('''
       INSERT INTO main.tags (id, name)
       SELECT id, name FROM other.tags WHERE id IN temp.incoming_parts
@@ -82,6 +93,13 @@ MergeResult mergeOther(Database database) {
       FROM other.entry_tags LEFT JOIN temp.same_tags ON theirs = tag_id
       WHERE entry_id IN temp.incoming_parts
       ORDER BY entry_id, position''')
+    ..execute('''
+      INSERT OR IGNORE INTO main.collection_items
+        (collection_id, item_id, added_at)
+      SELECT collection_id, item_id, added_at FROM other.collection_items
+      WHERE collection_id IN temp.incoming_parts
+        AND collection_id IN (SELECT id FROM main.collections)
+        AND item_id IN (SELECT id FROM main.entities)''')
     // Keep the moment of each change, so that the last one also wins next time.
     ..execute('''
       INSERT INTO main.changes (entity_id, version, changed_at)
@@ -91,6 +109,16 @@ MergeResult mergeOther(Database database) {
       ORDER BY c.number''')
     // A notebook deleted for good on the other device goes here too. Entries
     // that were in a deleted notebook stay, in no notebook.
+    // So does a collection, and what was deleted for good leaves its
+    // collections.
+    ..execute('''
+      DELETE FROM main.collection_items
+      WHERE collection_id IN (SELECT id FROM main.entities
+                              WHERE state = 'purged')
+        OR item_id IN (SELECT id FROM main.entities WHERE state = 'purged')''')
+    ..execute('''
+      DELETE FROM main.collections WHERE id IN
+        (SELECT id FROM main.entities WHERE state = 'purged')''')
     ..execute('''
       DELETE FROM main.notebooks WHERE id IN
         (SELECT id FROM main.entities WHERE state = 'purged')''')
@@ -137,6 +165,8 @@ const _noteTables = [
   'tags',
   'entries',
   'entry_tags',
+  'collections',
+  'collection_items',
   'surfaces',
   'blocks',
   'changes',
@@ -171,7 +201,8 @@ void _findSameTags(Database database) {
   }
 }
 
-/// The notebooks, tags and entries in [from], and when each last changed.
+/// The notebooks, tags, entries and collections in [from], and when each
+/// last changed.
 String _things(String from) =>
     '''
   SELECT e.id, e.type, max(coalesce(c.changed_at, 0)) AS changed_at
@@ -188,8 +219,9 @@ String _parts(String from) =>
   SELECT id, id AS part FROM $from.notebooks
   UNION ALL SELECT id, id FROM $from.tags
   UNION ALL SELECT id, id FROM $from.entries
+  UNION ALL SELECT id, id FROM $from.collections
   UNION ALL SELECT id, id FROM $from.entities
-  WHERE state = 'purged' AND type IN ('notebook', 'entry')
+  WHERE state = 'purged' AND type IN ('notebook', 'entry', 'collection')
   UNION ALL SELECT owner_id, id FROM $from.surfaces
   UNION ALL SELECT s.owner_id, b.id
   FROM $from.surfaces s JOIN $from.blocks b ON b.surface_id = s.id''';

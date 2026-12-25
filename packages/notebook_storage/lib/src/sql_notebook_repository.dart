@@ -13,7 +13,7 @@ final class SqlNotebookRepository extends Store implements NotebookRepository {
     'SELECT n.* FROM notebooks n JOIN entities e ON e.id = n.id '
     "WHERE n.is_archived = ? AND e.state = 'active'",
     [archived ? 1 : 0],
-  ).map(_notebook).toList()..sort(Notebook.compareForDashboard);
+  ).map(notebookFrom).toList()..sort(Notebook.compareForDashboard);
 
   /// Null for a notebook in the trash, unless [includeTrashed].
   @override
@@ -22,35 +22,39 @@ final class SqlNotebookRepository extends Store implements NotebookRepository {
         'SELECT n.* FROM notebooks n JOIN entities e ON e.id = n.id '
         "WHERE n.id = ? AND (e.state = 'active' OR ?)",
         ['$id', includeTrashed ? 1 : 0],
-      ).map(_notebook).firstOrNull;
+      ).map(notebookFrom).firstOrNull;
 
   @override
   Future<void> save(Notebook notebook) async => change(() {
     final id = '${notebook.id}';
     register(id, 'notebook');
     final isChanged = write(
-      'INSERT INTO notebooks (id, name, created_at, is_pinned, is_archived) '
-      'VALUES (?, ?, ?, ?, ?) ON CONFLICT DO UPDATE SET '
+      'INSERT INTO notebooks '
+      '(id, name, created_at, is_pinned, is_archived, position) '
+      'VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT DO UPDATE SET '
       'name = excluded.name, is_pinned = excluded.is_pinned, '
-      'is_archived = excluded.is_archived '
-      'WHERE (name, is_pinned, is_archived) IS NOT '
-      '(excluded.name, excluded.is_pinned, excluded.is_archived)',
+      'is_archived = excluded.is_archived, position = excluded.position '
+      'WHERE (name, is_pinned, is_archived, position) IS NOT '
+      '(excluded.name, excluded.is_pinned, excluded.is_archived, '
+      'excluded.position)',
       [
         id,
         notebook.name,
         toMicros(notebook.createdAt),
         notebook.isPinned ? 1 : 0,
         notebook.isArchived ? 1 : 0,
+        notebook.position,
       ],
     );
     if (isChanged) noteChange(id);
   });
 
-  static Notebook _notebook(Row row) => Notebook(
+  static Notebook notebookFrom(Row row) => Notebook(
     id: toId(row['id'])!,
     name: row['name'] as String,
     createdAt: fromMicros(row['created_at']),
     isPinned: row['is_pinned'] == 1,
     isArchived: row['is_archived'] == 1,
+    position: (row['position'] as num?)?.toDouble(),
   );
 }

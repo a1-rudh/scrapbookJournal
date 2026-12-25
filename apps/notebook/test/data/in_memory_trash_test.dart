@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:notebook/src/data/in_memory_collection_repository.dart';
 import 'package:notebook/src/data/in_memory_journal_repository.dart';
 import 'package:notebook/src/data/in_memory_notebook_repository.dart';
 import 'package:notebook/src/data/in_memory_trash_repository.dart';
@@ -13,7 +14,11 @@ void main() {
   setUp(() {
     notebooks = InMemoryNotebookRepository();
     journal = InMemoryJournalRepository();
-    trash = InMemoryTrashRepository(notebooks, journal);
+    trash = InMemoryTrashRepository(
+      notebooks,
+      journal,
+      InMemoryCollectionRepository(notebooks, journal),
+    );
   });
 
   Future<List<String>> titles({bool onlyUnfiled = false}) async => [

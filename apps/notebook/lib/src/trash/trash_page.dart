@@ -48,7 +48,7 @@ class _TrashPageState extends State<TrashPage> {
   }
 
   static String _name(TrashedItem item) =>
-      item.notebook?.name ?? entryLabel(item.entry!);
+      item.notebook?.name ?? item.collection?.name ?? entryLabel(item.entry!);
 
   Future<void> _restore(TrashedItem item) async {
     final messenger = ScaffoldMessenger.of(context);
@@ -67,6 +67,8 @@ class _TrashPageState extends State<TrashPage> {
         if (count > 0)
           'The ${count == 1 ? 'entry' : '$count entries'} deleted with it '
               'will go too.',
+        if (item.collection != null)
+          'The notebooks and entries in it stay where they are.',
         "This can't be undone.",
       ].join(' '),
       action: 'Delete forever',
@@ -123,14 +125,16 @@ class _TrashPageState extends State<TrashPage> {
     final date = localizations.formatMediumDate(item.trashedAt.toLocal());
     final count = item.entryCount;
     final isNotebook = item.notebook != null;
+    final (icon, kind) = isNotebook
+        ? (Icons.auto_stories_outlined, 'Notebook')
+        : item.collection != null
+        ? (Icons.collections_bookmark_outlined, 'Collection')
+        : (Icons.description_outlined, 'Entry');
     return Card(
       key: ValueKey(item.id),
       margin: EdgeInsets.zero,
       child: ListTile(
-        leading: Icon(
-          isNotebook ? Icons.auto_stories_outlined : Icons.description_outlined,
-          semanticLabel: isNotebook ? 'Notebook' : 'Entry',
-        ),
+        leading: Icon(icon, semanticLabel: kind),
         title: Text(_name(item), maxLines: 2, overflow: TextOverflow.ellipsis),
         subtitle: Text(
           [

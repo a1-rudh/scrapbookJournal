@@ -25,6 +25,7 @@ void main() {
       notebooks: memory.notebooks,
       journal: memory.journal,
       tags: memory.tags,
+      collections: memory.collections,
       trash: memory.trash,
       keepsNotes: true,
     );

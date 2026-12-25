@@ -16,6 +16,7 @@ final class Notebook {
     required this.createdAt,
     this.isPinned = false,
     this.isArchived = false,
+    this.position,
   });
 
   /// Makes a new notebook with a new [id].
@@ -33,8 +34,53 @@ final class Notebook {
   final bool isPinned;
   final bool isArchived;
 
+  /// Where the owner put the card (PN-UI-004). Null until they move it.
+  final double? position;
+
+  /// Where the card goes: smaller comes first. Until the owner moves it, the
+  /// newest notebook comes first.
+  double get place => position ?? -createdAt.microsecondsSinceEpoch.toDouble();
+
   /// Throws an [ArgumentError] if [newName] is blank.
   Notebook rename(String newName) => _copy(name: _checkedName(newName));
+
+  Notebook placeAt(double position) => Notebook(
+    id: id,
+    name: name,
+    createdAt: createdAt,
+    isPinned: isPinned,
+    isArchived: isArchived,
+    position: position,
+  );
+
+  /// Moves the card at [from] in [shelf] to [to], counted as if it had
+  /// already been taken out. Returns the notebooks to save: usually only the
+  /// moved one, but all of them when their places get too close together.
+  ///
+  /// [shelf] must be in order, and should be all pinned or all not pinned.
+  static List<Notebook> reorder(List<Notebook> shelf, int from, int to) {
+    final cards = [...shelf];
+    final moved = cards.removeAt(from);
+    final at = to.clamp(0, cards.length);
+    cards.insert(at, moved);
+    if (at == from) return const [];
+    final before = at > 0 ? cards[at - 1].place : null;
+    final after = at < cards.length - 1 ? cards[at + 1].place : null;
+    final place = switch ((before, after)) {
+      (null, final next?) => next - _gap,
+      (final previous?, null) => previous + _gap,
+      (final previous?, final next?) => (previous + next) / 2,
+      _ => moved.place,
+    };
+    final fits =
+        (before == null || place > before) && (after == null || place < after);
+    if (fits) return [moved.placeAt(place)];
+    return [
+      for (final (index, card) in cards.indexed) card.placeAt(index * _gap),
+    ];
+  }
+
+  static const _gap = 1024.0;
 
   Notebook pin() => _copy(isPinned: true);
 
@@ -46,11 +92,12 @@ final class Notebook {
   /// Brings an archived notebook back, pinned if it was pinned before.
   Notebook restore() => _copy(isArchived: false);
 
-  /// Dashboard order: pinned notebooks first, then the newest first.
+  /// Dashboard order: pinned notebooks first, then the owner's order
+  /// ([place]).
   static int compareForDashboard(Notebook a, Notebook b) {
     if (a.isPinned != b.isPinned) return a.isPinned ? -1 : 1;
-    final byCreation = b.createdAt.compareTo(a.createdAt);
-    return byCreation != 0 ? byCreation : a.id.compareTo(b.id);
+    final byPlace = a.place.compareTo(b.place);
+    return byPlace != 0 ? byPlace : a.id.compareTo(b.id);
   }
 
   Notebook _copy({String? name, bool? isPinned, bool? isArchived}) => Notebook(
@@ -59,6 +106,7 @@ final class Notebook {
     createdAt: createdAt,
     isPinned: isPinned ?? this.isPinned,
     isArchived: isArchived ?? this.isArchived,
+    position: position,
   );
 
   static String _checkedName(String name) {

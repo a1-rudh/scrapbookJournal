@@ -4,6 +4,7 @@ import '../backup/backup_files.dart';
 import '../backup/backup_service.dart';
 import '../vault/device_locks.dart';
 import 'app_data.dart';
+import 'in_memory_collection_repository.dart';
 import 'in_memory_journal_repository.dart';
 import 'in_memory_notebook_repository.dart';
 import 'in_memory_tag_repository.dart';
@@ -23,6 +24,7 @@ Future<AppData> openData() async {
     notebooks: SqlNotebookRepository(vault.database),
     journal: SqlJournalRepository(vault.database),
     tags: SqlTagRepository(vault.database),
+    collections: SqlCollectionRepository(vault.database),
     trash: SqlTrashRepository(vault.database),
     keepsNotes: true,
     backups: files == null ? null : BackupService(vault.backups, files, folder),
@@ -36,11 +38,13 @@ Future<void> setNotesAside() async => Vault.setAside(await appFolder());
 AppData memoryData() {
   final notebooks = InMemoryNotebookRepository();
   final journal = InMemoryJournalRepository();
+  final collections = InMemoryCollectionRepository(notebooks, journal);
   return AppData(
     notebooks: notebooks,
     journal: journal,
     tags: InMemoryTagRepository(),
-    trash: InMemoryTrashRepository(notebooks, journal),
+    collections: collections,
+    trash: InMemoryTrashRepository(notebooks, journal, collections),
     keepsNotes: false,
   );
 }
