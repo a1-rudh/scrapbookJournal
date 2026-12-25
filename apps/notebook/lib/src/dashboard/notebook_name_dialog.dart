@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Asks for a notebook's name. Returns null if the user cancels.
+/// Asks for the name of a notebook or a collection. Returns null if the user
+/// cancels.
 Future<String?> askForNotebookName(
   BuildContext context, {
   required String title,

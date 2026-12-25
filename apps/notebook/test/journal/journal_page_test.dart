@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:notebook/src/dashboard/notebook_card.dart';
 import 'package:notebook/src/data/app_data.dart';
 import 'package:notebook/src/data/in_memory_journal_repository.dart';
 import 'package:notebook/src/journal/entry_card.dart';
@@ -432,7 +433,21 @@ void main() {
     await tester.pumpWidget(appWith(data));
     await tester.pumpAndSettle();
 
-    await tapText(tester, 'Travel');
+    // The shelves above can push the notebook cards off a small screen.
+    final card = find.widgetWithText(NotebookCard, 'Travel');
+    await tester.scrollUntilVisible(
+      card,
+      200,
+      scrollable: find
+          .byWidgetPredicate(
+            (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
+          )
+          .first,
+    );
+    await tester.ensureVisible(card);
+    await tester.pumpAndSettle();
+    await tester.tap(card);
+    await tester.pumpAndSettle();
     expect(find.text('Lisbon'), findsOneWidget);
     expect(find.text('Unfiled'), findsNothing);
 

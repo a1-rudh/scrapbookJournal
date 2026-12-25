@@ -57,7 +57,7 @@ class _AppShellState extends State<AppShell> {
     final page = IndexedStack(
       index: _selected,
       children: [
-        DashboardPage(data: widget.data),
+        DashboardPage(data: widget.data, onSeeJournal: () => _select(1)),
         JournalPage(data: widget.data),
       ],
     );
