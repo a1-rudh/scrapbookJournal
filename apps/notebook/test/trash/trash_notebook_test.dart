@@ -82,7 +82,9 @@ void main() {
       expect(await data.trash.list(), isEmpty);
     });
 
-    testWidgets('takes only the ticked entries with it', (tester) async {
+    testWidgets('PN-DAT-037 takes only the ticked entries with it', (
+      tester,
+    ) async {
       await addEntries(['Day 1', 'Day 2', 'Day 3']);
       await askToTrash(tester);
       expect(find.text('Select all (3)'), findsOneWidget);
@@ -99,7 +101,7 @@ void main() {
       expect(item.entryCount, 1);
     });
 
-    testWidgets('select all ticks every entry, and again ticks none', (
+    testWidgets('PN-DAT-037 select all ticks every entry, and again none', (
       tester,
     ) async {
       await addEntries(['Day 1', 'Day 2']);
