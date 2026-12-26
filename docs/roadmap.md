@@ -51,7 +51,7 @@ resize and overlap.
 | P5 | Goals, activities, ideas, learning, projects and people |
 | P6 | Password, encryption and recovery |
 | P7 | Search and older versions of entries. Backups came early, in P2. |
-| P8 | Sync between the PC and phone, through the owner's own server or directly over the home Wi-Fi |
+| P8 | Sync between the PC and phone, through the owner's own server |
 | P9 | Optional AI assistant that runs on the device, including a **writing coach** and suggested headings for PostIts |
 | P10 | Turning entries into stories, and sharing them privately |
 | P11 | Git integration and other extras |
@@ -83,16 +83,13 @@ owner's devices and in their backup files. The phase covers the rest:
   - Android: the APK, signed with the permanent key so that updates keep the
     notes.
   - Linux (the tablet): a single-file app (AppImage) or an install package.
-- **First start on a new device:** a wizard that offers "Bring my notes": pair
-  with another of the owner's devices (see sync below), or restore a backup
-  file. Windows doesn't let anything start by itself when a phone or pendrive
-  is plugged in, so the owner opens the setup program.
-- **Sync (P8):** it goes through the owner's own server, or directly between
-  their devices, never through someone else's service. The owner's idea of
-  2026-12-26: the phone and PC find each other on the home Wi-Fi, are paired
-  once, and then merge their notes both ways without copying backup files by
-  hand. A USB cable doesn't work for this, because the PC can't reach the
-  app's private storage on the phone without developer tools. Decide in P8.
+- **First start on a new device:** a wizard that offers "Bring my notes":
+  restore a backup file, or sync through the owner's server (P8). Windows
+  doesn't let anything start by itself when a phone or pendrive is plugged in,
+  so the owner opens the setup program.
+- **Sync (P8):** through the owner's own server, never through someone else's
+  service. (Syncing directly over the home Wi-Fi was suggested on 2026-12-26
+  and set aside by the owner the same day.)
 - Until P6, the PC's notes are locked to the Windows account. Copying the notes
   folder to another PC won't open it; a backup or sync will.
 

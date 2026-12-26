@@ -85,8 +85,9 @@ Step 6 (2026-12-26):
 
 The owner's goal (2026-12-26): MindScribe should be "like Notion, but better
 and only mine", and should not depend on Claude, GitHub or any online service
-once it is done. The exit plan, a pendrive kit with setup programs, and sync
-over the home Wi-Fi are in `docs/roadmap.md` (P8 and P13).
+once it is done. The exit plan and a pendrive kit with setup programs are in
+`docs/roadmap.md` (P13). Sync stays as planned, through the owner's own server
+(P8).
 
 Step 5 (owner's choices of 2026-12-25):
 
