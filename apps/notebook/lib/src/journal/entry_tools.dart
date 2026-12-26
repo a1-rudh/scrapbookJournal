@@ -269,9 +269,12 @@ class WritingTools extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: draft.text,
+    listenable: Listenable.merge([draft.text, draft]),
     builder: (context, _) {
-      final words = _word.allMatches(draft.text.text).length;
+      final words = [
+        draft.text.text,
+        for (final box in draft.layout.boxes) box.text,
+      ].fold(0, (sum, text) => sum + _word.allMatches(text).length);
       return Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

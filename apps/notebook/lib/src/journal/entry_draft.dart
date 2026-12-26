@@ -88,7 +88,8 @@ class EntryDraft extends ChangeNotifier {
   bool get isBlank =>
       title.text.trim().isEmpty &&
       text.text.trim().isEmpty &&
-      _layout.pictures.isEmpty;
+      _layout.pictures.isEmpty &&
+      _layout.boxes.every((box) => box.text.trim().isEmpty);
 
   /// Whether anything is different from what was last saved.
   bool get isChanged =>
@@ -189,10 +190,18 @@ class EntryDraft extends ChangeNotifier {
   bool get hasLoadedLayout => _hasLoadedLayout || _stored == null;
 
   /// Puts [picture] on the page, below everything else, and returns its
-  /// piece. [writingHeight] is how tall the writing is now, in page units.
-  PicturePiece addPicture(Picture picture, {required double writingHeight}) {
-    layout = _layout.withPicture(picture, writingHeight: writingHeight);
+  /// piece. [textBottom] is how far down the writing reaches now, in page
+  /// units.
+  PicturePiece addPicture(Picture picture, {required double textBottom}) {
+    layout = _layout.withPicture(picture, textBottom: textBottom);
     return _layout.pictures.last;
+  }
+
+  /// Puts an empty text box on the page, below everything else, and returns
+  /// it.
+  TextBox addTextBox({required double textBottom}) {
+    layout = _layout.withTextBox(textBottom: textBottom);
+    return _layout.boxes.last;
   }
 
   /// Loads the collections again, after one was made.
