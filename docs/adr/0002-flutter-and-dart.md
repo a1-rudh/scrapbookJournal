@@ -188,7 +188,7 @@ How to read these numbers:
 PN-PER-012 targets: idle on both devices, and while journaling on the phone.
 After journaling it is lower than at the end of P1 (PC 107 MB, was 168 MB;
 phone 176 MB, was 224 MB). Idle memory is a little higher (PC 102 MB, was
-86 MB; phone 153 MB, was 140 MB), because the database is now open.
+86 MB; phone 153 MB, was 140 MB), probably because the database is now open.
 
 **Known problems:**
 
