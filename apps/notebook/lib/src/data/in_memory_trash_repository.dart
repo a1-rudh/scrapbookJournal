@@ -1,17 +1,21 @@
 import 'package:notebook_core/notebook_core.dart';
 
+import 'in_memory_collection_repository.dart';
 import 'in_memory_journal_repository.dart';
 import 'in_memory_notebook_repository.dart';
 
 /// Keeps the trash in memory, for tests and for devices that the app can't
-/// save on yet. It hides what it holds from [notebooks] and [journal].
+/// save on yet. It hides what it holds from [notebooks], [journal] and
+/// [collections].
 final class InMemoryTrashRepository implements TrashRepository {
-  InMemoryTrashRepository(this.notebooks, this.journal) {
-    notebooks.isTrashed = journal.isTrashed = _trashed.containsKey;
+  InMemoryTrashRepository(this.notebooks, this.journal, this.collections) {
+    notebooks.isTrashed = journal.isTrashed = collections.isTrashed =
+        _trashed.containsKey;
   }
 
   final InMemoryNotebookRepository notebooks;
   final InMemoryJournalRepository journal;
+  final InMemoryCollectionRepository collections;
 
   /// When each thing went to the trash, and the notebook it went with.
   final Map<EntityId, ({DateTime at, EntityId? withNotebook})> _trashed = {};
@@ -25,7 +29,10 @@ final class InMemoryTrashRepository implements TrashRepository {
       if (withNotebook != null) continue;
       final notebook = await notebooks.find(id, includeTrashed: true);
       final entry = await journal.find(id, includeTrashed: true);
-      if (notebook != null) {
+      final collection = collections.findAny(id);
+      if (collection != null) {
+        items.add(TrashedItem.collection(collection, trashedAt: at));
+      } else if (notebook != null) {
         items.add(
           TrashedItem.notebook(
             notebook,
@@ -64,6 +71,12 @@ final class InMemoryTrashRepository implements TrashRepository {
   }
 
   @override
+  Future<void> trashCollection(EntityId id, {DateTime? now}) async {
+    if (_trashed.containsKey(id) || await collections.find(id) == null) return;
+    _trashed[id] = (at: (now ?? DateTime.now()).toUtc(), withNotebook: null);
+  }
+
+  @override
   Future<void> restore(EntityId id) async {
     _wentWith(id).forEach(_trashed.remove);
     _trashed.remove(id);
@@ -72,11 +85,19 @@ final class InMemoryTrashRepository implements TrashRepository {
   @override
   Future<void> deleteForever(EntityId id) async {
     if (!_trashed.containsKey(id)) return;
+    if (collections.findAny(id) != null) {
+      // What it held stays where it is (PN-DAT-010).
+      _trashed.remove(id);
+      collections.remove(id);
+      return;
+    }
     for (final entryId in [..._wentWith(id), id]) {
       _trashed.remove(entryId);
       journal.remove(entryId);
+      collections.forget(entryId);
     }
     if (notebooks.remove(id)) {
+      collections.forget(id);
       // Its other entries stay, in no notebook.
       for (final entry in journal.all) {
         if (entry.notebookId == id) await journal.save(entry.moveTo(null));

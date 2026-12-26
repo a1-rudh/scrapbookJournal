@@ -12,6 +12,7 @@ class AppData extends ChangeNotifier {
     required this.notebooks,
     required this.journal,
     required this.tags,
+    required this.collections,
     required this.trash,
     required this.keepsNotes,
     this.backups,
@@ -20,6 +21,7 @@ class AppData extends ChangeNotifier {
   final NotebookRepository notebooks;
   final JournalRepository journal;
   final TagRepository tags;
+  final CollectionRepository collections;
   final TrashRepository trash;
 
   /// False if everything is lost when the app closes.
@@ -47,6 +49,34 @@ class AppData extends ChangeNotifier {
     await journal.save(entry);
     notifyListeners();
   }
+
+  /// Saves notebooks whose cards moved (PN-UI-004).
+  Future<void> moveNotebooks(List<Notebook> moved) async {
+    for (final notebook in moved) {
+      await notebooks.save(notebook);
+    }
+    notifyListeners();
+  }
+
+  Future<void> saveCollection(Collection collection) async {
+    await collections.save(collection);
+    notifyListeners();
+  }
+
+  /// Puts a notebook or entry in exactly [chosen] collections.
+  Future<void> setCollectionsOf(EntityId item, Set<EntityId> chosen) async {
+    await collections.setCollectionsOf(item, chosen);
+    notifyListeners();
+  }
+
+  /// For "Recent collections".
+  Future<void> openedCollection(EntityId id) async {
+    await collections.markOpened(id);
+    notifyListeners();
+  }
+
+  Future<void> trashCollection(EntityId id) =>
+      _changeTrash(trash.trashCollection(id));
 
   /// Every entry in the notebook [notebookId], newest first.
   Future<List<JournalEntry>> entriesIn(EntityId notebookId) async {

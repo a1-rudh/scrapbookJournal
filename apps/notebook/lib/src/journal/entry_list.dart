@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 import 'package:notebook_core/notebook_core.dart';
 
+import '../collections/collection_picker.dart';
 import '../data/app_data.dart';
 import '../trash/trash_messages.dart';
 import 'date_text.dart';
@@ -150,6 +151,12 @@ class _EntryListState extends State<EntryList> {
               tags: _controller.tagsOf(entry),
               onTap: () => openEntryEditor(context, widget.data, entry: entry),
               onTrash: () => _trash(entry),
+              onCollections: () => chooseCollectionsFor(
+                context,
+                widget.data,
+                item: entry.id,
+                what: entryLabel(entry),
+              ),
             ),
           ),
         ),

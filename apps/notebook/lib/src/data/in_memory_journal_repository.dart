@@ -10,6 +10,9 @@ base class InMemoryJournalRepository implements JournalRepository {
   /// Set by the trash, which hides what it holds.
   bool Function(EntityId id) isTrashed = (_) => false;
 
+  /// Set by the collections: whether an entry is in one.
+  bool Function(EntityId id) isFiled = (_) => false;
+
   /// Entries in the trash are left out. An entry whose notebook is in the
   /// trash counts as being in no notebook (PN-DAT-009).
   @override
@@ -18,12 +21,14 @@ base class InMemoryJournalRepository implements JournalRepository {
     JournalEntry? after,
     EntityId? notebookId,
     bool onlyUnfiled = false,
+    bool outsideCollections = false,
   }) async {
     final matches = _entries.values.where((entry) {
       if (isTrashed(entry.id)) return false;
       if (notebookId != null && entry.notebookId != notebookId) return false;
       final inside = entry.notebookId;
       if (onlyUnfiled && inside != null && !isTrashed(inside)) return false;
+      if (outsideCollections && isFiled(entry.id)) return false;
       return after == null || JournalEntry.compareNewestFirst(after, entry) < 0;
     }).toList()..sort(JournalEntry.compareNewestFirst);
     return matches.take(limit).toList();

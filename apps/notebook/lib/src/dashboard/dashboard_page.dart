@@ -3,29 +3,41 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:notebook_core/notebook_core.dart';
 
+import '../collections/collection_page.dart';
+import '../collections/collection_picker.dart';
+import '../collections/collections_page.dart';
 import '../data/app_data.dart';
+import '../journal/entry_editor_page.dart';
 import '../shell/empty_page.dart';
 import '../shell/page_header.dart';
 import '../trash/trash_messages.dart';
-import '../trash/trash_notebook_dialog.dart';
 import '../trash/trash_page.dart';
 import '../trash/trash_reminder.dart';
 import 'dashboard_controller.dart';
+import 'draggable_card.dart';
+import 'notebook_actions.dart';
 import 'notebook_card.dart';
 import 'notebook_name_dialog.dart';
-import 'notebook_page.dart';
+import 'shelves.dart';
 
-/// The home page: the notebook cards, or the archived ones (PN-UI-001).
+/// The home page, as three shelves (PN-UI-001, owner's choice of
+/// 2026-12-25): the newest journal entries in no notebook or collection, the
+/// recent collections, and the notebooks. Or the archived notebooks.
 class DashboardPage extends StatefulWidget {
-  const DashboardPage({required this.data, super.key});
+  const DashboardPage({required this.data, this.onSeeJournal, super.key});
 
   final AppData data;
+
+  /// Opens the Journal tab, for "See all" on the journal shelf.
+  final VoidCallback? onSeeJournal;
 
   @override
   State<DashboardPage> createState() => _DashboardPageState();
 }
 
 class _DashboardPageState extends State<DashboardPage> {
+  static const _side = 24.0;
+
   late final _controller = DashboardController(widget.data);
   bool _showArchived = false;
 
@@ -41,13 +53,6 @@ class _DashboardPageState extends State<DashboardPage> {
     super.dispose();
   }
 
-  Future<void> _open(Notebook notebook) => Navigator.push(
-    context,
-    MaterialPageRoute<void>(
-      builder: (_) => NotebookPage(data: widget.data, notebook: notebook),
-    ),
-  );
-
   Future<void> _openTrash() => Navigator.push(
     context,
     MaterialPageRoute<void>(builder: (_) => TrashPage(data: widget.data)),
@@ -62,87 +67,50 @@ class _DashboardPageState extends State<DashboardPage> {
     if (name != null) await _controller.create(name);
   }
 
-  Future<void> _rename(Notebook notebook) async {
+  Future<void> _createCollection() async {
     final name = await askForNotebookName(
       context,
-      title: 'Rename notebook',
-      action: 'Rename',
-      initialName: notebook.name,
+      title: 'New collection',
+      action: 'Create',
     );
-    if (name != null) await _controller.rename(notebook, name);
+    if (name != null) await _controller.createCollection(name);
   }
 
-  Future<void> _archive(Notebook notebook) async {
-    await _controller.archive(notebook);
-    if (!mounted) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: Text('"${notebook.name}" archived'),
-          persist: false,
-          action: SnackBarAction(
-            label: 'Undo',
-            onPressed: () => _controller.restore(notebook),
-          ),
-        ),
-      );
-  }
-
-  /// Asks which entries go with the notebook, then moves them to the trash
-  /// (PN-DAT-009).
-  Future<void> _trash(Notebook notebook) async {
-    final data = widget.data;
-    final entries = await data.entriesIn(notebook.id);
-    if (!mounted) return;
-    final ticked = await askWhatToTrash(
-      context,
-      notebook: notebook,
-      entries: entries,
-    );
-    if (ticked == null || !mounted) return;
+  Future<void> _trashEntry(JournalEntry entry) async {
     final messenger = ScaffoldMessenger.of(context);
-    await data.trashNotebook(notebook.id, entries: ticked);
-    showMovedToTrash(messenger, data, id: notebook.id, what: notebook.name);
+    await widget.data.trashEntry(entry.id);
+    showMovedToTrash(
+      messenger,
+      widget.data,
+      id: entry.id,
+      what: entryLabel(entry),
+    );
   }
 
   Future<void> _act(Notebook notebook, NotebookAction action) =>
       switch (action) {
-        NotebookAction.rename => _rename(notebook),
-        NotebookAction.togglePin => _controller.togglePin(notebook),
-        NotebookAction.archive => _archive(notebook),
-        NotebookAction.restore => _controller.restore(notebook),
-        NotebookAction.trash => _trash(notebook),
+        NotebookAction.moveEarlier => _controller.moveBy(notebook, -1),
+        NotebookAction.moveLater => _controller.moveBy(notebook, 1),
+        _ => actOnNotebook(context, widget.data, notebook, action),
       };
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: _controller,
     builder: (context, _) {
-      final shown = _showArchived ? _controller.archived : _controller.active;
-      // The header scrolls with the cards, so it can't crowd them out on a
+      // The header scrolls with the shelves, so it can't crowd them out on a
       // small screen or with large text.
       return CustomScrollView(
         slivers: [
           SliverToBoxAdapter(child: _header()),
-          if (!_showArchived)
-            SliverPadding(
-              padding: const EdgeInsets.symmetric(horizontal: 24),
-              sliver: SliverToBoxAdapter(
-                child: TrashReminder(data: widget.data),
-              ),
-            ),
-          if (shown.isEmpty)
-            SliverFillRemaining(hasScrollBody: false, child: _empty())
-          else
-            _cards(shown),
+          if (_showArchived) ..._archivedShelf() else ..._shelves(),
         ],
       );
     },
   );
 
   Widget _header() => Padding(
-    padding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
+    padding: const EdgeInsets.fromLTRB(_side, 16, _side, 8),
     child: PageHeader(
       title: _showArchived ? 'Archived notebooks' : 'My notebooks',
       actions: [
@@ -171,37 +139,171 @@ class _DashboardPageState extends State<DashboardPage> {
     ),
   );
 
-  Widget _empty() => _showArchived
-      ? const EmptyPage(
-          icon: Icons.archive_outlined,
-          title: 'Nothing archived',
-          message: 'Archive a notebook to hide it here without losing it.',
-        )
-      : const EmptyPage(
-          icon: Icons.post_add_outlined,
-          title: 'Your notebooks will appear here',
-          message: 'Press New notebook to make your first one.',
-        );
+  List<Widget> _archivedShelf() {
+    final notebooks = _controller.archived;
+    if (notebooks.isEmpty) {
+      return const [
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: EmptyPage(
+            icon: Icons.archive_outlined,
+            title: 'Nothing archived',
+            message: 'Archive a notebook to hide it here without losing it.',
+          ),
+        ),
+      ];
+    }
+    return [_grid(notebooks, canDrag: false)];
+  }
 
-  Widget _cards(List<Notebook> notebooks) => SliverPadding(
-    padding: const EdgeInsets.fromLTRB(24, 12, 24, 96),
-    sliver: SliverGrid.builder(
-      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-        maxCrossAxisExtent: 210,
-        mainAxisExtent: 250,
-        mainAxisSpacing: 24,
-        crossAxisSpacing: 24,
+  List<Widget> _shelves() {
+    final entries = _controller.looseEntries;
+    final collections = _controller.recentCollections;
+    final notebooks = _controller.shelf;
+    if (_controller.isLoaded &&
+        entries.isEmpty &&
+        collections.isEmpty &&
+        _controller.active.isEmpty) {
+      return [
+        _padded(TrashReminder(data: widget.data)),
+        _padded(_collectionsHeading(hasAny: false)),
+        const SliverFillRemaining(
+          hasScrollBody: false,
+          child: EmptyPage(
+            icon: Icons.post_add_outlined,
+            title: 'Your notebooks will appear here',
+            message: 'Press New notebook to make your first one.',
+          ),
+        ),
+      ];
+    }
+    return [
+      _padded(TrashReminder(data: widget.data)),
+      if (entries.isNotEmpty) ...[
+        _padded(
+          ShelfHeading(
+            title: 'Journal entries',
+            actions: [
+              if (widget.onSeeJournal case final onSeeJournal?)
+                TextButton(
+                  onPressed: onSeeJournal,
+                  child: const Text('See all'),
+                ),
+            ],
+          ),
+        ),
+        _padded(
+          ShelfRow(
+            height: 150,
+            children: [
+              for (final entry in entries)
+                EntryTile(
+                  key: ValueKey(entry.id),
+                  entry: entry,
+                  onTap: () =>
+                      openEntryEditor(context, widget.data, entry: entry),
+                  onCollections: () => chooseCollectionsFor(
+                    context,
+                    widget.data,
+                    item: entry.id,
+                    what: entryLabel(entry),
+                  ),
+                  onTrash: () => _trashEntry(entry),
+                ),
+            ],
+          ),
+        ),
+      ],
+      _padded(_collectionsHeading(hasAny: collections.isNotEmpty)),
+      if (collections.isNotEmpty)
+        _padded(
+          ShelfRow(
+            height: 110,
+            children: [
+              for (final collection in collections)
+                CollectionTile(
+                  key: ValueKey(collection.id),
+                  collection: collection,
+                  onTap: () => openCollection(context, widget.data, collection),
+                ),
+            ],
+          ),
+        ),
+      _padded(const ShelfHeading(title: 'Notebooks')),
+      if (notebooks.isEmpty)
+        _padded(
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Text(
+              _controller.active.isEmpty
+                  ? 'Press New notebook to make your first one.'
+                  : 'Notebooks in a collection are inside it. Pin one to keep '
+                        'it here too.',
+            ),
+          ),
+        )
+      else
+        _grid(notebooks, canDrag: true),
+      const SliverToBoxAdapter(child: SizedBox(height: 96)),
+    ];
+  }
+
+  Widget _collectionsHeading({required bool hasAny}) => ShelfHeading(
+    title: 'Recent collections',
+    actions: [
+      TextButton.icon(
+        onPressed: _createCollection,
+        icon: const Icon(Icons.add),
+        label: const Text('New collection'),
       ),
-      itemCount: notebooks.length,
-      itemBuilder: (_, index) {
-        final notebook = notebooks[index];
-        return NotebookCard(
-          key: ValueKey(notebook.id),
-          notebook: notebook,
-          onOpen: () => _open(notebook),
-          onAction: (action) => _act(notebook, action),
-        );
-      },
-    ),
+      if (hasAny)
+        TextButton(
+          onPressed: () => openAllCollections(context, widget.data),
+          child: const Text('See all'),
+        ),
+    ],
   );
+
+  Widget _padded(Widget child) => SliverPadding(
+    padding: const EdgeInsets.symmetric(horizontal: _side),
+    sliver: SliverToBoxAdapter(child: child),
+  );
+
+  Widget _grid(List<Notebook> notebooks, {required bool canDrag}) =>
+      SliverPadding(
+        padding: const EdgeInsets.fromLTRB(_side, 12, _side, 24),
+        sliver: SliverGrid.builder(
+          gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+            maxCrossAxisExtent: 210,
+            mainAxisExtent: 250,
+            mainAxisSpacing: 24,
+            crossAxisSpacing: 24,
+          ),
+          itemCount: notebooks.length,
+          itemBuilder: (_, index) {
+            final notebook = notebooks[index];
+            final group = canDrag ? _controller.groupOf(notebook) : const [];
+            final place = group.indexWhere((n) => n.id == notebook.id);
+            final card = NotebookCard(
+              notebook: notebook,
+              onOpen: () => openNotebook(context, widget.data, notebook),
+              onAction: (action) => _act(notebook, action),
+              canMoveEarlier: canDrag && place > 0,
+              canMoveLater: canDrag && place < group.length - 1,
+            );
+            if (!canDrag) {
+              return KeyedSubtree(key: ValueKey(notebook.id), child: card);
+            }
+            return LayoutBuilder(
+              key: ValueKey(notebook.id),
+              builder: (context, constraints) => DraggableCard(
+                notebook: notebook,
+                size: constraints.biggest,
+                onDropped: (dropped) => _controller.moveTo(dropped, notebook),
+                child: card,
+              ),
+            );
+          },
+        ),
+      );
 }

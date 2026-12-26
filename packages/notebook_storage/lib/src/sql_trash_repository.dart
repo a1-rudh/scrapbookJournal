@@ -1,6 +1,7 @@
 import 'package:notebook_core/notebook_core.dart';
 import 'package:sqlite3/sqlite3.dart';
 
+import 'sql_collection_repository.dart';
 import 'sql_journal_repository.dart';
 import 'sql_notebook_repository.dart';
 import 'store.dart';
@@ -11,10 +12,14 @@ import 'store.dart';
 final class SqlTrashRepository extends Store implements TrashRepository {
   SqlTrashRepository(super.database)
     : _notebooks = SqlNotebookRepository(database),
-      _journal = SqlJournalRepository(database);
+      _journal = SqlJournalRepository(database),
+      _collections = SqlCollectionRepository(database);
 
   final SqlNotebookRepository _notebooks;
   final SqlJournalRepository _journal;
+  final SqlCollectionRepository _collections;
+
+  static const _kinds = "('notebook', 'entry', 'collection')";
 
   static const _remindFact = 'trash_remind_at';
 
@@ -26,7 +31,7 @@ final class SqlTrashRepository extends Store implements TrashRepository {
          WHERE w.trashed_with = e.id AND w.state = 'trashed') AS with_count
       FROM entities e
       WHERE e.state = 'trashed' AND e.trashed_with IS NULL
-        AND e.type IN ('notebook', 'entry')
+        AND e.type IN $_kinds
       ORDER BY e.trashed_at DESC, e.id''');
     return [for (final row in rows) ?await _item(row)];
   }
@@ -34,6 +39,12 @@ final class SqlTrashRepository extends Store implements TrashRepository {
   Future<TrashedItem?> _item(Row row) async {
     final id = toId(row['id'])!;
     final at = fromMicros(row['trashed_at'] ?? 0);
+    if (row['type'] == 'collection') {
+      final collection = await _collections.findAny(id);
+      return collection == null
+          ? null
+          : TrashedItem.collection(collection, trashedAt: at);
+    }
     if (row['type'] == 'notebook') {
       final notebook = await _notebooks.find(id, includeTrashed: true);
       return notebook == null
@@ -71,6 +82,12 @@ final class SqlTrashRepository extends Store implements TrashRepository {
       if (isInside) _trash('$entry', at, notebook);
     }
   });
+
+  @override
+  Future<void> trashCollection(EntityId id, {DateTime? now}) async =>
+      change(() {
+        _trash('$id', _at(now), null);
+      });
 
   @override
   Future<void> restore(EntityId id) async => change(() {
@@ -138,7 +155,7 @@ final class SqlTrashRepository extends Store implements TrashRepository {
     final isChanged = write(
       "UPDATE entities SET state = 'trashed', trashed_at = ?, "
       "trashed_with = ? WHERE id = ? AND state = 'active' "
-      "AND type IN ('notebook', 'entry')",
+      'AND type IN $_kinds',
       [at, withNotebook, id],
     );
     if (isChanged) noteChange(id);
@@ -160,7 +177,13 @@ final class SqlTrashRepository extends Store implements TrashRepository {
     ).firstOrNull?['type'];
     if (type == 'entry') {
       _purgeEntry(id);
+    } else if (type == 'collection') {
+      // What it held stays where it is (PN-DAT-010).
+      write('DELETE FROM collection_items WHERE collection_id = ?', [id]);
+      write('DELETE FROM collections WHERE id = ?', [id]);
+      _markPurged(id);
     } else if (type == 'notebook') {
+      _leaveCollections(id);
       _wentWith(id).forEach(_purgeEntry);
       // Its other entries stay, in no notebook.
       final kept = read('SELECT id FROM entries WHERE notebook_id = ?', [id]);
@@ -193,12 +216,26 @@ final class SqlTrashRepository extends Store implements TrashRepository {
     );
     write('DELETE FROM surfaces WHERE owner_id = ?', [id]);
     write('DELETE FROM entry_tags WHERE entry_id = ?', [id]);
+    _leaveCollections(id);
     write('DELETE FROM entries WHERE id = ?', [id]);
     for (final part in parts) {
       write('DELETE FROM changes WHERE entity_id = ?', [part]);
       write('DELETE FROM entities WHERE id = ?', [part]);
     }
     _markPurged(id);
+  }
+
+  /// Takes something deleted for good out of its collections, which count as
+  /// changed.
+  void _leaveCollections(String item) {
+    final collections = read(
+      'SELECT collection_id FROM collection_items WHERE item_id = ?',
+      [item],
+    );
+    write('DELETE FROM collection_items WHERE item_id = ?', [item]);
+    for (final row in collections) {
+      noteChange(row['collection_id'] as String);
+    }
   }
 
   void _markPurged(String id) {

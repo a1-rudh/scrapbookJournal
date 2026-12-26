@@ -18,6 +18,7 @@ final class _Device {
     : notebooks = SqlNotebookRepository(vault.database),
       tags = SqlTagRepository(vault.database),
       journal = SqlJournalRepository(vault.database),
+      collections = SqlCollectionRepository(vault.database),
       trash = SqlTrashRepository(vault.database);
 
   final Directory folder;
@@ -25,6 +26,7 @@ final class _Device {
   final SqlNotebookRepository notebooks;
   final SqlTagRepository tags;
   final SqlJournalRepository journal;
+  final SqlCollectionRepository collections;
   final SqlTrashRepository trash;
 
   Backups get backups => vault.backups;
@@ -53,9 +55,20 @@ final class _Device {
 
   /// Everything in the notes, to see whether anything changed.
   String everything() => [
-    for (final table in ['entities', 'notebooks', 'tags', 'entries'])
+    for (final table in [
+      'entities',
+      'notebooks',
+      'tags',
+      'entries',
+      'collections',
+    ])
       vault.database.select('SELECT * FROM $table ORDER BY id').rows,
     vault.database.select('SELECT * FROM entry_tags').rows,
+    vault.database
+        .select(
+          'SELECT * FROM collection_items ORDER BY collection_id, item_id',
+        )
+        .rows,
     vault.database.select('SELECT * FROM surfaces ORDER BY id').rows,
     vault.database.select('SELECT * FROM blocks ORDER BY id').rows,
     vault.database
@@ -65,6 +78,10 @@ final class _Device {
         .rows,
   ].join('\n');
 }
+
+List<String> names(List<Notebook> notebooks) => [
+  for (final notebook in notebooks) notebook.name,
+];
 
 Matcher _fails(BackupProblem problem) => throwsA(
   isA<BackupException>().having((e) => e.problem, 'problem', problem),
@@ -323,6 +340,61 @@ void main() {
       expect(await pc.notebooks.list(), isEmpty);
       expect((await pc.journal.find(late.id))!.notebookId, isNull);
       expect(pc.vault.database.select('PRAGMA foreign_key_check'), isEmpty);
+    });
+  });
+
+  group('PN-DAT-008 PN-UI-004 a restore brings collections and card order', () {
+    late Collection calculus;
+    late Notebook notes;
+    late JournalEntry idea;
+
+    setUp(() async {
+      calculus = Collection.create(name: 'Calculus');
+      notes = Notebook.create(name: 'Notes').placeAt(7);
+      idea = JournalEntry.create(title: 'Idea');
+      await phone.collections.save(calculus);
+      await phone.notebooks.save(notes);
+      await phone.journal.save(idea);
+      await phone.collections.setCollectionsOf(notes.id, {calculus.id});
+      await phone.collections.setCollectionsOf(idea.id, {calculus.id});
+    });
+
+    test('to a new device', () async {
+      await pc.backups.restore(await phone.backUp(), _password);
+      expect(pc.everything(), phone.everything());
+      expect((await pc.notebooks.find(notes.id))!.place, 7);
+      expect(await pc.collections.filed(), {notes.id, idea.id});
+    });
+
+    test('what a collection holds follows its newer copy', () async {
+      await pc.backups.restore(await phone.backUp(), _password);
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      await pc.collections.setCollectionsOf(idea.id, {});
+      await phone.backups.restore(await pc.backUp(), _password);
+      expect(await phone.collections.filed(), {notes.id});
+
+      // An older backup changes nothing.
+      final old = await phone.backUp();
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      await phone.collections.setCollectionsOf(idea.id, {calculus.id});
+      await phone.backups.restore(old, _password);
+      expect(await phone.collections.filed(), {notes.id, idea.id});
+    });
+
+    test('a collection deleted forever stays deleted', () async {
+      await pc.backups.restore(await phone.backUp(), _password);
+      final file = await phone.backUp();
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      await pc.trash.trashCollection(calculus.id);
+      await pc.trash.deleteForever(calculus.id);
+      await pc.backups.restore(file, _password);
+      expect(await pc.collections.list(), isEmpty);
+      expect(await pc.collections.filed(), isEmpty);
+
+      await phone.backups.restore(await pc.backUp(), _password);
+      expect(await phone.collections.list(), isEmpty);
+      expect(names(await phone.notebooks.list()), ['Notes']);
+      expect(phone.vault.database.select('PRAGMA foreign_key_check'), isEmpty);
     });
   });
 

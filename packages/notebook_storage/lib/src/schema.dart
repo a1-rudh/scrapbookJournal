@@ -30,7 +30,7 @@ void updateSchema(Database database, {int? upTo}) {
   }
 }
 
-const _steps = [_version1, _version2, _version3];
+const _steps = [_version1, _version2, _version3, _version4];
 
 const _version1 = '''
 -- Everything that has a permanent id (PN-DAT-001, PN-DAT-004). References
@@ -134,4 +134,27 @@ const _version3 = '''
 -- that a backup can't bring it back (PN-DAT-036).
 ALTER TABLE entities ADD COLUMN trashed_at INTEGER;
 ALTER TABLE entities ADD COLUMN trashed_with TEXT;
+''';
+
+const _version4 = '''
+-- Where the owner put each notebook card. Null until they move it; then
+-- smaller comes first (PN-UI-004).
+ALTER TABLE notebooks ADD COLUMN position REAL;
+
+-- Collections and what they hold, which can be notebooks and entries
+-- (PN-UI-006, PN-DAT-008). What a collection holds is part of the
+-- collection: changing it counts as a change to the collection.
+CREATE TABLE collections (
+  id TEXT NOT NULL PRIMARY KEY REFERENCES entities (id),
+  name TEXT NOT NULL,
+  created_at INTEGER NOT NULL
+) WITHOUT ROWID, STRICT;
+
+CREATE TABLE collection_items (
+  collection_id TEXT NOT NULL REFERENCES collections (id),
+  item_id TEXT NOT NULL REFERENCES entities (id),
+  added_at INTEGER NOT NULL,
+  PRIMARY KEY (collection_id, item_id)
+) WITHOUT ROWID, STRICT;
+CREATE INDEX collections_of_item ON collection_items (item_id);
 ''';

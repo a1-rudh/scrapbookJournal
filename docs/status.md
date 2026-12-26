@@ -14,8 +14,8 @@ _Last updated: 2026-12-25_
 - **P0 (requirements, architecture, threat model, repository): done.** Merged
   in PR #1.
 - **P1 (application shell and dashboard): done.** Merged in PRs #3 to #6.
-- **P2 (saving): in progress.** Steps 1 to 3 are merged (PRs #7 and #8). Step 4
-  is on branch `p2-trash`. The plan is in `docs/roadmap.md`.
+- **P2 (saving): in progress.** Steps 1 to 4 are merged (PRs #7 to #9). Step 5
+  is on branch `p2-collections`. The plan is in `docs/roadmap.md`.
 - **ADR-0002 (Flutter) is Accepted (provisional).** ADRs 0001, 0003 to
   0006 and 0008 are **Accepted**. ADR-0007 (passwords) is still **Proposed**, apart from how
   the key is kept until P6.
@@ -62,18 +62,30 @@ Owner's choices for P1:
 
 ## Next step
 
-**First finish P2 step 4 (the trash)**, on branch `p2-trash`. The code, tests,
-workbook and mirror are done, and an agent tried every part in the Windows app
-with a practice folder. Still to do:
+**First finish P2 step 5 (collections and shelves)**, on branch
+`p2-collections`. The code, tests, workbook and mirror are done, and an agent
+tried it in the Windows app with a practice folder. Still to do: push, check
+GitHub's results, build for the PC and the phone (this upgrades the owner's
+notes to schema version 4), let the owner try it, then open the pull request
+page.
 
-1. Push the branch and check GitHub's results.
-2. Build the newest version for the PC and the phone. Opening the owner's notes
-   with it upgrades them to schema version 3, which older builds can't open, so
-   do it only now, at the end of the step.
-3. Let the owner try it, then open the pull request page.
+**After that:** P2 step 6: speed and memory tests again, and the half-second
+freeze.
 
-**After that:** P2 step 5: collections, and dragging notebook cards into your
-own order.
+Step 5 (owner's choices of 2026-12-25):
+
+- The home page has three shelves (PN-UI-017): the 10 newest journal entries
+  in no notebook and no collection ("See all" opens the Journal), the
+  collections opened or changed most recently, and the notebooks. A notebook
+  in a collection leaves the bottom shelf unless it is pinned.
+- Collections hold notebooks and entries. Add them from the ⋮ menus or the
+  writing page's tools. Deleting a collection never touches what is in it.
+- Cards are dragged onto each other, or moved with Move earlier and Move
+  later. Pinned cards stay first.
+- When a collection was last opened is kept on the device only, so it doesn't
+  trigger the backup reminder.
+- Custom covers for notebooks and journal tiles (PN-UI-018) come after
+  pictures, as step 4 of the scrapbook pages stage.
 
 Steps 1 to 4 are done. Notes are saved in an encrypted database, and entries
 save themselves within two seconds while writing (`EntryDraft`). Backups are one

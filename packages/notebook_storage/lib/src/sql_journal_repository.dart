@@ -20,6 +20,7 @@ final class SqlJournalRepository extends Store implements JournalRepository {
     JournalEntry? after,
     EntityId? notebookId,
     bool onlyUnfiled = false,
+    bool outsideCollections = false,
   }) async {
     // The same order as JournalEntry.compareNewestFirst.
     const order = 'date DESC, created_at DESC, id';
@@ -30,6 +31,10 @@ final class SqlJournalRepository extends Store implements JournalRepository {
       if (onlyUnfiled)
         'notebook_id IS NULL OR NOT EXISTS (SELECT 1 FROM entities n '
             "WHERE n.id = notebook_id AND n.state = 'active')",
+      if (outsideCollections)
+        'NOT EXISTS (SELECT 1 FROM collection_items ci '
+            'JOIN entities c ON c.id = ci.collection_id '
+            "WHERE ci.item_id = entries.id AND c.state = 'active')",
       if (after != null)
         'date <= :date AND (date < :date OR created_at < :created '
             'OR (created_at = :created AND id > :id))',
@@ -58,6 +63,15 @@ final class SqlJournalRepository extends Store implements JournalRepository {
     "(SELECT 1 FROM entities x WHERE x.id = entries.id AND x.state = 'active'))",
     {':id': '$id', ':trashed': includeTrashed ? 1 : 0},
   ).firstOrNull;
+
+  /// The entries in [collection] that aren't in the trash, newest first.
+  Future<List<JournalEntry>> inCollection(EntityId collection) async => _read(
+    'SELECT entries.* FROM entries '
+    'JOIN collection_items ci ON ci.item_id = entries.id '
+    'JOIN entities x ON x.id = entries.id '
+    "WHERE ci.collection_id = :collection AND x.state = 'active'",
+    {':collection': '$collection'},
+  );
 
   @override
   Future<int> lastPostItNumber() async =>

@@ -12,7 +12,7 @@
 - **Product:** MindScribe
 - **Platforms:** Android, iOS, Windows, Linux
 - **Development environment:** Windows, VS Code, Codex, GitHub
-- **Requirements count:** 353
+- **Requirements count:** 355
 - **Open decisions:** 22
 - **Acceptance scenarios:** 20
 
@@ -27,7 +27,7 @@
 7. Use the Acceptance Tests sheet to track end-to-end verification scenarios.
 8. Print the Requirements sheet in landscape orientation; it is configured to repeat the header row and fit to page width.
 
-Priority counts: MUST 269, SHOULD 63, FUTURE 5, BASELINE 4, DEFERRED 4, TBD 4, PROPOSED 4.
+Priority counts: MUST 271, SHOULD 63, FUTURE 5, BASELINE 4, DEFERRED 4, TBD 4, PROPOSED 4.
 
 ## Development phases
 
@@ -81,7 +81,7 @@ Priority counts: MUST 269, SHOULD 63, FUTURE 5, BASELINE 4, DEFERRED 4, TBD 4, P
 - **PN-UI-003** [MUST] Users shall be able to create, rename, archive and delete notebooks. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-UI-004** [MUST] Users shall be able to pin and rearrange notebook cards. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-UI-005** [MUST] Users shall be able to customise notebook card appearances.
-- **PN-UI-006** [MUST] Users shall be able to create and manage collections.
+- **PN-UI-006** [MUST] Users shall be able to create and manage collections. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-UI-007** [MUST] The application shall provide configurable navigation.
 - **PN-UI-008** [SHOULD] The dashboard should support configurable widgets and layouts.
 - **PN-UI-009** [SHOULD] The application should provide reusable customisable templates.
@@ -90,8 +90,10 @@ Priority counts: MUST 269, SHOULD 63, FUTURE 5, BASELINE 4, DEFERRED 4, TBD 4, P
 - **PN-UI-012** [SHOULD] The interface should use a notebook/scrapbook-inspired visual language. _(Implementation: Implemented; Verification: Not Verified)_
 - **PN-UI-013** [MUST] The interface shall prioritise usability over reproducing physical notebook dimensions.
 - **PN-UI-014** [MUST] The application shall provide an archive or trash area for recoverable deleted content. _(Implementation: Tested; Verification: Not Verified)_
-- **PN-UI-015** [SHOULD] The application should provide recent-content and relevant activity views.
+- **PN-UI-015** [SHOULD] The application should provide recent-content and relevant activity views. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-UI-016** [SHOULD] Quick captures should stay recognisable in entry lists and carry a numbered default name until the user gives them a title. _(Implementation: Tested; Verification: Not Verified)_
+- **PN-UI-017** [MUST] The home dashboard shall show three shelves: the newest journal entries that are in no notebook and no collection, the most recently opened or changed collections, and the notebooks in no collection together with every pinned notebook. _(Implementation: Tested; Verification: Not Verified)_
+- **PN-UI-018** [MUST] Users shall be able to give a notebook or a journal entry a cover picture taken from the device, shown on its card or tile.
 
 ### Journal
 
@@ -366,9 +368,9 @@ Priority counts: MUST 269, SHOULD 63, FUTURE 5, BASELINE 4, DEFERRED 4, TBD 4, P
 - **PN-DAT-005** [MUST] Notebook membership shall be represented separately from content ownership.
 - **PN-DAT-006** [MUST] An Item may exist without a notebook. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-DAT-007** [MUST] An Item shall have at most one primary notebook.
-- **PN-DAT-008** [MUST] Collections shall support many-to-many references to Items.
+- **PN-DAT-008** [MUST] Collections shall support many-to-many references to Items. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-DAT-009** [MUST] Deleting a notebook shall not delete its content. _(Implementation: Tested; Verification: Not Verified)_
-- **PN-DAT-010** [MUST] Deleting a collection shall not delete referenced content.
+- **PN-DAT-010** [MUST] Deleting a collection shall not delete referenced content. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-DAT-011** [MUST] Tags shall support assignment to applicable top-level Items and content blocks. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-DAT-012** [MUST] Tags shall support flat and hierarchical organisation. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-DAT-013** [MUST] Parent tag inheritance shall not occur implicitly.

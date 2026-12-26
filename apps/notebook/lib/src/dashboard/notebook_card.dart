@@ -1,7 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:notebook_core/notebook_core.dart';
 
-enum NotebookAction { rename, togglePin, archive, restore, trash }
+enum NotebookAction {
+  rename,
+  togglePin,
+  moveEarlier,
+  moveLater,
+  collections,
+  archive,
+  restore,
+  trash,
+}
 
 /// A notebook drawn as a small book: a coloured cover, a darker spine and a
 /// paper label with the name.
@@ -10,12 +19,19 @@ class NotebookCard extends StatelessWidget {
     required this.notebook,
     required this.onOpen,
     required this.onAction,
+    this.canMoveEarlier = false,
+    this.canMoveLater = false,
     super.key,
   });
 
   final Notebook notebook;
   final VoidCallback onOpen;
   final ValueChanged<NotebookAction> onAction;
+
+  /// Whether the menu offers to move the card, for those who can't drag
+  /// (PN-UI-004).
+  final bool canMoveEarlier;
+  final bool canMoveLater;
 
   /// Cover colours, all dark enough for white icons.
   static const _covers = [
@@ -97,6 +113,15 @@ class NotebookCard extends StatelessWidget {
           NotebookAction.togglePin,
           notebook.isPinned ? Icons.push_pin : Icons.push_pin_outlined,
           notebook.isPinned ? 'Unpin' : 'Pin',
+        ),
+        if (canMoveEarlier)
+          _item(NotebookAction.moveEarlier, Icons.arrow_back, 'Move earlier'),
+        if (canMoveLater)
+          _item(NotebookAction.moveLater, Icons.arrow_forward, 'Move later'),
+        _item(
+          NotebookAction.collections,
+          Icons.collections_bookmark_outlined,
+          'Add to collections…',
         ),
         _item(NotebookAction.archive, Icons.archive_outlined, 'Archive'),
       ],

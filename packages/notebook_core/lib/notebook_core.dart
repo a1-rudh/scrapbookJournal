@@ -5,6 +5,8 @@
 /// ADR-0006).
 library;
 
+export 'src/collection/collection.dart';
+export 'src/collection/collection_repository.dart';
 export 'src/identity/entity_id.dart';
 export 'src/journal/journal_date.dart';
 export 'src/journal/journal_entry.dart';
