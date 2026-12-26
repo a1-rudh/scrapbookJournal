@@ -81,7 +81,7 @@ Step 1b (owner's choices of 2026-12-27):
   or Sticky note (PN-EDT-020), chosen from its "..." menu. It can also have a
   name shown at the top, up to 60 characters (PN-EDT-021).
 - An entry with only boxes is kept. The word count adds up every box. Cards
- still show only the first writing; decide in P3 whether they
+  still show only the first writing; decide in P3 whether they
   should join the boxes in reading order.
 - Pictures turn with a handle at the bottom left, snapping to quarter turns
   within 5 degrees. Text boxes don't turn.
