@@ -64,11 +64,10 @@ Owner's choices for P1:
 
 ## Next step
 
-**First finish scrapbook step 1 (pictures)**, on branch `s1-pictures`. The
-code, tests and docs (ADR-0009, the register) are done, and it was tried in the
-practice copy on Windows. Still to do: build the real PC app and the phone app,
-let the owner try them (check that a phone photo is the right way up), then
-open the pull request page.
+**Scrapbook step 1 (pictures) is in PR #12**, waiting for the owner to merge.
+The PC and phone have it, and a phone photo shows the right way up. After the
+owner tried it, two fixes were added: a finger tap chooses a picture again, and
+pinching with two fingers zooms the page on a phone.
 
 Step 1 (owner's choices of 2026-12-26):
 
@@ -83,8 +82,21 @@ Step 1 (owner's choices of 2026-12-26):
   (ADR-0009). Schema version 5 adds the `attachments` table. The real notes
   are upgraded the first time the new app opens them.
 
-**After that:** scrapbook step 2, the phone reading view. Plan it with the
-owner first.
+**Next: scrapbook step 1b, text boxes and rotation** (owner's choices of
+2026-12-27), on a new branch after PR #12 is merged:
+
+- Text typed on lines that a picture covers was hidden. So a page holds
+  several text boxes, each moved and resized like a picture, instead of one
+  writing box. A plain entry still looks like one lined page.
+- Add a box with an "Add text box" button, or by double-tapping (double-clicking)
+  an empty spot.
+- Each box has a look. The first is lined paper. The owner mentioned a code
+  look for programming notes; confirm which looks to add after lined paper.
+- Pictures can be rotated (`Placement.rotation` is already stored).
+- Drawing (step 3) happens anywhere on the page, not in a box.
+- Before coding: add requirements for text box looks and drawing anywhere
+  (PN-DEV-013), and decide how an entry's text (cards, word count, search) is
+  made from several boxes, probably joined in reading order.
 
 P2 Step 6 (2026-12-26):
 
