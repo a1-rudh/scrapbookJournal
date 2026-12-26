@@ -80,6 +80,10 @@ Journal Entry or Document Page
 - **In P2**, the writing of an entry is one `text` block, version 1, with the
   payload `{"text": "..."}`. P3 adds formatting and splits it into paragraphs
   as version 2.
+- **Scrapbook pages (step 1, 2026-12-26):** a picture is a `picture` block,
+  version 1, with the payload `{"picture": "<attachment id>"}` (ADR-0009). The
+  canvas is 800 units wide and grows downwards. The text block's height is 0,
+  meaning it grows with its text.
 
 - **Proposed for P3:** JSON payloads in a versioned envelope,
   `{"t": type, "v": payloadVersion, "d": data}`. JSON is readable, easy to

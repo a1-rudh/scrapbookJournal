@@ -139,9 +139,9 @@ Priority counts: MUST 271, SHOULD 63, FUTURE 5, BASELINE 4, DEFERRED 4, TBD 4, P
 - **PN-EDT-004** [MUST] The application shall support paginated content surfaces.
 - **PN-EDT-005** [MUST] The application shall support infinite-canvas content surfaces.
 - **PN-EDT-006** [MUST] Canvas users shall be able to pan and zoom.
-- **PN-EDT-007** [MUST] Content surfaces shall support text, images, drawings and other supported blocks.
-- **PN-EDT-008** [MUST] Users shall be able to move, resize and arrange supported blocks.
-- **PN-EDT-009** [MUST] Canvas objects shall support placement and stacking order.
+- **PN-EDT-007** [MUST] Content surfaces shall support text, images, drawings and other supported blocks. _(Implementation: Tested; Verification: Not Verified)_
+- **PN-EDT-008** [MUST] Users shall be able to move, resize and arrange supported blocks. _(Implementation: Tested; Verification: Not Verified)_
+- **PN-EDT-009** [MUST] Canvas objects shall support placement and stacking order. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-EDT-010** [MUST] The application shall support vector-based handwriting storage.
 - **PN-EDT-011** [MUST] Handwriting shall retain editable stroke information.
 - **PN-EDT-012** [SHOULD] Stroke data should retain position, pressure, colour, thickness and brush information where supported.
@@ -156,7 +156,7 @@ Priority counts: MUST 271, SHOULD 63, FUTURE 5, BASELINE 4, DEFERRED 4, TBD 4, P
 ### Scrapbook
 
 - **PN-SCR-001** [MUST] Users shall be able to create scrapbook records.
-- **PN-SCR-002** [MUST] Scrapbook records shall support photographs and images.
+- **PN-SCR-002** [MUST] Scrapbook records shall support photographs and images. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-SCR-003** [MUST] Scrapbook records shall support documents, web links and references.
 - **PN-SCR-004** [MUST] Users shall be able to record books, places, quotations and inspiration.
 - **PN-SCR-005** [SHOULD] Users should be able to maintain wishlists and future-experience lists.
@@ -312,7 +312,7 @@ Priority counts: MUST 271, SHOULD 63, FUTURE 5, BASELINE 4, DEFERRED 4, TBD 4, P
 
 - **PN-SEC-001** [MUST] The application shall encrypt private user data at rest. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-SEC-002** [MUST] Database encryption shall be supported. _(Implementation: Tested; Verification: Not Verified)_
-- **PN-SEC-003** [MUST] Attachments shall be encrypted independently or through an equivalent protected storage mechanism.
+- **PN-SEC-003** [MUST] Attachments shall be encrypted independently or through an equivalent protected storage mechanism. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-SEC-004** [MUST] Backups shall be encrypted. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-SEC-005** [MUST] Synchronised data shall remain end-to-end encrypted.
 - **PN-SEC-006** [MUST] The synchronisation server shall not possess the keys required to decrypt private content.
@@ -379,18 +379,18 @@ Priority counts: MUST 271, SHOULD 63, FUTURE 5, BASELINE 4, DEFERRED 4, TBD 4, P
 - **PN-DAT-016** [MUST] Metadata field types shall include text, number, date, checkbox, single-select and multi-select.
 - **PN-DAT-017** [MUST] Metadata field definitions shall be scoped to applicable entity types.
 - **PN-DAT-018** [MUST] Changes to metadata field types shall use an explicit migration process.
-- **PN-DAT-019** [MUST] Attachments shall have independent identities.
-- **PN-DAT-020** [MUST] The original imported attachment shall be preserved.
+- **PN-DAT-019** [MUST] Attachments shall have independent identities. _(Implementation: Tested; Verification: Not Verified)_
+- **PN-DAT-020** [MUST] The original imported attachment shall be preserved. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-DAT-021** [MUST] Derivatives such as thumbnails shall be distinguishable from original files.
-- **PN-DAT-022** [MUST] A single attachment shall be reusable by multiple content blocks.
-- **PN-DAT-023** [MUST] Removing one attachment reference shall not delete the original if other references exist.
-- **PN-DAT-024** [MUST] Attachment deletion shall check references and support recovery.
+- **PN-DAT-022** [MUST] A single attachment shall be reusable by multiple content blocks. _(Implementation: Tested; Verification: Not Verified)_
+- **PN-DAT-023** [MUST] Removing one attachment reference shall not delete the original if other references exist. _(Implementation: Tested; Verification: Not Verified)_
+- **PN-DAT-024** [MUST] Attachment deletion shall check references and support recovery. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-DAT-025** [MUST] Content blocks shall have independent permanent identities. _(Implementation: Implemented; Verification: Not Verified)_
 - **PN-DAT-026** [MUST] Duplicating a block shall create a new identity.
 - **PN-DAT-027** [MUST] Moving a block shall preserve its identity.
 - **PN-DAT-028** [MUST] Content surfaces shall be associated with their owning Journal Entry or Document Page. _(Implementation: Implemented; Verification: Not Verified)_
 - **PN-DAT-029** [MUST] A content surface shall support its selected layout mode.
-- **PN-DAT-030** [MUST] Paginated and canvas layouts shall retain their respective ordering and placement information.
+- **PN-DAT-030** [MUST] Paginated and canvas layouts shall retain their respective ordering and placement information. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-DAT-031** [MUST] Relationships shall support predefined and user-defined relationship types.
 - **PN-DAT-032** [MUST] Relationship types shall distinguish directional and non-directional semantics.
 - **PN-DAT-033** [MUST] Non-directional duplicate relationships shall be prevented.
@@ -456,8 +456,8 @@ Priority counts: MUST 271, SHOULD 63, FUTURE 5, BASELINE 4, DEFERRED 4, TBD 4, P
 - **PN-PER-003** [SHOULD] Unused feature modules should be unloaded or kept dormant.
 - **PN-PER-004** [SHOULD] Inactive screens should release unnecessary resources.
 - **PN-PER-005** [MUST] Large documents shall not require loading all content into memory simultaneously.
-- **PN-PER-006** [SHOULD] Images should use appropriately sized previews and thumbnails.
-- **PN-PER-007** [SHOULD] Full-resolution media should be decoded only when required.
+- **PN-PER-006** [SHOULD] Images should use appropriately sized previews and thumbnails. _(Implementation: Tested; Verification: Not Verified)_
+- **PN-PER-007** [SHOULD] Full-resolution media should be decoded only when required. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-PER-008** [SHOULD] Infinite canvases should render visible regions rather than every object.
 - **PN-PER-009** [MUST] Database queries shall support pagination where result sets can become large. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-PER-010** [MUST] Search and indexing shall avoid unnecessary full-database materialisation.

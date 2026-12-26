@@ -37,7 +37,7 @@ resize and overlap.
 
 | Step | What you get |
 |---|---|
-| 1 | Pictures from files or the phone's gallery, placed anywhere |
+| 1 | Pictures from files or the phone's gallery, placed anywhere. **Built** on branch `s1-pictures` (2026-12-26). |
 | 2 | A reading view on the phone: the boxes in one readable column. A button shows the whole page, and you can zoom. |
 | 3 | A drawing box, with pen colours, thickness and an eraser |
 | 4 | Cover pictures for notebooks and journal tiles, from the device: a trip photo, or an equation or Newton's face for a calculus notebook (PN-UI-018) |
