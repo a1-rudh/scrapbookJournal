@@ -110,6 +110,16 @@ void main() {
       await tapText(tester, 'Done');
       await tapText(tester, 'Seaside');
       expect(find.byType(ScrapbookPage), findsOneWidget);
+
+      // Nothing is chosen at first. A finger tap on the picture shows its
+      // handles again.
+      expect(find.byTooltip('Move picture'), findsNothing);
+      await tester.ensureVisible(find.bySemanticsLabel('Picture'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.bySemanticsLabel('Picture'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Move picture'), findsOneWidget);
+      expect(find.byTooltip('Resize picture'), findsOneWidget);
     });
   });
 

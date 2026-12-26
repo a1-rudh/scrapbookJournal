@@ -229,17 +229,20 @@ class _ScrapbookPageState extends State<ScrapbookPage> {
           ),
           ('Remove from page', Icons.delete_outline, () => _remove(piece)),
         ],
+        // Any touch or click chooses the picture and shows its handles.
         child: GestureDetector(
           onTap: () => widget.onSelect(piece.id),
-          // A finger drags the page instead, so that it can scroll.
-          supportedDevices: const {PointerDeviceKind.mouse},
-          onPanStart: (_) => widget.onSelect(piece.id),
-          onPanUpdate: (details) =>
-              move(details.delta.dx / scale, details.delta.dy / scale),
-          child: _Photo(
-            pages: _draft.data.pages,
-            piece: piece,
-            pixelsWide: placement.width * scale,
+          child: GestureDetector(
+            // A finger drags the page instead, so that it can scroll.
+            supportedDevices: const {PointerDeviceKind.mouse},
+            onPanStart: (_) => widget.onSelect(piece.id),
+            onPanUpdate: (details) =>
+                move(details.delta.dx / scale, details.delta.dy / scale),
+            child: _Photo(
+              pages: _draft.data.pages,
+              piece: piece,
+              pixelsWide: placement.width * scale,
+            ),
           ),
         ),
       ),
