@@ -231,6 +231,9 @@ void main() {
       final box = layout.boxes.single;
       expect(box.text, 'In a box');
       expect(box.placement.y, greaterThan(layout.writing!.y));
+      // Right below the short writing, not below the 14 empty lines of the
+      // plain page, which go when the page turns into a scrapbook page.
+      expect(box.placement.y, lessThan(layout.writing!.y + 8 * 28));
       expect((await theEntry()).text, 'Main');
     });
 

@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:math';
 import 'dart:ui';
 
+import 'package:flutter/rendering.dart' show RenderEditable;
 import 'package:material_ui/material_ui.dart';
 import 'package:notebook_core/notebook_core.dart';
 
@@ -190,12 +192,33 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
     setState(() => _selected = box.id);
   }
 
-  /// How far down the writing reaches now, in page units.
+  /// How far down the writing reaches, in page units, once the page is a
+  /// scrapbook page.
+  ///
+  /// A plain page shows at least [_plainLines] lines, but on a scrapbook page
+  /// the writing shrinks to its text (at least [_scrapbookLines] lines). So on
+  /// a plain page the empty lines that will go are left out.
   double _textBottom() {
     if (_scrapbookKey.currentState case final page?) return page.textBottom();
     final box = _writingKey.currentContext?.findRenderObject();
-    final height = box is RenderBox && box.hasSize ? box.size.height : 0.0;
+    if (box is! RenderBox || !box.hasSize) return PageLayout.firstWritingTop;
+    var height = box.size.height;
+    if (_editableIn(box) case final editable?) {
+      final line = editable.preferredLineHeight;
+      final end = editable.getLocalRectForCaret(
+        TextPosition(offset: editable.plainText.length),
+      );
+      final used = max(1, (end.bottom / line).ceil());
+      height -= (max(_plainLines, used) - max(_scrapbookLines, used)) * line;
+    }
     return PageLayout.firstWritingTop + height;
+  }
+
+  static RenderEditable? _editableIn(RenderObject object) {
+    if (object is RenderEditable) return object;
+    RenderEditable? found;
+    object.visitChildren((child) => found ??= _editableIn(child));
+    return found;
   }
 
   Future<void> _showTools() => showModalBottomSheet<void>(
@@ -370,8 +393,11 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
                 ScrapbookPage(
                   key: _scrapbookKey,
                   draft: _draft,
-                  writing: (style) =>
-                      _textField(context, minLines: 4, style: style),
+                  writing: (style) => _textField(
+                    context,
+                    minLines: _scrapbookLines,
+                    style: style,
+                  ),
                   scale: _scale,
                   onZoom: (scale) => setState(() => _scale = scale),
                   onPinch: (isPinching) =>
@@ -418,9 +444,13 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
     ),
   );
 
+  /// The fewest lines the writing shows, on a plain page and on a scrapbook
+  /// page.
+  static const _plainLines = 14, _scrapbookLines = 4;
+
   Widget _textField(
     BuildContext context, {
-    int minLines = 14,
+    int minLines = _plainLines,
     BoxStyle style = const BoxStyle(),
   }) => TextBoxField(
     key: _writingKey,
