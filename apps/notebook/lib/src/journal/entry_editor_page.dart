@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:notebook_core/notebook_core.dart';
 
 import '../data/app_data.dart';
+import '../pictures/picture_files.dart';
+import '../pictures/picture_import.dart';
 import '../shell/confirm_leaving.dart';
 import '../shell/save_shortcut.dart';
 import '../theme/paper_sheet.dart';
@@ -13,6 +15,7 @@ import 'date_text.dart';
 import 'entry_draft.dart';
 import 'entry_tools.dart';
 import 'mood_look.dart';
+import 'scrapbook_page.dart';
 
 /// Opens [entry] for editing, or a new entry if [entry] is null.
 ///
@@ -65,6 +68,16 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
 
   late final AppLifecycleListener _lifecycle;
   bool _isLeaving = false;
+
+  /// The writing's paper, which moves into a box on a scrapbook page. The key
+  /// keeps the cursor where it is when it moves, and measures it.
+  final _writingKey = GlobalKey();
+
+  /// Whether a scrapbook page is shrunk to fit the screen.
+  bool _fitToWidth = true;
+
+  /// The picture whose handles show.
+  EntityId? _selected;
 
   @override
   void initState() {
@@ -143,6 +156,37 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
         : 'Put in "${notebook.name}"';
   }
 
+  /// Lets the user choose a picture and puts it on the page, below
+  /// everything else.
+  Future<void> _addPicture() async {
+    final files = widget.data.pictureFiles;
+    if (files == null) return;
+    final messenger = ScaffoldMessenger.of(context);
+    void tell(String message) => messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+    try {
+      final chosen = await files.choose();
+      if (chosen == null || !mounted) return;
+      final picture = await keepPicture(widget.data.pages, chosen);
+      if (!mounted || _draft.isDisposed) return;
+      final piece = _draft.addPicture(picture, writingHeight: _writingHeight());
+      setState(() => _selected = piece.id);
+    } on PictureTooBig {
+      tell("That picture is larger than 50 MB, so it can't be added");
+    } on NotAPicture {
+      tell("That file isn't a picture MindScribe can show");
+    } on Exception {
+      tell("The picture couldn't be added");
+    }
+  }
+
+  /// How tall the writing is now, in page units.
+  double _writingHeight() {
+    final box = _writingKey.currentContext?.findRenderObject();
+    return box is RenderBox && box.hasSize ? box.size.height : 0;
+  }
+
   Future<void> _showTools() => showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
@@ -190,6 +234,22 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
                     ? saveState
                     : Text(_draft.isNew ? 'New entry' : 'Edit entry'),
                 actions: [
+                  if (_draft.layout.isScrapbook &&
+                      width < Placement.pageWidth + 48)
+                    IconButton(
+                      tooltip: _fitToWidth ? 'Actual size' : 'Fit to screen',
+                      icon: Icon(
+                        _fitToWidth ? Icons.zoom_in : Icons.fit_screen_outlined,
+                      ),
+                      onPressed: () =>
+                          setState(() => _fitToWidth = !_fitToWidth),
+                    ),
+                  if (widget.data.pictureFiles != null)
+                    IconButton(
+                      tooltip: 'Add picture',
+                      icon: const Icon(Icons.add_photo_alternate_outlined),
+                      onPressed: _draft.hasLoadedLayout ? _addPicture : null,
+                    ),
                   if (!isNarrow && saveState != null) ...[
                     saveState,
                     const SizedBox(width: 12),
@@ -272,24 +332,37 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
     ),
   );
 
-  Widget _page(BuildContext context, {required bool hasSideTools}) =>
-      SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 760),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (!hasSideTools) _toolsButton(context),
-                _titleField(context),
-                const SizedBox(height: 16),
+  Widget _page(BuildContext context, {required bool hasSideTools}) {
+    final isScrapbook = _draft.layout.isScrapbook;
+    return SingleChildScrollView(
+      padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
+      child: Center(
+        child: ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: isScrapbook ? Placement.pageWidth : 760,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (!hasSideTools) _toolsButton(context),
+              _titleField(context),
+              const SizedBox(height: 16),
+              if (isScrapbook)
+                ScrapbookPage(
+                  draft: _draft,
+                  writing: _textField(context, minLines: 4),
+                  fitToWidth: _fitToWidth,
+                  selected: _selected,
+                  onSelect: (id) => setState(() => _selected = id),
+                )
+              else
                 _textField(context),
-              ],
-            ),
+            ],
           ),
         ),
-      );
+      ),
+    );
+  }
 
   /// Sums up what the entry is about, and opens the tools to change it.
   Widget _toolsButton(BuildContext context) {
@@ -321,17 +394,18 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
     ),
   );
 
-  Widget _textField(BuildContext context) {
+  Widget _textField(BuildContext context, {int minLines = 14}) {
     final style = (Theme.of(context).textTheme.bodyLarge ?? const TextStyle())
         .copyWith(fontSize: _fontSize, height: _lineHeight / _fontSize);
     return PaperSheet(
+      key: _writingKey,
       // Keeps the writing on the lines when the device uses larger text.
       lineSpacing:
           MediaQuery.textScalerOf(context).scale(_fontSize) * style.height!,
       child: TextField(
         controller: _draft.text,
         autofocus: _draft.isNew,
-        minLines: 14,
+        minLines: minLines,
         maxLines: null,
         style: style,
         strutStyle: StrutStyle.fromTextStyle(style, forceStrutHeight: true),

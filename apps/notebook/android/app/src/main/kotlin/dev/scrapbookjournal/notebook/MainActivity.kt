@@ -7,11 +7,14 @@ import io.flutter.plugin.common.MethodChannel
 
 class MainActivity : FlutterActivity() {
     private val backupFiles = BackupFiles(this)
+    private val pictureFiles = PictureFiles(this)
 
     @Deprecated("The newer way needs another kind of activity than Flutter's.")
     @Suppress("DEPRECATION")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
-        if (!backupFiles.onActivityResult(requestCode, resultCode, data)) {
+        if (!backupFiles.onActivityResult(requestCode, resultCode, data) &&
+            !pictureFiles.onActivityResult(requestCode, resultCode, data)
+        ) {
             super.onActivityResult(requestCode, resultCode, data)
         }
     }
@@ -20,6 +23,8 @@ class MainActivity : FlutterActivity() {
         super.configureFlutterEngine(flutterEngine)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "mindscribe/backup_files")
             .setMethodCallHandler(backupFiles)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "mindscribe/picture_files")
+            .setMethodCallHandler(pictureFiles)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "mindscribe/device_lock")
             .setMethodCallHandler { call, result ->
                 try {
