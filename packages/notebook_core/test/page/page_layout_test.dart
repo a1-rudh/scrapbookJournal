@@ -11,14 +11,11 @@ void main() {
 
   group('PN-EDT-007 adding a picture makes a scrapbook page', () {
     test('a plain page gets a writing box and the picture below it', () {
-      final layout = PageLayout.plain.withPicture(
-        picture(),
-        writingHeight: 300,
-      );
+      final layout = PageLayout.plain.withPicture(picture(), textBottom: 300);
       expect(layout.isScrapbook, isTrue);
       final writing = layout.writing!;
       final piece = layout.pictures.single.placement;
-      expect(piece.y, greaterThan(writing.y + 300));
+      expect(piece.y, greaterThan(300));
       expect(piece.width, PageLayout.newPictureWidth);
       // The picture keeps its shape.
       expect(piece.width / piece.height, closeTo(1.5, 1e-9));
@@ -28,14 +25,14 @@ void main() {
     test('a small picture keeps its own size', () {
       final layout = PageLayout.plain.withPicture(
         picture(width: 100, height: 50),
-        writingHeight: 0,
+        textBottom: 0,
       );
       expect(layout.pictures.single.placement.width, 100);
     });
 
     test('the next picture goes below the last', () {
-      final first = PageLayout.plain.withPicture(picture(), writingHeight: 100);
-      final second = first.withPicture(picture(), writingHeight: 100);
+      final first = PageLayout.plain.withPicture(picture(), textBottom: 100);
+      final second = first.withPicture(picture(), textBottom: 100);
       expect(
         second.pictures.last.placement.y,
         greaterThan(first.pictures.single.placement.bottom),
@@ -45,8 +42,8 @@ void main() {
     test('the same picture twice is two pieces (PN-DAT-022)', () {
       final shared = picture();
       final layout = PageLayout.plain
-          .withPicture(shared, writingHeight: 0)
-          .withPicture(shared, writingHeight: 0);
+          .withPicture(shared, textBottom: 0)
+          .withPicture(shared, textBottom: 0);
       expect(layout.pictures.map((piece) => piece.pictureId).toSet(), {
         shared.id,
       });
@@ -78,8 +75,8 @@ void main() {
   group('PN-EDT-009 stacking order', () {
     test('front and back', () {
       var layout = PageLayout.plain
-          .withPicture(picture(), writingHeight: 0)
-          .withPicture(picture(), writingHeight: 0);
+          .withPicture(picture(), textBottom: 0)
+          .withPicture(picture(), textBottom: 0);
       final [first, second] = layout.pictures;
       layout = layout.bringToFront(first.id);
       int z(EntityId id) =>
@@ -96,9 +93,99 @@ void main() {
     });
   });
 
+  group('PN-EDT-007 text boxes', () {
+    test('a box goes below everything, as wide as the writing', () {
+      final layout = PageLayout.plain
+          .withPicture(picture(), textBottom: 100)
+          .withTextBox(textBottom: 100);
+      expect(layout.isScrapbook, isTrue);
+      final box = layout.boxes.single;
+      expect(
+        box.placement.y,
+        greaterThan(layout.pictures.single.placement.bottom),
+      );
+      expect(box.placement.width, layout.writing!.width);
+      expect(box.placement.height, 0, reason: 'it grows with its text');
+      expect(box.text, '');
+      expect(box.style, const BoxStyle());
+      expect(box.placement.z, greaterThan(layout.pictures.single.placement.z));
+    });
+
+    test('a box added by double-tapping starts where it was tapped', () {
+      final layout = PageLayout.plain.withTextBox(
+        textBottom: 0,
+        at: (x: 700, y: 500),
+      );
+      final box = layout.boxes.single.placement;
+      expect(box.width, PageLayout.newBoxWidth);
+      // Kept on the page.
+      expect(
+        (box.x, box.y),
+        (Placement.pageWidth - PageLayout.newBoxWidth, 500),
+      );
+    });
+
+    test('text, look and name change; the rest stays', () {
+      var layout = PageLayout.plain.withTextBox(textBottom: 0);
+      final box = layout.boxes.single;
+      layout = layout.updateBox(
+        box
+            .withText('print(1)')
+            .withStyle(
+              const BoxStyle().withLook(BoxLook.code).withLabel(' Python '),
+            ),
+      );
+      final changed = layout.boxes.single;
+      expect(changed.text, 'print(1)');
+      expect(
+        changed.style,
+        const BoxStyle(look: BoxLook.code, label: 'Python'),
+      );
+      expect((changed.id, changed.placement), (box.id, box.placement));
+
+      layout = layout.styleWriting(const BoxStyle(look: BoxLook.sticky));
+      expect(layout.writingStyle.look, BoxLook.sticky);
+    });
+
+    test('a box can be stacked, removed and put back', () {
+      var layout = PageLayout.plain
+          .withTextBox(textBottom: 0)
+          .withPicture(picture(), textBottom: 0);
+      final box = layout.boxes.single;
+      layout = layout.bringToFront(box.id);
+      expect(
+        layout.boxes.single.placement.z,
+        greaterThan(layout.pictures.single.placement.z),
+      );
+      final without = layout.removeBox(box.id);
+      expect(without.boxes, isEmpty);
+      expect(without.restoreBox(layout.boxes.single), layout);
+    });
+
+    test('BoxLook names are stored and never change', () {
+      expect(BoxLook.values.map((look) => look.name), [
+        'lined',
+        'plain',
+        'code',
+        'sticky',
+      ]);
+    });
+  });
+
+  group('PN-EDT-009 rotating', () {
+    test('turns clockwise and snaps straight near a quarter turn', () {
+      const box = Placement(x: 0, y: 0, width: 100, height: 100);
+      expect(box.rotateTo(30).rotation, 30);
+      expect(box.rotateTo(-30).rotation, 330);
+      expect(box.rotateTo(93).rotation, 90);
+      expect(box.rotateTo(358).rotation, 0);
+      expect(box.rotateTo(30).moveBy(10, 0).rotation, 30);
+    });
+  });
+
   group('PN-DAT-023 taking a picture off the page', () {
     test('can be undone', () {
-      final layout = PageLayout.plain.withPicture(picture(), writingHeight: 0);
+      final layout = PageLayout.plain.withPicture(picture(), textBottom: 0);
       final piece = layout.pictures.single;
       final without = layout.removePiece(piece.id);
       expect(without.pictures, isEmpty);

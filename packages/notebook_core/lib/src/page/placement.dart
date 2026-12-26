@@ -26,7 +26,8 @@ final class Placement {
   /// For the writing, 0 means as tall as the writing needs.
   final double height;
 
-  /// In degrees, clockwise. Not offered yet; kept so nothing is lost later.
+  /// In degrees, clockwise, from 0 up to 360. The box turns around its
+  /// centre.
   final double rotation;
   final int z;
 
@@ -51,18 +52,31 @@ final class Placement {
 
   Placement withZ(int value) => _copy(z: value);
 
+  /// How close to a quarter turn a rotation snaps to it.
+  static const snapDegrees = 5.0;
+
+  /// The same box turned to [degrees] clockwise. Within [snapDegrees] of a
+  /// quarter turn it snaps to it, so a picture can be put straight again.
+  Placement rotateTo(double degrees) {
+    var value = degrees % 360;
+    final quarter = (value / 90).round() * 90.0;
+    if ((value - quarter).abs() <= snapDegrees) value = quarter % 360;
+    return _copy(rotation: value);
+  }
+
   Placement _copy({
     double? x,
     double? y,
     double? width,
     double? height,
+    double? rotation,
     int? z,
   }) => Placement(
     x: x ?? this.x,
     y: y ?? this.y,
     width: width ?? this.width,
     height: height ?? this.height,
-    rotation: rotation,
+    rotation: rotation ?? this.rotation,
     z: z ?? this.z,
   );
 

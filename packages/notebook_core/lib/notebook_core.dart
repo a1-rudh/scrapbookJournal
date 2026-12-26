@@ -18,6 +18,7 @@ export 'src/page/page_layout.dart';
 export 'src/page/page_repository.dart';
 export 'src/page/picture.dart';
 export 'src/page/placement.dart';
+export 'src/page/text_box.dart';
 export 'src/tag/tag.dart';
 export 'src/tag/tag_repository.dart';
 export 'src/trash/trash_repository.dart';

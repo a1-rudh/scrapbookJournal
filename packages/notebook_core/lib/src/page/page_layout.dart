@@ -1,28 +1,39 @@
 import '../identity/entity_id.dart';
 import 'picture.dart';
 import 'placement.dart';
+import 'text_box.dart';
 
 /// How an entry's page is laid out.
 ///
-/// An entry starts as plain writing. Adding a picture turns it into a
-/// scrapbook page: the writing becomes a box, and every box can be moved,
-/// resized and stacked (ADR-0005, owner's choice of 2026-12-13). The page is
-/// [Placement.pageWidth] wide and grows downwards (owner's choice of
-/// 2026-12-27).
+/// An entry starts as plain writing. Adding a picture or a text box turns it
+/// into a scrapbook page: the writing becomes a box, and every box can be
+/// moved, resized and stacked (ADR-0005, owner's choices of 2026-12-13 and
+/// 2026-12-27). The page is [Placement.pageWidth] wide and grows downwards.
 ///
 /// Like an entry, a layout never changes in place: each method returns a new
 /// one.
 final class PageLayout {
-  const PageLayout({this.writing, this.pictures = const []});
+  const PageLayout({
+    this.writing,
+    this.writingStyle = const BoxStyle(),
+    this.boxes = const [],
+    this.pictures = const [],
+  });
 
   /// Plain writing, with no boxes.
   static const plain = PageLayout();
 
-  /// Where the writing box is, or null on a plain page.
+  /// Where the entry's own writing is, or null on a plain page.
   final Placement? writing;
 
-  /// The pictures, in no particular order. [Placement.z] says which is in
-  /// front.
+  /// How the entry's own writing looks.
+  final BoxStyle writingStyle;
+
+  /// Other boxes of writing, in the order they were added.
+  final List<TextBox> boxes;
+
+  /// The pictures, in the order they were added. [Placement.z] says which is
+  /// in front.
   final List<PicturePiece> pictures;
 
   bool get isScrapbook => writing != null;
@@ -35,25 +46,39 @@ final class PageLayout {
     height: 0,
   );
 
+  /// How far down a plain page's writing starts once it becomes a box, so
+  /// that its bottom is this plus its height.
+  static double get firstWritingTop => _firstWriting.y;
+
   /// How wide a new picture is, unless it is smaller than that.
   static const newPictureWidth = 360.0;
+
+  /// How wide a text box added by double-tapping is.
+  static const newBoxWidth = 320.0;
   static const _gap = 24.0;
+
+  PageLayout _copy({
+    Placement? writing,
+    BoxStyle? writingStyle,
+    List<TextBox>? boxes,
+    List<PicturePiece>? pictures,
+  }) => PageLayout(
+    writing: writing ?? this.writing ?? _firstWriting,
+    writingStyle: writingStyle ?? this.writingStyle,
+    boxes: boxes ?? this.boxes,
+    pictures: pictures ?? this.pictures,
+  );
 
   /// Adds [picture] below everything else, in front, and makes this a
   /// scrapbook page if it wasn't one.
   ///
-  /// The writing box grows with its writing, so its height isn't stored. Pass
-  /// how tall it is now as [writingHeight].
+  /// Writing grows with its text, so its height isn't stored. Pass how far down
+  /// the lowest writing reaches now, in page units, as [textBottom].
   PageLayout withPicture(
     Picture picture, {
-    required double writingHeight,
+    required double textBottom,
     EntityId? pieceId,
   }) {
-    final writing = this.writing ?? _firstWriting;
-    final bottoms = [
-      writing.y + writingHeight,
-      for (final piece in pictures) piece.placement.bottom,
-    ];
     final width = picture.width
         .toDouble()
         .clamp(Placement.minSize, newPictureWidth)
@@ -64,29 +89,83 @@ final class PageLayout {
       aspectRatio: picture.aspectRatio,
       placement: Placement(
         x: (Placement.pageWidth - width) / 2,
-        y: bottoms.reduce((a, b) => a > b ? a : b) + _gap,
+        y: _below(textBottom),
         width: width,
         height: width / picture.aspectRatio,
-        z: _topZ(writing) + 1,
+        z: _topZ + 1,
       ),
     );
-    return PageLayout(writing: writing, pictures: [...pictures, piece]);
+    return _copy(pictures: [...pictures, piece]);
+  }
+
+  /// Adds an empty text box, in front, and makes this a scrapbook page if it
+  /// wasn't one.
+  ///
+  /// With [at], the box's top left is there. Otherwise it goes below
+  /// everything else, as wide as the first writing box; [textBottom] is as
+  /// for [withPicture].
+  PageLayout withTextBox({
+    required double textBottom,
+    ({double x, double y})? at,
+    EntityId? boxId,
+  }) {
+    final width = at == null ? _firstWriting.width : newBoxWidth;
+    final box = TextBox(
+      id: boxId ?? EntityId.generate(),
+      placement: Placement(
+        x: (at?.x ?? _firstWriting.x)
+            .clamp(0, Placement.pageWidth - width)
+            .toDouble(),
+        y: at == null
+            ? _below(textBottom)
+            : at.y.clamp(0, double.infinity).toDouble(),
+        width: width,
+        height: 0,
+        z: _topZ + 1,
+      ),
+    );
+    return _copy(boxes: [...boxes, box]);
+  }
+
+  /// Where something added below everything else goes.
+  double _below(double textBottom) {
+    final bottoms = [
+      textBottom,
+      for (final piece in pictures) piece.placement.bottom,
+    ];
+    return bottoms.reduce((a, b) => a > b ? a : b) + _gap;
   }
 
   /// Moves or resizes the writing box.
-  PageLayout placeWriting(Placement placement) =>
-      PageLayout(writing: placement, pictures: pictures);
+  PageLayout placeWriting(Placement placement) => _copy(writing: placement);
+
+  /// Changes how the entry's own writing looks.
+  PageLayout styleWriting(BoxStyle style) => _copy(writingStyle: style);
+
+  /// Replaces the box with the same id as [box].
+  PageLayout updateBox(TextBox box) =>
+      _copy(boxes: [for (final old in boxes) old.id == box.id ? box : old]);
+
+  /// Takes the box with [boxId] off the page.
+  PageLayout removeBox(EntityId boxId) => _copy(
+    boxes: [
+      for (final box in boxes)
+        if (box.id != boxId) box,
+    ],
+  );
+
+  /// Puts back a box taken off with [removeBox].
+  PageLayout restoreBox(TextBox box) =>
+      _copy(boxes: [...removeBox(box.id).boxes, box]);
 
   /// Replaces the piece with the same id as [piece].
-  PageLayout updatePiece(PicturePiece piece) => PageLayout(
-    writing: writing,
+  PageLayout updatePiece(PicturePiece piece) => _copy(
     pictures: [for (final old in pictures) old.id == piece.id ? piece : old],
   );
 
   /// Takes the piece with [pieceId] off the page. Its picture is kept, so
   /// that [restorePiece] can put it back (PN-DAT-023, PN-DAT-024).
-  PageLayout removePiece(EntityId pieceId) => PageLayout(
-    writing: writing,
+  PageLayout removePiece(EntityId pieceId) => _copy(
     pictures: [
       for (final piece in pictures)
         if (piece.id != pieceId) piece,
@@ -94,51 +173,63 @@ final class PageLayout {
   );
 
   /// Puts back a piece taken off with [removePiece].
-  PageLayout restorePiece(PicturePiece piece) => PageLayout(
-    writing: writing,
-    pictures: [...removePiece(piece.id).pictures, piece],
-  );
+  PageLayout restorePiece(PicturePiece piece) =>
+      _copy(pictures: [...removePiece(piece.id).pictures, piece]);
 
-  /// Puts the piece with [pieceId], or the writing if it is null, in front of
-  /// everything else (PN-EDT-009).
-  PageLayout bringToFront(EntityId? pieceId) =>
-      _setZ(pieceId, (writing) => _topZ(writing) + 1);
+  /// Puts the box or piece with [id], or the writing if it is null, in front
+  /// of everything else (PN-EDT-009).
+  PageLayout bringToFront(EntityId? id) => _setZ(id, _topZ + 1);
 
-  /// Puts the piece with [pieceId], or the writing if it is null, behind
+  /// Puts the box or piece with [id], or the writing if it is null, behind
   /// everything else.
-  PageLayout sendToBack(EntityId? pieceId) =>
-      _setZ(pieceId, (writing) => _bottomZ(writing) - 1);
+  PageLayout sendToBack(EntityId? id) => _setZ(id, _bottomZ - 1);
 
-  PageLayout _setZ(EntityId? pieceId, int Function(Placement writing) zFor) {
+  PageLayout _setZ(EntityId? id, int z) {
     final writing = this.writing;
     if (writing == null) return this;
-    final z = zFor(writing);
-    if (pieceId == null) return placeWriting(writing.withZ(z));
-    final piece = pictures.where((piece) => piece.id == pieceId).firstOrNull;
-    if (piece == null) return this;
-    return updatePiece(piece.place(piece.placement.withZ(z)));
+    if (id == null) return placeWriting(writing.withZ(z));
+    for (final box in boxes) {
+      if (box.id == id) return updateBox(box.place(box.placement.withZ(z)));
+    }
+    for (final piece in pictures) {
+      if (piece.id == id) {
+        return updatePiece(piece.place(piece.placement.withZ(z)));
+      }
+    }
+    return this;
   }
 
-  Iterable<int> _zs(Placement writing) => [
-    writing.z,
+  Iterable<int> get _zs => [
+    ?writing?.z,
+    for (final box in boxes) box.placement.z,
     for (final piece in pictures) piece.placement.z,
   ];
 
-  int _topZ(Placement writing) => _zs(writing).reduce((a, b) => a > b ? a : b);
+  int get _topZ => _zs.fold(0, (a, b) => a > b ? a : b);
 
-  int _bottomZ(Placement writing) =>
-      _zs(writing).reduce((a, b) => a < b ? a : b);
+  int get _bottomZ => _zs.fold(0, (a, b) => a < b ? a : b);
 
   @override
-  bool operator ==(Object other) {
-    if (other is! PageLayout || other.writing != writing) return false;
-    if (other.pictures.length != pictures.length) return false;
-    for (var i = 0; i < pictures.length; i++) {
-      if (other.pictures[i] != pictures[i]) return false;
+  bool operator ==(Object other) =>
+      other is PageLayout &&
+      other.writing == writing &&
+      other.writingStyle == writingStyle &&
+      _same(other.boxes, boxes) &&
+      _same(other.pictures, pictures);
+
+  static bool _same(List<Object> a, List<Object> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
     }
     return true;
   }
 
   @override
-  int get hashCode => Object.hash(writing, Object.hashAll(pictures));
+  int get hashCode => Object.hash(
+    writing,
+    writingStyle,
+    Object.hashAll(boxes),
+    Object.hashAll(pictures),
+  );
 }
