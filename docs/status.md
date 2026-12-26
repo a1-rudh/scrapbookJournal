@@ -7,18 +7,20 @@ the next session, in any tool, can pick up without the previous chat.
 The project was set up in a claude.ai chat that can't be moved into VS Code.
 Everything that chat decided is recorded here and in `docs/`.
 
-_Last updated: 2026-12-26_
+_Last updated: 2026-12-26 (scrapbook step 1)_
 
 ## Current phase
 
 - **P0 (requirements, architecture, threat model, repository): done.** Merged
   in PR #1.
 - **P1 (application shell and dashboard): done.** Merged in PRs #3 to #6.
-- **P2 (saving): done** once step 6 is merged. Steps 1 to 5 are merged (PRs #7
-  to #10). Step 6 is on branch `p2-speed`. The plan is in `docs/roadmap.md`.
+- **P2 (saving): done.** Merged in PRs #7 to #11.
+- **Scrapbook pages stage:** step 1 (pictures) is built on branch
+  `s1-pictures`. The plan is in `docs/roadmap.md`.
 - **ADR-0002 (Flutter) is Accepted (provisional).** ADRs 0001, 0003 to
   0006 and 0008 are **Accepted**. ADR-0007 (passwords) is still **Proposed**, apart from how
-  the key is kept until P6.
+  the key is kept until P6. ADR-0009 (pictures in the database) is
+  **Proposed** until the owner accepts it.
 
 ## P1 plan
 
@@ -62,14 +64,41 @@ Owner's choices for P1:
 
 ## Next step
 
-**First finish P2 step 6 (speed and memory)**, on branch `p2-speed`. The
-fixes, tests and results (ADR-0002) are done, and the PC and phone have the new
-version. Still to do: check GitHub's results, then open the pull request page.
+**Scrapbook step 1 (pictures) is in PR #12**, waiting for the owner to merge.
+The PC and phone have it, and a phone photo shows the right way up. After the
+owner tried it, two fixes were added: a finger tap chooses a picture again, and
+pinching with two fingers zooms the page on a phone.
 
-**After that:** the scrapbook pages stage (`docs/roadmap.md`), starting with
-pictures placed anywhere on a page. Plan it with the owner first.
+Step 1 (owner's choices of 2026-12-26):
 
-Step 6 (2026-12-26):
+- Pictures come from files (Windows) or the photo picker (Android) only. No
+  camera, pasting or dragging in yet.
+- A scrapbook page is 800 units wide and grows downwards. Narrow windows fit it
+  to the screen; a button shows it at actual size, scrolling sideways.
+- Adding a picture puts it below everything else, up to 360 wide. Handles move
+  and resize it; its "..." menu has Bring to front, Send to back and Remove
+  from page (with Undo). The writing box has the same handles, drawn faintly.
+- Pictures are stored unchanged inside the encrypted database, up to 50 MB each
+  (ADR-0009). Schema version 5 adds the `attachments` table. The real notes
+  are upgraded the first time the new app opens them.
+
+**Next: scrapbook step 1b, text boxes and rotation** (owner's choices of
+2026-12-27), on a new branch after PR #12 is merged:
+
+- Text typed on lines that a picture covers was hidden. So a page holds
+  several text boxes, each moved and resized like a picture, instead of one
+  writing box. A plain entry still looks like one lined page.
+- Add a box with an "Add text box" button, or by double-tapping (double-clicking)
+  an empty spot.
+- Each box has a look. The first is lined paper. The owner mentioned a code
+  look for programming notes; confirm which looks to add after lined paper.
+- Pictures can be rotated (`Placement.rotation` is already stored).
+- Drawing (step 3) happens anywhere on the page, not in a box.
+- Before coding: add requirements for text box looks and drawing anywhere
+  (PN-DEV-013), and decide how an entry's text (cards, word count, search) is
+  made from several boxes, probably joined in reading order.
+
+P2 Step 6 (2026-12-26):
 
 - The freeze when jumping from the oldest entry to the newest is fixed. It was
   about 1 second on both devices with 1,000 entries.

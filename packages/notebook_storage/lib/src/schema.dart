@@ -30,7 +30,7 @@ void updateSchema(Database database, {int? upTo}) {
   }
 }
 
-const _steps = [_version1, _version2, _version3, _version4];
+const _steps = [_version1, _version2, _version3, _version4, _version5];
 
 const _version1 = '''
 -- Everything that has a permanent id (PN-DAT-001, PN-DAT-004). References
@@ -157,4 +157,20 @@ CREATE TABLE collection_items (
   PRIMARY KEY (collection_id, item_id)
 ) WITHOUT ROWID, STRICT;
 CREATE INDEX collections_of_item ON collection_items (item_id);
+''';
+
+const _version5 = '''
+-- Pictures, kept exactly as they were imported (PN-DAT-019, PN-DAT-020), in
+-- the encrypted database like everything else (PN-SEC-003, ADR-0009). A
+-- picture block's payload names the picture it shows, so one picture can be
+-- on several pages (PN-DAT-022). Large values are stored better with a rowid,
+-- so this table has one.
+CREATE TABLE attachments (
+  id TEXT NOT NULL UNIQUE REFERENCES entities (id),
+  media_type TEXT NOT NULL,
+  width INTEGER NOT NULL,
+  height INTEGER NOT NULL,
+  added_at INTEGER NOT NULL,
+  bytes BLOB NOT NULL
+) STRICT;
 ''';

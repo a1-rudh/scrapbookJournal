@@ -76,6 +76,7 @@ Future<AppData> _openData() async {
     tags: SqlTagRepository(vault.database),
     collections: SqlCollectionRepository(vault.database),
     trash: SqlTrashRepository(vault.database),
+    pages: SqlPageRepository(vault.database),
     keepsNotes: true,
   );
 }

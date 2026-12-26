@@ -1,0 +1,265 @@
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:notebook_core/notebook_core.dart';
+import 'package:notebook_storage/notebook_storage.dart';
+import 'package:notebook_storage/src/connection.dart';
+import 'package:notebook_storage/src/schema.dart';
+import 'package:sqlite3/sqlite3.dart';
+import 'package:test/test.dart';
+
+import 'fake_device_lock.dart';
+
+void main() {
+  late Directory folder;
+  late Vault vault;
+  late SqlJournalRepository journal;
+  late SqlPageRepository pages;
+  late SqlTrashRepository trash;
+
+  Future<void> open() async {
+    vault = await Vault.open(folder, FakeDeviceLock());
+    journal = SqlJournalRepository(vault.database);
+    pages = SqlPageRepository(vault.database);
+    trash = SqlTrashRepository(vault.database);
+  }
+
+  Future<void> reopen() async {
+    vault.close();
+    await open();
+  }
+
+  setUp(() async {
+    folder = Directory.systemTemp.createTempSync('pages_test');
+    await open();
+  });
+  tearDown(() {
+    vault.close();
+    folder.deleteSync(recursive: true);
+  });
+
+  /// Made-up bytes. The storage doesn't look inside a picture.
+  Uint8List bytes(int seed, [int length = 3000]) =>
+      Uint8List.fromList([for (var i = 0; i < length; i++) (i * seed) % 256]);
+
+  Future<Picture> addPicture(int seed) => pages.addPicture(
+    bytes(seed),
+    mediaType: 'image/jpeg',
+    width: 1200,
+    height: 800,
+  );
+
+  int count(String sql) =>
+      vault.database.select(sql).single.values.single! as int;
+
+  /// The moment of the latest change to anything that is part of [entry].
+  int lastChange(JournalEntry entry) => count('''
+    SELECT max(c.changed_at) FROM changes c WHERE c.entity_id IN (
+      SELECT id FROM surfaces WHERE owner_id = '${entry.id}'
+      UNION SELECT b.id FROM blocks b JOIN surfaces s ON s.id = b.surface_id
+      WHERE s.owner_id = '${entry.id}')''');
+
+  group('PN-DAT-030 a scrapbook page keeps its layout', () {
+    test('PN-DAT-020 and its pictures, exactly as they were added', () async {
+      final entry = JournalEntry.create(title: 'Trip', text: 'Sea');
+      await journal.save(entry);
+      final picture = await addPicture(7);
+      final layout = PageLayout.plain
+          .withPicture(picture, writingHeight: 120)
+          .placeWriting(
+            const Placement(x: 10, y: 20, width: 500, height: 0, z: 3),
+          );
+      await pages.saveLayout(entry.id, layout);
+      await reopen();
+
+      expect(await pages.layoutOf(entry.id), layout);
+      expect(await pages.pictureBytes(picture.id), bytes(7));
+      // The writing is untouched.
+      final found = (await journal.find(entry.id))!;
+      expect((found.title, found.text), ('Trip', 'Sea'));
+    });
+
+    test('an entry without pictures is plain writing', () async {
+      final entry = JournalEntry.create(text: 'Just words');
+      await journal.save(entry);
+      expect(await pages.layoutOf(entry.id), PageLayout.plain);
+      expect(await pages.layoutOf(EntityId.generate()), PageLayout.plain);
+      expect(await pages.pictureBytes(EntityId.generate()), isNull);
+    });
+
+    test('an entry must be saved first', () async {
+      await expectLater(
+        pages.saveLayout(
+          EntityId.generate(),
+          PageLayout.plain.withPicture(await addPicture(1), writingHeight: 0),
+        ),
+        throwsStateError,
+      );
+    });
+
+    test('moving a picture changes only it', () async {
+      final entry = JournalEntry.create(text: 'Words');
+      await journal.save(entry);
+      final layout = PageLayout.plain
+          .withPicture(await addPicture(1), writingHeight: 0)
+          .withPicture(await addPicture(2), writingHeight: 0);
+      await pages.saveLayout(entry.id, layout);
+      Map<Object?, Object?> versions() => {
+        for (final row in vault.database.select(
+          "SELECT id, version FROM entities WHERE type IN ('block', 'surface')",
+        ))
+          row['id']: row['version'],
+      };
+      final before = versions();
+
+      // Saving the same layout again changes nothing.
+      await pages.saveLayout(entry.id, layout);
+      expect(versions(), before);
+
+      final moved = layout.pictures.first;
+      await pages.saveLayout(
+        entry.id,
+        layout.updatePiece(moved.place(moved.placement.moveBy(30, 40))),
+      );
+      final after = versions();
+      expect(
+        [
+          for (final id in after.keys)
+            if (after[id] != before[id]) id,
+        ],
+        ['${moved.id}'],
+      );
+    });
+  });
+
+  group('PN-DAT-023 taking a picture off a page', () {
+    test('keeps the picture and counts as a change', () async {
+      final entry = JournalEntry.create(text: 'Words');
+      await journal.save(entry);
+      final picture = await addPicture(3);
+      final layout = PageLayout.plain.withPicture(picture, writingHeight: 0);
+      await pages.saveLayout(entry.id, layout);
+      final before = lastChange(entry);
+      await Future<void>.delayed(const Duration(milliseconds: 2));
+
+      await pages.saveLayout(
+        entry.id,
+        layout.removePiece(layout.pictures.single.id),
+      );
+      expect((await pages.layoutOf(entry.id)).pictures, isEmpty);
+      expect(await pages.pictureBytes(picture.id), isNotNull);
+      expect(lastChange(entry), greaterThan(before));
+    });
+  });
+
+  group('PN-DAT-024 deleting for good', () {
+    test('removes pictures no page uses, and keeps shared ones', () async {
+      final kept = JournalEntry.create(text: 'Kept');
+      final gone = JournalEntry.create(text: 'Gone');
+      await journal.save(kept);
+      await journal.save(gone);
+      final shared = await addPicture(1);
+      final own = await addPicture(2);
+      await pages.saveLayout(
+        kept.id,
+        PageLayout.plain.withPicture(shared, writingHeight: 0),
+      );
+      await pages.saveLayout(
+        gone.id,
+        PageLayout.plain
+            .withPicture(shared, writingHeight: 0)
+            .withPicture(own, writingHeight: 0),
+      );
+
+      await trash.trashEntry(gone.id);
+      // In the trash, its pictures are still there.
+      expect(await pages.pictureBytes(own.id), isNotNull);
+
+      await trash.deleteForever(gone.id);
+      expect(await pages.pictureBytes(own.id), isNull);
+      expect(await pages.pictureBytes(shared.id), isNotNull);
+      expect(
+        count(
+          "SELECT count(*) FROM entities WHERE id = '${own.id}' "
+          "AND state = 'purged'",
+        ),
+        1,
+      );
+      expect(vault.database.select('PRAGMA foreign_key_check'), isEmpty);
+    });
+  });
+
+  test(
+    'PN-SEC-003 PN-DAT-019 a picture is encrypted and has its own id',
+    () async {
+      final marker = 'A picture nobody else may see. '.codeUnits;
+      final picture = await pages.addPicture(
+        Uint8List.fromList([for (var i = 0; i < 40; i++) ...marker]),
+        mediaType: 'image/png',
+        width: 10,
+        height: 10,
+      );
+      expect(
+        vault.database.select('SELECT type FROM entities WHERE id = ?', [
+          picture.id.toString(),
+        ]).single['type'],
+        'attachment',
+      );
+      vault.close();
+
+      for (final file in folder.listSync().whereType<File>()) {
+        final text = String.fromCharCodes(file.readAsBytesSync());
+        expect(text, isNot(contains('nobody else may see')), reason: file.path);
+      }
+      await open();
+    },
+  );
+
+  test('a picture that is too big is refused', () async {
+    await expectLater(
+      pages.addPicture(
+        Uint8List(PageRepository.maxPictureBytes + 1),
+        mediaType: 'image/png',
+        width: 1,
+        height: 1,
+      ),
+      throwsArgumentError,
+    );
+    expect(count('SELECT count(*) FROM attachments'), 0);
+  });
+
+  test('notes from the version before can have pictures', () async {
+    const id = '7d0f5c0e-3a52-4b0e-9d1c-0a4c5a1b2c3d';
+    final lock = FakeDeviceLock();
+    final key = await lock.unlock(
+      File('${folder.path}/${Vault.keyFile}').readAsBytesSync(),
+    );
+    vault.close();
+    final notes = File('${folder.path}/${Vault.databaseFile}')..deleteSync();
+    for (final extra in ['-wal', '-shm']) {
+      final file = File('${notes.path}$extra');
+      if (file.existsSync()) file.deleteSync();
+    }
+    final old = sqlite3.open(notes.path)
+      ..execute('PRAGMA key = "${rawKey(key)}"');
+    updateSchema(old, upTo: 4);
+    old
+      ..execute("INSERT INTO entities (id, type) VALUES ('$id', 'entry')")
+      ..execute(
+        'INSERT INTO entries (id, title, date, created_at) '
+        "VALUES ('$id', 'Old', '2026-12-01', 1)",
+      )
+      ..close();
+
+    await open();
+    final entry = (await journal.find(EntityId.parse(id)))!;
+    expect(entry.title, 'Old');
+    await journal.save(entry.edit(text: 'Now with a picture'));
+    final layout = PageLayout.plain.withPicture(
+      await addPicture(5),
+      writingHeight: 0,
+    );
+    await pages.saveLayout(entry.id, layout);
+    expect(await pages.layoutOf(entry.id), layout);
+  });
+}

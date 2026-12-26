@@ -189,6 +189,7 @@ void main() {
         tags: data.tags,
         collections: data.collections,
         trash: data.trash,
+        pages: data.pages,
         keepsNotes: true,
       );
       await openJournal(tester);

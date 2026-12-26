@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:notebook_core/notebook_core.dart';
 import 'package:notebook_storage/notebook_storage.dart';
@@ -19,7 +20,8 @@ final class _Device {
       tags = SqlTagRepository(vault.database),
       journal = SqlJournalRepository(vault.database),
       collections = SqlCollectionRepository(vault.database),
-      trash = SqlTrashRepository(vault.database);
+      trash = SqlTrashRepository(vault.database),
+      pages = SqlPageRepository(vault.database);
 
   final Directory folder;
   final Vault vault;
@@ -28,6 +30,7 @@ final class _Device {
   final SqlJournalRepository journal;
   final SqlCollectionRepository collections;
   final SqlTrashRepository trash;
+  final SqlPageRepository pages;
 
   Backups get backups => vault.backups;
 
@@ -61,6 +64,7 @@ final class _Device {
       'tags',
       'entries',
       'collections',
+      'attachments',
     ])
       vault.database.select('SELECT * FROM $table ORDER BY id').rows,
     vault.database.select('SELECT * FROM entry_tags').rows,
@@ -213,6 +217,68 @@ void main() {
         ..userVersion = 999
         ..close();
       await expectFails(_fails(BackupProblem.tooNew));
+    });
+  });
+
+  group('PN-SYN-010 a restore brings pictures', () {
+    late JournalEntry trip;
+    late Picture sea;
+
+    setUp(() async {
+      trip = JournalEntry.create(title: 'Trip', text: 'The sea');
+      await phone.journal.save(trip);
+      sea = await phone.pages.addPicture(
+        Uint8List.fromList(List.filled(5000, 9)),
+        mediaType: 'image/jpeg',
+        width: 1200,
+        height: 800,
+      );
+      await phone.pages.saveLayout(
+        trip.id,
+        PageLayout.plain.withPicture(sea, writingHeight: 50),
+      );
+    });
+
+    test('to a new device', () async {
+      await pc.backups.restore(await phone.backUp(), _password);
+      expect(pc.everything(), phone.everything());
+      expect(
+        await pc.pages.layoutOf(trip.id),
+        await phone.pages.layoutOf(trip.id),
+      );
+      expect(await pc.pages.pictureBytes(sea.id), hasLength(5000));
+    });
+
+    test('and taking one off a page wins over an older copy', () async {
+      await pc.backups.restore(await phone.backUp(), _password);
+      final old = await phone.backUp();
+      await Future<void>.delayed(const Duration(milliseconds: 5));
+      final layout = await pc.pages.layoutOf(trip.id);
+      await pc.pages.saveLayout(
+        trip.id,
+        layout.removePiece(layout.pictures.single.id),
+      );
+      await pc.backups.restore(old, _password);
+      expect((await pc.pages.layoutOf(trip.id)).pictures, isEmpty);
+    });
+
+    test('but not one that was deleted for good', () async {
+      await pc.backups.restore(await phone.backUp(), _password);
+      final old = await phone.backUp();
+      await pc.trash.trashEntry(trip.id);
+      await pc.trash.deleteForever(trip.id);
+      expect(await pc.pages.pictureBytes(sea.id), isNull);
+      await pc.backups.restore(old, _password);
+      expect(await pc.pages.pictureBytes(sea.id), isNull);
+      expect(await pc.journal.find(trip.id), isNull);
+      expect(pc.vault.database.select('PRAGMA foreign_key_check'), isEmpty);
+    });
+
+    test('and undoing the restore takes them away again', () async {
+      final before = pc.everything();
+      await pc.backups.restore(await phone.backUp(), _password);
+      await pc.backups.undoRestore();
+      expect(pc.everything(), before);
     });
   });
 

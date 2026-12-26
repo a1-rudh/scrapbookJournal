@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:notebook_core/notebook_core.dart';
 
 import '../backup/backup_service.dart';
+import '../pictures/picture_files.dart';
 
 /// The notebooks, journal entries and tags that every page shares.
 ///
@@ -14,15 +15,23 @@ class AppData extends ChangeNotifier {
     required this.tags,
     required this.collections,
     required this.trash,
+    required this.pages,
     required this.keepsNotes,
     this.backups,
-  });
+    PictureFiles? pictureFiles,
+  }) : pictureFiles = pictureFiles ?? devicePictureFiles();
 
   final NotebookRepository notebooks;
   final JournalRepository journal;
   final TagRepository tags;
   final CollectionRepository collections;
   final TrashRepository trash;
+
+  /// Scrapbook page layouts and the pictures on them.
+  final PageRepository pages;
+
+  /// Null if pictures can't be chosen on this device yet.
+  final PictureFiles? pictureFiles;
 
   /// False if everything is lost when the app closes.
   final bool keepsNotes;
@@ -47,6 +56,12 @@ class AppData extends ChangeNotifier {
       await this.tags.save(tag);
     }
     await journal.save(entry);
+    notifyListeners();
+  }
+
+  /// Stores the layout of an entry's page. The entry must be saved already.
+  Future<void> savePageLayout(EntityId entryId, PageLayout layout) async {
+    await pages.saveLayout(entryId, layout);
     notifyListeners();
   }
 

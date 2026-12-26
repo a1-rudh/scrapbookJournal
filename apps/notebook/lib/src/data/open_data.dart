@@ -2,11 +2,13 @@ import 'package:notebook_storage/notebook_storage.dart';
 
 import '../backup/backup_files.dart';
 import '../backup/backup_service.dart';
+import '../pictures/picture_files.dart';
 import '../vault/device_locks.dart';
 import 'app_data.dart';
 import 'in_memory_collection_repository.dart';
 import 'in_memory_journal_repository.dart';
 import 'in_memory_notebook_repository.dart';
+import 'in_memory_page_repository.dart';
 import 'in_memory_tag_repository.dart';
 import 'in_memory_trash_repository.dart';
 
@@ -26,6 +28,7 @@ Future<AppData> openData() async {
     tags: SqlTagRepository(vault.database),
     collections: SqlCollectionRepository(vault.database),
     trash: SqlTrashRepository(vault.database),
+    pages: SqlPageRepository(vault.database),
     keepsNotes: true,
     backups: files == null ? null : BackupService(vault.backups, files, folder),
   );
@@ -35,7 +38,7 @@ Future<AppData> openData() async {
 Future<void> setNotesAside() async => Vault.setAside(await appFolder());
 
 /// Keeps nothing after the app closes.
-AppData memoryData() {
+AppData memoryData({PictureFiles? pictureFiles}) {
   final notebooks = InMemoryNotebookRepository();
   final journal = InMemoryJournalRepository();
   final collections = InMemoryCollectionRepository(notebooks, journal);
@@ -45,6 +48,8 @@ AppData memoryData() {
     tags: InMemoryTagRepository(),
     collections: collections,
     trash: InMemoryTrashRepository(notebooks, journal, collections),
+    pages: InMemoryPageRepository(),
     keepsNotes: false,
+    pictureFiles: pictureFiles,
   );
 }

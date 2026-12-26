@@ -223,6 +223,24 @@ final class SqlTrashRepository extends Store implements TrashRepository {
       write('DELETE FROM entities WHERE id = ?', [part]);
     }
     _markPurged(id);
+    _dropUnusedPictures();
+  }
+
+  /// Deletes the pictures that no page shows any more, such as those of an
+  /// entry deleted for good. A picture still on any page, also one in the
+  /// trash, is kept (PN-DAT-023, PN-DAT-024).
+  void _dropUnusedPictures() {
+    final unused = read(
+      'SELECT id FROM attachments WHERE id NOT IN '
+      "(SELECT json_extract(payload, '\$.picture') FROM blocks "
+      "WHERE type = 'picture' AND json_extract(payload, '\$.picture') "
+      'IS NOT NULL)',
+    );
+    for (final row in unused) {
+      final id = row['id'] as String;
+      write('DELETE FROM attachments WHERE id = ?', [id]);
+      _markPurged(id);
+    }
   }
 
   /// Takes something deleted for good out of its collections, which count as

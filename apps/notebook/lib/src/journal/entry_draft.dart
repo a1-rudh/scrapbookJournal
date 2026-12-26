@@ -60,6 +60,11 @@ class EntryDraft extends ChangeNotifier {
   /// The collections the entry is in as last saved, and as chosen now.
   Set<EntityId> _storedCollectionIds = const {};
   Set<EntityId> _collectionIds = const {};
+
+  /// The page's layout as last saved, and as it is now.
+  PageLayout _storedLayout = PageLayout.plain;
+  PageLayout _layout = PageLayout.plain;
+  bool _hasLoadedLayout = false;
   Timer? _saveTimer;
   Future<void>? _saving;
   bool _hasFailed = false;
@@ -67,6 +72,9 @@ class EntryDraft extends ChangeNotifier {
 
   /// The entry's name while it has no title, if it was a quick capture.
   String? get postIt => postItName(_stored);
+
+  /// Whether the page was closed and this draft let go.
+  bool get isDisposed => _isDisposed;
 
   /// Whether the last try to save failed.
   bool get hasFailed => _hasFailed;
@@ -76,7 +84,11 @@ class EntryDraft extends ChangeNotifier {
   /// The entry as it was last saved, or null if it never was.
   JournalEntry? get stored => _stored;
 
-  bool get isBlank => title.text.trim().isEmpty && text.text.trim().isEmpty;
+  /// An entry with nothing in it: no title, no writing and no pictures.
+  bool get isBlank =>
+      title.text.trim().isEmpty &&
+      text.text.trim().isEmpty &&
+      _layout.pictures.isEmpty;
 
   /// Whether anything is different from what was last saved.
   bool get isChanged =>
@@ -88,7 +100,8 @@ class EntryDraft extends ChangeNotifier {
           (_stored == null ? _startNotebookId : _stored?.notebookId) ||
       mood != _stored?.mood ||
       !setEquals(_tagIds, _stored?.tagIds ?? const {}) ||
-      !setEquals(_collectionIds, _storedCollectionIds);
+      !setEquals(_collectionIds, _storedCollectionIds) ||
+      _layout != _storedLayout;
 
   /// An entry needs a title or some writing before it is saved.
   bool get needsSaving => isChanged && !isBlank;
@@ -165,6 +178,23 @@ class EntryDraft extends ChangeNotifier {
     _changed();
   }
 
+  /// How the page is laid out: plain writing, or a scrapbook page.
+  PageLayout get layout => _layout;
+  set layout(PageLayout value) {
+    _layout = value;
+    _changed();
+  }
+
+  /// Whether the layout has been read, so that the page can be shown.
+  bool get hasLoadedLayout => _hasLoadedLayout || _stored == null;
+
+  /// Puts [picture] on the page, below everything else, and returns its
+  /// piece. [writingHeight] is how tall the writing is now, in page units.
+  PicturePiece addPicture(Picture picture, {required double writingHeight}) {
+    layout = _layout.withPicture(picture, writingHeight: writingHeight);
+    return _layout.pictures.last;
+  }
+
   /// Loads the collections again, after one was made.
   Future<void> reloadCollections() async {
     final all = await _data.collections.list();
@@ -188,7 +218,14 @@ class EntryDraft extends ChangeNotifier {
     final inCollections = entryId == null
         ? const <EntityId>{}
         : await _data.collections.collectionsOf(entryId);
+    final layout = entryId == null
+        ? PageLayout.plain
+        : await _data.pages.layoutOf(entryId);
     if (_isDisposed) return;
+    // Keep a change made while loading.
+    if (_layout == _storedLayout) _layout = layout;
+    _storedLayout = layout;
+    _hasLoadedLayout = true;
     _notebooks = [
       ...active,
       if (current != null && current.isArchived) current,
@@ -240,10 +277,15 @@ class EntryDraft extends ChangeNotifier {
         .moveTo(_notebookId)
         .withMood(_mood)
         .withTags(_tagIds);
+    final layout = _layout;
     try {
       // Saving a tag that is already stored changes nothing.
       await _data.saveEntry(entry, tags: tags);
       _stored = entry;
+      if (layout != _storedLayout) {
+        await _data.savePageLayout(entry.id, layout);
+        _storedLayout = layout;
+      }
       final collectionIds = _collectionIds;
       if (!setEquals(collectionIds, _storedCollectionIds)) {
         await _data.setCollectionsOf(entry.id, collectionIds);
