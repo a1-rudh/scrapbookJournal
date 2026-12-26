@@ -60,7 +60,7 @@ void main() {
       WHERE s.owner_id = '${entry.id}')''');
 
   group('PN-DAT-030 a scrapbook page keeps its layout', () {
-    test('and its pictures, exactly as they were added', () async {
+    test('PN-DAT-020 and its pictures, exactly as they were added', () async {
       final entry = JournalEntry.create(title: 'Trip', text: 'Sea');
       await journal.save(entry);
       final picture = await addPicture(7);
@@ -188,6 +188,32 @@ void main() {
       expect(vault.database.select('PRAGMA foreign_key_check'), isEmpty);
     });
   });
+
+  test(
+    'PN-SEC-003 PN-DAT-019 a picture is encrypted and has its own id',
+    () async {
+      final marker = 'A picture nobody else may see. '.codeUnits;
+      final picture = await pages.addPicture(
+        Uint8List.fromList([for (var i = 0; i < 40; i++) ...marker]),
+        mediaType: 'image/png',
+        width: 10,
+        height: 10,
+      );
+      expect(
+        vault.database.select('SELECT type FROM entities WHERE id = ?', [
+          picture.id.toString(),
+        ]).single['type'],
+        'attachment',
+      );
+      vault.close();
+
+      for (final file in folder.listSync().whereType<File>()) {
+        final text = String.fromCharCodes(file.readAsBytesSync());
+        expect(text, isNot(contains('nobody else may see')), reason: file.path);
+      }
+      await open();
+    },
+  );
 
   test('a picture that is too big is refused', () async {
     await expectLater(

@@ -209,6 +209,22 @@ void main() {
     expect(tester.getRect(find.byTooltip('Move picture')).size, fitted);
   });
 
+  testWidgets('PN-PER-006 PN-PER-007 a picture is decoded at the size shown', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await openNewEntry(tester);
+    await addPicture(tester);
+
+    // The picture is 400 pixels wide but shown less than 200 wide on this
+    // narrow screen, so it is decoded at the next step of 256 pixels.
+    final image = tester.widget<Image>(find.byType(Image)).image;
+    expect(image, isA<ResizeImage>());
+    expect((image as ResizeImage).width, 256);
+  });
+
   test('the kind of picture is read from its first bytes', () {
     expect(mediaTypeOf(testPicture), 'image/png');
     expect(
