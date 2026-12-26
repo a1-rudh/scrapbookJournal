@@ -163,18 +163,31 @@ final class SqlJournalRepository extends Store implements JournalRepository {
     noteChange(blockId);
   }
 
-  List<JournalEntry> _read(String entries, Map<String, Object?> values) => [
+  List<JournalEntry> _read(String entries, Map<String, Object?> values) {
     // Choosing the entries first lets SQLite use an index. Otherwise it goes
     // through every block there is.
-    for (final row in readNamed('''
+    final rows = readNamed('''
       SELECT e.*, b.payload FROM ($entries) e
       LEFT JOIN surfaces s ON s.owner_id = e.id
       LEFT JOIN blocks b ON b.surface_id = s.id AND b.type = 'text'
-      ORDER BY e.date DESC, e.created_at DESC, e.id''', values))
-      _entry(row),
-  ];
+      ORDER BY e.date DESC, e.created_at DESC, e.id''', values);
+    // The tags of all of them in one go. Asking once per entry made reading
+    // 1,000 entries slow enough to stutter on a phone (ADR-0002).
+    final tags = <Object?, Set<EntityId>>{};
+    for (final row in read(
+      'SELECT entry_id, tag_id FROM entry_tags '
+      'WHERE entry_id IN (SELECT value FROM json_each(?)) '
+      'ORDER BY entry_id, position',
+      [
+        jsonEncode([for (final row in rows) row['id']]),
+      ],
+    )) {
+      (tags[row['entry_id']] ??= {}).add(toId(row['tag_id'])!);
+    }
+    return [for (final row in rows) _entry(row, tags[row['id']] ?? const {})];
+  }
 
-  JournalEntry _entry(Row row) {
+  JournalEntry _entry(Row row, Set<EntityId> tagIds) {
     final payload = row['payload'] as String?;
     final content = payload == null
         ? const <String, Object?>{}
@@ -188,7 +201,7 @@ final class SqlJournalRepository extends Store implements JournalRepository {
       notebookId: toId(row['notebook_id']),
       mood: Mood.values.asNameMap()[row['mood']],
       upTo: row['up_to'] as String,
-      tagIds: Set.unmodifiable(_tags(row['id'])),
+      tagIds: Set.unmodifiable(tagIds),
       postItNumber: row['post_it_number'] as int?,
     );
   }
