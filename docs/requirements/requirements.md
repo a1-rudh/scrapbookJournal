@@ -27,7 +27,7 @@
 7. Use the Acceptance Tests sheet to track end-to-end verification scenarios.
 8. Print the Requirements sheet in landscape orientation; it is configured to repeat the header row and fit to page width.
 
-Priority counts: MUST 271, SHOULD 63, FUTURE 5, BASELINE 4, DEFERRED 4, TBD 4, PROPOSED 4.
+Priority counts: MUST 273, SHOULD 64, FUTURE 5, BASELINE 4, DEFERRED 4, TBD 4, PROPOSED 4.
 
 ## Development phases
 
@@ -152,6 +152,9 @@ Priority counts: MUST 271, SHOULD 63, FUTURE 5, BASELINE 4, DEFERRED 4, TBD 4, P
 - **PN-EDT-017** [MUST] The content data format shall remain independent of the specific editor implementation.
 - **PN-EDT-018** [SHOULD] Users should be able to join blocks on a canvas with connecting lines that stay attached when the blocks are moved.
 - **PN-EDT-019** [SHOULD] On small displays, users should be able to read freely arranged content as a single column, in reading order.
+- **PN-EDT-020** [MUST] Users shall be able to add several text boxes to a page, and choose a look for each: lined paper, plain, code or sticky note. _(Implementation: Tested; Verification: Not Verified)_
+- **PN-EDT-021** [SHOULD] Users should be able to give a text box an optional name, shown at the top of the box. _(Implementation: Tested; Verification: Not Verified)_
+- **PN-EDT-022** [MUST] Users shall be able to draw anywhere on a page, not only inside a box.
 
 ### Scrapbook
 

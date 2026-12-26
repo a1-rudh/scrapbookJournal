@@ -7,7 +7,7 @@ the next session, in any tool, can pick up without the previous chat.
 The project was set up in a claude.ai chat that can't be moved into VS Code.
 Everything that chat decided is recorded here and in `docs/`.
 
-_Last updated: 2026-12-26 (scrapbook step 1)_
+_Last updated: 2026-12-27 (scrapbook step 1b)_
 
 ## Current phase
 
@@ -15,8 +15,9 @@ _Last updated: 2026-12-26 (scrapbook step 1)_
   in PR #1.
 - **P1 (application shell and dashboard): done.** Merged in PRs #3 to #6.
 - **P2 (saving): done.** Merged in PRs #7 to #11.
-- **Scrapbook pages stage:** step 1 (pictures) is built on branch
-  `s1-pictures`. The plan is in `docs/roadmap.md`.
+- **Scrapbook pages stage:** step 1 (pictures) is done, merged in PR #12.
+  Step 1b (text boxes and rotation) is built on branch `s1b-text-boxes`. The
+  plan is in `docs/roadmap.md`.
 - **ADR-0002 (Flutter) is Accepted (provisional).** ADRs 0001, 0003 to
   0006 and 0008 are **Accepted**. ADR-0007 (passwords) is still **Proposed**, apart from how
   the key is kept until P6. ADR-0009 (pictures in the database) is
@@ -64,10 +65,31 @@ Owner's choices for P1:
 
 ## Next step
 
-**Scrapbook step 1 (pictures) is in PR #12**, waiting for the owner to merge.
-The PC and phone have it, and a phone photo shows the right way up. After the
-owner tried it, two fixes were added: a finger tap chooses a picture again, and
-pinching with two fingers zooms the page on a phone.
+**Scrapbook step 1b (text boxes and rotation)** is built on branch
+`s1b-text-boxes`, for the owner to try and then merge. Next is step 2, a
+reading view on the phone.
+
+Step 1b (owner's choices of 2026-12-27):
+
+- A page holds several text boxes (`text_box` blocks, ADR-0005), each moved
+  and resized like a picture, so text is never hidden under a picture. A plain
+  entry still looks like one lined page.
+- Add a box with the "Add text box" button, which puts a full-width box below
+  everything, or by double-tapping (double-clicking) an empty spot, which puts
+  a smaller box there.
+- Each box, the first writing included, has a look: Lined paper, Plain, Code
+  or Sticky note (PN-EDT-020), chosen from its "..." menu. It can also have a
+  name shown at the top, up to 60 characters (PN-EDT-021).
+- An entry with only boxes is kept. The word count adds up every box. Cards
+ still show only the first writing; decide in P3 whether they
+  should join the boxes in reading order.
+- Pictures turn with a handle at the bottom left, snapping to quarter turns
+  within 5 degrees. Text boxes don't turn.
+- Drawing (step 3) happens anywhere on the page, not in a box (PN-EDT-022).
+
+Step 1 (pictures) was merged in PR #12. The phone showed a photo the right
+way up. After the owner tried it, two fixes were added: a finger tap chooses a
+picture again, and pinching with two fingers zooms the page on a phone.
 
 Step 1 (owner's choices of 2026-12-26):
 
@@ -81,22 +103,6 @@ Step 1 (owner's choices of 2026-12-26):
 - Pictures are stored unchanged inside the encrypted database, up to 50 MB each
   (ADR-0009). Schema version 5 adds the `attachments` table. The real notes
   are upgraded the first time the new app opens them.
-
-**Next: scrapbook step 1b, text boxes and rotation** (owner's choices of
-2026-12-27), on a new branch after PR #12 is merged:
-
-- Text typed on lines that a picture covers was hidden. So a page holds
-  several text boxes, each moved and resized like a picture, instead of one
-  writing box. A plain entry still looks like one lined page.
-- Add a box with an "Add text box" button, or by double-tapping (double-clicking)
-  an empty spot.
-- Each box has a look. The first is lined paper. The owner mentioned a code
-  look for programming notes; confirm which looks to add after lined paper.
-- Pictures can be rotated (`Placement.rotation` is already stored).
-- Drawing (step 3) happens anywhere on the page, not in a box.
-- Before coding: add requirements for text box looks and drawing anywhere
-  (PN-DEV-013), and decide how an entry's text (cards, word count, search) is
-  made from several boxes, probably joined in reading order.
 
 P2 Step 6 (2026-12-26):
 
@@ -174,7 +180,8 @@ Owner's choices for P2 (2026-12-13):
 
 - Notes are encrypted from the first save. The device keeps the key until the
   password screen in P6.
-- Pictures go anywhere on the page, as in a scrapbook. Drawings go in a box.
+- Pictures go anywhere on the page, as in a scrapbook. Drawings go in a box
+  (changed on 2026-12-27: drawing happens anywhere on the page).
 - Restoring a backup adds to the notes, and the copy changed last wins. The app
   suggests a backup after a week with changes.
 - The memory use measured in P1 is acceptable for now. Measure again in step 6.
@@ -231,6 +238,12 @@ and try the result, and the agent writes the code. Don't set coding exercises.
   (PN-DEV-013). Questions: is it a link, a tag, or both? Does the target show
   what points to it? What happens when the highlighted text is edited or the
   target is archived?
+- **Diagrams in P4 (asked 2026-12-27):** the owner asked about building
+  draw.io or a Figma-like tool into MindScribe. The advice was native diagram
+  tools (PN-EDT-018), perhaps with `.drawio` import and export later, rather
+  than embedding draw.io in a web view; draw.io's licence and trademarks need
+  checking first. The owner will decide when P4 comes ("Let's see later when
+  we get to this phase").
 - Choose a licence. The repository is public and has none, which means
   "all rights reserved".
 - Decide on the questions in section 7 of `docs/security/threat-model.md`.

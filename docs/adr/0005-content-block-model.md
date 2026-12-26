@@ -84,6 +84,13 @@ Journal Entry or Document Page
   version 1, with the payload `{"picture": "<attachment id>"}` (ADR-0009). The
   canvas is 800 units wide and grows downwards. The text block's height is 0,
   meaning it grows with its text.
+- **Text boxes (step 1b, 2026-12-27):** other writing on a page is a
+  `text_box` block, version 1, with the payload
+  `{"text": "...", "look": "lined", "label": ""}`. The look is one of `lined`,
+  `plain`, `code` or `sticky`, stored by name; an unknown look reads as
+  `lined`. The entry's own `text` block gains the same `look` and `label`
+  keys, so it can be styled too. A block's `rotation` is in degrees, from 0 up
+  to 360; pictures use it, text boxes don't yet.
 
 - **Proposed for P3:** JSON payloads in a versioned envelope,
   `{"t": type, "v": payloadVersion, "d": data}`. JSON is readable, easy to
