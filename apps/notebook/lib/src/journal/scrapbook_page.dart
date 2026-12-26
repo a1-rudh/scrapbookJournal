@@ -11,9 +11,10 @@ import 'entry_draft.dart';
 /// An entry's page as a scrapbook: the writing and the pictures are boxes to
 /// move, resize and stack (PN-EDT-007, PN-EDT-008, PN-EDT-009).
 ///
-/// The page is [Placement.pageWidth] units wide. With [fitToWidth] it is
-/// shrunk to fit the space; otherwise it is shown at full size and scrolls
-/// sideways when it doesn't fit.
+/// The page is [Placement.pageWidth] units wide. It is shown at [scale], or
+/// shrunk to fit the space when [scale] is null. Pinching with two fingers
+/// zooms it, from fitted up to [maxScale]; it scrolls sideways when it doesn't
+/// fit.
 ///
 /// Boxes are moved and resized with their handles, which work with a finger
 /// as well as a mouse. With a mouse a picture can also be dragged by itself;
@@ -22,7 +23,9 @@ class ScrapbookPage extends StatefulWidget {
   const ScrapbookPage({
     required this.draft,
     required this.writing,
-    required this.fitToWidth,
+    required this.scale,
+    required this.onZoom,
+    required this.onPinch,
     required this.selected,
     required this.onSelect,
     super.key,
@@ -32,7 +35,19 @@ class ScrapbookPage extends StatefulWidget {
 
   /// The writing box's contents.
   final Widget writing;
-  final bool fitToWidth;
+
+  /// How big the page is shown: 1 is actual size. Null fits it to the space.
+  final double? scale;
+
+  /// Called while pinching, with the new scale, or null for fitted.
+  final ValueChanged<double?> onZoom;
+
+  /// Called with true when a pinch starts and false when it ends, so that the
+  /// page around can stop scrolling meanwhile.
+  final ValueChanged<bool> onPinch;
+
+  /// The most a page can be zoomed in.
+  static const maxScale = 2.0;
 
   /// The picture whose handles show, or null.
   final EntityId? selected;
@@ -48,6 +63,18 @@ class _ScrapbookPageState extends State<ScrapbookPage> {
   static const _minHeight = 480.0;
 
   final _pieceKeys = <EntityId, GlobalKey>{};
+  final _sideways = ScrollController();
+
+  /// The scale that fits the page to the space, from the last layout.
+  double _fit = 1;
+
+  /// Where each finger on the page is, on the screen.
+  final _touches = <int, Offset>{};
+  double? _pinchStartDistance;
+  double _pinchStartScale = 1;
+  bool get _isPinching => _pinchStartDistance != null;
+
+  double get _scale => widget.scale ?? _fit;
 
   EntryDraft get _draft => widget.draft;
   PageLayout get _layout => _draft.layout;
@@ -84,31 +111,117 @@ class _ScrapbookPageState extends State<ScrapbookPage> {
   }
 
   @override
+  void dispose() {
+    _sideways.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
-      final scale = widget.fitToWidth
-          ? min(1.0, constraints.maxWidth / Placement.pageWidth)
-          : 1.0;
-      Widget page = SizedBox(
-        width: Placement.pageWidth * scale,
-        child: FittedBox(
-          fit: BoxFit.fitWidth,
-          alignment: Alignment.topLeft,
-          child: SizedBox(
-            width: Placement.pageWidth,
-            child: _boxes(context, scale),
+      _fit = min(1.0, constraints.maxWidth / Placement.pageWidth);
+      final scale = _scale;
+      // Always inside a sideways scroll view, even when it fits, so that
+      // zooming never rebuilds the page and the cursor stays where it is.
+      return Listener(
+        behavior: HitTestBehavior.translucent,
+        onPointerDown: _fingerDown,
+        onPointerMove: _fingerMove,
+        onPointerUp: _fingerUp,
+        onPointerCancel: _fingerUp,
+        child: SingleChildScrollView(
+          controller: _sideways,
+          scrollDirection: Axis.horizontal,
+          physics: _isPinching ? const NeverScrollableScrollPhysics() : null,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minWidth: constraints.maxWidth),
+            child: Align(
+              alignment: Alignment.topCenter,
+              child: SizedBox(
+                width: Placement.pageWidth * scale,
+                child: FittedBox(
+                  fit: BoxFit.fitWidth,
+                  alignment: Alignment.topLeft,
+                  child: SizedBox(
+                    width: Placement.pageWidth,
+                    child: _boxes(context, scale),
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
       );
-      if (Placement.pageWidth * scale > constraints.maxWidth) {
-        page = SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: page,
-        );
-      }
-      return Align(alignment: Alignment.topCenter, child: page);
     },
   );
+
+  void _fingerDown(PointerDownEvent event) {
+    if (event.kind != PointerDeviceKind.touch) return;
+    _touches[event.pointer] = event.position;
+    if (_touches.length == 2) {
+      setState(() {
+        _pinchStartDistance = _spread();
+        _pinchStartScale = _scale;
+      });
+      widget.onPinch(true);
+    }
+  }
+
+  void _fingerMove(PointerMoveEvent event) {
+    if (!_touches.containsKey(event.pointer)) return;
+    _touches[event.pointer] = event.position;
+    final start = _pinchStartDistance;
+    if (start == null || start < 1 || _touches.length < 2) return;
+    final next = (_pinchStartScale * _spread() / start)
+        .clamp(_fit, max(_fit, ScrapbookPage.maxScale))
+        .toDouble();
+    final fingers = _touches.values.take(2).toList();
+    _zoomTo(next, around: (fingers[0] + fingers[1]) / 2);
+  }
+
+  void _fingerUp(PointerEvent event) {
+    _touches.remove(event.pointer);
+    if (_isPinching && _touches.length < 2) {
+      setState(() => _pinchStartDistance = null);
+      widget.onPinch(false);
+    }
+  }
+
+  /// How far apart the first two fingers are.
+  double _spread() {
+    final fingers = _touches.values.take(2).toList();
+    return (fingers[0] - fingers[1]).distance;
+  }
+
+  /// Zooms so that the point under [around] (on the screen) stays put.
+  void _zoomTo(double next, {required Offset around}) {
+    final old = _scale;
+    if ((next - old).abs() < 0.001) return;
+    final box = context.findRenderObject()! as RenderBox;
+    final point = box.globalToLocal(around);
+    final ratio = next / old;
+    widget.onZoom((next - _fit).abs() < 0.01 ? null : next);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (_sideways.hasClients) {
+        final sideways = _sideways.position;
+        sideways.jumpTo(
+          ((sideways.pixels + point.dx) * ratio - point.dx).clamp(
+            sideways.minScrollExtent,
+            sideways.maxScrollExtent,
+          ),
+        );
+      }
+      if (Scrollable.maybeOf(context)?.position case final down?) {
+        down.jumpTo(
+          (down.pixels + point.dy * (ratio - 1)).clamp(
+            down.minScrollExtent,
+            down.maxScrollExtent,
+          ),
+        );
+      }
+    });
+  }
 
   Widget _boxes(BuildContext context, double scale) {
     final writing = _layout.writing!;

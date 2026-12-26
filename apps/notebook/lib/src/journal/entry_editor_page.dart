@@ -74,7 +74,11 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
   final _writingKey = GlobalKey();
 
   /// Whether a scrapbook page is shrunk to fit the screen.
-  bool _fitToWidth = true;
+  /// How big a scrapbook page is shown; null fits it to the window.
+  double? _scale;
+
+  /// The page stops scrolling while it is pinched.
+  bool _isPinching = false;
 
   /// The picture whose handles show.
   EntityId? _selected;
@@ -237,12 +241,14 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
                   if (_draft.layout.isScrapbook &&
                       width < Placement.pageWidth + 48)
                     IconButton(
-                      tooltip: _fitToWidth ? 'Actual size' : 'Fit to screen',
+                      tooltip: _scale == null ? 'Actual size' : 'Fit to screen',
                       icon: Icon(
-                        _fitToWidth ? Icons.zoom_in : Icons.fit_screen_outlined,
+                        _scale == null
+                            ? Icons.zoom_in
+                            : Icons.fit_screen_outlined,
                       ),
                       onPressed: () =>
-                          setState(() => _fitToWidth = !_fitToWidth),
+                          setState(() => _scale = _scale == null ? 1 : null),
                     ),
                   if (widget.data.pictureFiles != null)
                     IconButton(
@@ -336,6 +342,7 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
     final isScrapbook = _draft.layout.isScrapbook;
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
+      physics: _isPinching ? const NeverScrollableScrollPhysics() : null,
       child: Center(
         child: ConstrainedBox(
           constraints: BoxConstraints(
@@ -351,7 +358,10 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
                 ScrapbookPage(
                   draft: _draft,
                   writing: _textField(context, minLines: 4),
-                  fitToWidth: _fitToWidth,
+                  scale: _scale,
+                  onZoom: (scale) => setState(() => _scale = scale),
+                  onPinch: (isPinching) =>
+                      setState(() => _isPinching = isPinching),
                   selected: _selected,
                   onSelect: (id) => setState(() => _selected = id),
                 )

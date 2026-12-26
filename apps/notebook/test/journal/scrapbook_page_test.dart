@@ -219,6 +219,41 @@ void main() {
     expect(tester.getRect(find.byTooltip('Move picture')).size, fitted);
   });
 
+  testWidgets('PN-PLT-008 a phone zooms the page by pinching', (tester) async {
+    tester.view.physicalSize = const Size(360, 720);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await openNewEntry(tester);
+    await addPicture(tester);
+    double pageWidth() => tester.getSize(find.byType(FittedBox).last).width;
+    final fitted = pageWidth();
+    expect(fitted, lessThan(360));
+
+    Future<void> pinch(double from, double to) async {
+      final middle = tester.getCenter(find.byType(ScrapbookPage));
+      final a = await tester.startGesture(middle - Offset(from, 0));
+      final b = await tester.startGesture(middle + Offset(from, 0));
+      for (var i = 1; i <= 10; i++) {
+        final spread = from + (to - from) * i / 10;
+        await a.moveTo(middle - Offset(spread, 0));
+        await b.moveTo(middle + Offset(spread, 0));
+        await tester.pump();
+      }
+      await a.up();
+      await b.up();
+      await tester.pumpAndSettle();
+    }
+
+    await pinch(40, 120);
+    expect(pageWidth(), closeTo(fitted * 3, 1));
+    expect(find.byTooltip('Fit to screen'), findsOneWidget);
+
+    // Pinching in stops at the fitted size.
+    await pinch(120, 10);
+    expect(pageWidth(), closeTo(fitted, 0.5));
+    expect(find.byTooltip('Actual size'), findsOneWidget);
+  });
+
   testWidgets('PN-PER-006 PN-PER-007 a picture is decoded at the size shown', (
     tester,
   ) async {
