@@ -141,7 +141,64 @@ journaling, are above the PN-PER-012 targets on both devices.
 **Known problem:** jumping from the oldest entry straight to the newest freezes
 the list for 0.4–0.6 seconds, because it lays out every entry in between.
 Dragging the scroll bar a long way may do the same. Look at this in P2, when
-lists start reading from the database.
+lists start reading from the database. _Fixed in P2 step 6; see below._
+
+### Results at the end of P2 (2026-12-26)
+
+The same benchmark and devices, now with the entries in the encrypted database
+(ADR-0003) in a folder of its own. Each round also types a word every 300 ms
+for 7 seconds, so the entry saves itself while every entry is loaded in the
+list behind it, then jumps back to the newest entry. Skia on the PC, as chosen.
+
+| | Limit | PC before fixes | PC after | Phone before fixes | Phone after |
+|---|---|---|---|---|---|
+| Adding 1,000 entries to the database | none set | 3.0 s | 2.1 s | — | 1.3 s |
+| Late frames, scrolling | 5% | 0–0.8% | 0–0.2% | 0.2–3.8% | 0.1–0.8% |
+| Late frames, opening and editing | none set | 0.2–2.3% | 0.2–3.1% | 4.5–5.1% | 4.2–6.5% |
+| Late frames, typing | none set | 0–6% | 0.8–2.5% | 18–24% | 10–35% |
+| Longest frame, jumping to the newest | none set | **0.75–1.12 s** | 4–8 ms | **0.86–0.92 s** | 8–84 ms |
+| Idle memory | target 40–80 MB | 108 MB | 102 MB | PSS 170 MB | PSS 153 MB |
+| Memory after each round | 300 MB, target 80–150 MB | 172–191 MB | 120–161 MB | RSS 267–315 MB | RSS 155–221 MB |
+| Memory after the last round, at rest | 300 MB, target 80–150 MB | — | 107 MB | — | PSS 176 MB |
+| Memory keeps growing | no | no | no | no | no |
+
+How to read these numbers:
+
+- "Before fixes" ran on the code of P2 step 5. The PC run stopped after 4
+  rounds and the phone run after 7, when the benchmark lost a tap; it now taps
+  again. The PC window was partly hidden during that run, so its drawing times
+  are too low. Phone memory after each round is RSS, read inside the app.
+- PC rounds 2 and 3 after the fixes overlap with the test suite running on the
+  same PC, which explains their slightly higher late frames.
+- The phone typing figures after the fixes come from two runs, one of them
+  with only 4 rounds.
+
+**Fixes made in this step:**
+
+1. The journal list (`QuickTopSliverList`) starts again from the first entry
+   when the top comes into view, instead of measuring every entry on the way.
+   This removed the freeze.
+2. A page of entries reads its tags in one query instead of one per entry.
+3. A list that can't be seen (behind an entry being written, or on a hidden
+   tab) waits to refresh until it can be seen (PN-PER-004).
+
+**Against the conditions for rejecting Flutter:** none is met.
+
+**Missed targets, for the owner to decide on:** memory is still above the
+PN-PER-012 targets: idle on both devices, and while journaling on the phone.
+After journaling it is lower than at the end of P1 (PC 107 MB, was 168 MB;
+phone 176 MB, was 224 MB). Idle memory is a little higher (PC 102 MB, was
+86 MB; phone 153 MB, was 140 MB), probably because the database is now open.
+
+**Known problems:**
+
+- **Typing in a long entry on the phone:** about 1 frame in 4 is late while
+  typing in a 200-word entry, with frames of 40–65 ms. Fixes 2 and 3 did not
+  change it, so the cost is in the writing box itself, which rebuilds and lays
+  out the whole text for each change. The writing box is rebuilt as blocks in
+  P3; measure again then. The PC is not affected.
+- **Dragging the scroll bar a long way** on the PC still measures the entries
+  in between, but spread over the frames of the drag, so it doesn't freeze.
 
 ## Alternatives considered
 

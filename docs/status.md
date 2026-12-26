@@ -7,15 +7,15 @@ the next session, in any tool, can pick up without the previous chat.
 The project was set up in a claude.ai chat that can't be moved into VS Code.
 Everything that chat decided is recorded here and in `docs/`.
 
-_Last updated: 2026-12-25_
+_Last updated: 2026-12-26_
 
 ## Current phase
 
 - **P0 (requirements, architecture, threat model, repository): done.** Merged
   in PR #1.
 - **P1 (application shell and dashboard): done.** Merged in PRs #3 to #6.
-- **P2 (saving): in progress.** Steps 1 to 4 are merged (PRs #7 to #9). Step 5
-  is on branch `p2-collections`. The plan is in `docs/roadmap.md`.
+- **P2 (saving): done** once step 6 is merged. Steps 1 to 5 are merged (PRs #7
+  to #10). Step 6 is on branch `p2-speed`. The plan is in `docs/roadmap.md`.
 - **ADR-0002 (Flutter) is Accepted (provisional).** ADRs 0001, 0003 to
   0006 and 0008 are **Accepted**. ADR-0007 (passwords) is still **Proposed**, apart from how
   the key is kept until P6.
@@ -62,15 +62,32 @@ Owner's choices for P1:
 
 ## Next step
 
-**First finish P2 step 5 (collections and shelves)**, on branch
-`p2-collections`. The code, tests, workbook and mirror are done, and an agent
-tried it in the Windows app with a practice folder. Still to do: push, check
-GitHub's results, build for the PC and the phone (this upgrades the owner's
-notes to schema version 4), let the owner try it, then open the pull request
-page.
+**First finish P2 step 6 (speed and memory)**, on branch `p2-speed`. The
+fixes, tests and results (ADR-0002) are done, and the PC and phone have the new
+version. Still to do: check GitHub's results, then open the pull request page.
 
-**After that:** P2 step 6: speed and memory tests again, and the half-second
-freeze.
+**After that:** the scrapbook pages stage (`docs/roadmap.md`), starting with
+pictures placed anywhere on a page. Plan it with the owner first.
+
+Step 6 (2026-12-26):
+
+- The freeze when jumping from the oldest entry to the newest is fixed. It was
+  about 1 second on both devices with 1,000 entries.
+- Typing in a long entry still stutters a little on the phone. The cause is the
+  writing box, which P3 rebuilds as blocks; measure again then.
+- The benchmark (`benchmark/journaling.dart`) now uses the encrypted database
+  in a folder of its own. On the PC, run it with `LOCALAPPDATA` set to a
+  practice folder. On the phone it installs over MindScribe, so install the
+  normal build again afterwards. Keep the phone's screen on while it runs
+  (`adb shell svc power stayon true`, then `false`).
+- The benchmark build replaces the app in the build folder. Rebuild the normal
+  app before the owner opens MindScribe from there.
+
+The owner's goal (2026-12-26): MindScribe should be "like Notion, but better
+and only mine", and should not depend on Claude, GitHub or any online service
+once it is done. The exit plan and a pendrive kit with setup programs are in
+`docs/roadmap.md` (P13). Sync stays as planned, through the owner's own server
+(P8).
 
 Step 5 (owner's choices of 2026-12-25):
 

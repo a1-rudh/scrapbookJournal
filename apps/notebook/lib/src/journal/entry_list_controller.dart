@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:notebook_core/notebook_core.dart';
 
@@ -43,7 +45,25 @@ class EntryListController extends ChangeNotifier {
     for (final id in entry.tagIds) ?_tags[id],
   ];
 
+  /// True while the list can't be seen, for example behind the page of an
+  /// entry being written. Changes then wait until it can be seen again, so
+  /// that each save while writing doesn't reread every entry in the list.
+  bool get isHidden => _isHidden;
+  bool _isHidden = false;
+  bool _isStale = false;
+
+  set isHidden(bool value) {
+    if (value == _isHidden) return;
+    _isHidden = value;
+    if (!value && _isStale) unawaited(reload());
+  }
+
   Future<void> reload() async {
+    if (_isHidden && _isLoaded) {
+      _isStale = true;
+      return;
+    }
+    _isStale = false;
     final generation = ++_generation;
     _isBusy = true;
     // Ask for as many as are showing now, so the reader keeps their place.

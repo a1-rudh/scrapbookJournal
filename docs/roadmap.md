@@ -16,7 +16,7 @@ phase, and the workbook has the requirements behind each phase.
 | 9 | Speed and memory tests with 1,000 entries on the PC and phone | Done |
 | 10 | Linking highlighted text to a notebook or entry | On hold |
 
-## P2: saving (now)
+## P2: saving (done)
 
 The owner approved this plan on 2026-12-13.
 
@@ -27,9 +27,9 @@ The owner approved this plan on 2026-12-13.
 | 3 | Backup and restore: one file, protected by a password you choose | Done |
 | 4 | Delete entries and notebooks, with a trash to restore them from | Done |
 | 5 | Collections, a home page of three shelves, and dragging notebook cards into your own order | Done |
-| 6 | Speed and memory tests again, and a fix for the half-second freeze | Next |
+| 6 | Speed and memory tests again, and a fix for the freeze when jumping to the newest entry | Done |
 
-## After P2: scrapbook pages
+## After P2: scrapbook pages (next)
 
 An entry starts as plain writing. Adding a picture or a drawing turns it into a
 scrapbook page, where the writing, pictures and drawings are boxes to drag,
@@ -56,10 +56,42 @@ resize and overlap.
 | P10 | Turning entries into stories, and sharing them privately |
 | P11 | Git integration and other extras |
 | P12 | Final testing and tuning on every device |
+| P13 | **Exit plan:** the owner keeps, builds and changes MindScribe without Claude and without GitHub |
 
 The writing coach is covered by PN-AI-013. It must run on the device
 (PN-AI-001, PN-AI-002), stay off until asked (PN-AI-006), and never change the
 owner's writing without approval (PN-AI-010, PN-AI-011).
+
+## Exit plan (P13)
+
+The owner asked for this on 2026-12-26. MindScribe is to be "like Notion, but
+better and only mine", so once it is done it should not depend on Claude, GitHub
+or any other online service. The notes already don't: they live only on the
+owner's devices and in their backup files. The phase covers the rest:
+
+- **The code:** a full copy with its history on the owner's PC and a backup
+  drive, using Git without GitHub. Making the GitHub repository private, or
+  deleting it, is the owner's choice.
+- **Building:** a step-by-step guide to build the PC and phone apps by hand, the
+  tools to keep installed, and a permanent Android signing key kept safe.
+- **Handover:** a plain description of how the app is put together, so the
+  owner or another developer can change it later.
+- **Pendrive kit** (owner's idea of 2026-12-26): one pendrive with everything
+  needed to set up a new device:
+  - Windows: a setup program, and the plain app folder that runs from the
+    pendrive. The app is about 33 MB.
+  - Android: the APK, signed with the permanent key so that updates keep the
+    notes.
+  - Linux (the tablet): a single-file app (AppImage) or an install package.
+- **First start on a new device:** a wizard that offers "Bring my notes":
+  restore a backup file, or sync through the owner's server (P8). Windows
+  doesn't let anything start by itself when a phone or pendrive is plugged in,
+  so the owner opens the setup program.
+- **Sync (P8):** through the owner's own server, never through someone else's
+  service. (Syncing directly over the home Wi-Fi was suggested on 2026-12-26
+  and set aside by the owner the same day.)
+- Until P6, the PC's notes are locked to the Windows account. Copying the notes
+  folder to another PC won't open it; a backup or sync will.
 
 ## Templates (P3)
 
