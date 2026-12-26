@@ -82,11 +82,20 @@ final class SqlPageRepository extends Store implements PageRepository {
         if (text != null) {
           final id = text['id'] as String;
           final style = layout.writingStyle;
+          final values = [
+            style.look.name,
+            style.label,
+            style.colour?.name,
+            style.language?.name,
+          ];
           final isStyled = write(
             "UPDATE blocks SET payload = json_set(payload, '\$.look', ?, "
-            "'\$.label', ?) WHERE id = ? AND (json_extract(payload, "
-            "'\$.look'), json_extract(payload, '\$.label')) IS NOT (?, ?)",
-            [style.look.name, style.label, id, style.look.name, style.label],
+            "'\$.label', ?, '\$.colour', ?, '\$.language', ?) WHERE id = ? "
+            "AND (json_extract(payload, '\$.look'), "
+            "json_extract(payload, '\$.label'), "
+            "json_extract(payload, '\$.colour'), "
+            "json_extract(payload, '\$.language')) IS NOT (?, ?, ?, ?)",
+            [...values, id, ...values],
           );
           if (_place(id, writing) || isStyled) noteChange(id);
         }
@@ -99,6 +108,8 @@ final class SqlPageRepository extends Store implements PageRepository {
                 'text': box.text,
                 'look': box.style.look.name,
                 'label': box.style.label,
+                'colour': box.style.colour?.name,
+                'language': box.style.language?.name,
               }),
               box.placement,
             ),
@@ -230,10 +241,13 @@ final class SqlPageRepository extends Store implements PageRepository {
   static Map<String, Object?> _payload(Row row) =>
       jsonDecode(row['payload'] as String? ?? '{}') as Map<String, Object?>;
 
-  /// A look this version doesn't know, from a newer one, shows as lined.
+  /// A look this version doesn't know, from a newer one, shows as lined; an
+  /// unknown colour or language as none.
   static BoxStyle _style(Map<String, Object?> payload) => BoxStyle(
     look: BoxLook.values.asNameMap()[payload['look']] ?? BoxLook.lined,
     label: payload['label'] as String? ?? '',
+    colour: BoxColour.values.asNameMap()[payload['colour']],
+    language: CodeLanguage.values.asNameMap()[payload['language']],
   );
 
   static TextBox _box(Row row) {

@@ -18,25 +18,87 @@ enum BoxLook {
   sticky,
 }
 
-/// A text box's look and its name, if it has one.
+/// A soft colour for a text box (owner's choice of 2026-12-27). Each look
+/// shows it its own way: a tinted sheet, a coloured note or a dark panel.
+///
+/// The names are stored, so they must never change.
+enum BoxColour { yellow, orange, red, pink, purple, blue, teal, green, grey }
+
+/// The programming language in a code box, which decides how its words are
+/// coloured (owner's choice of 2026-12-27).
+///
+/// The names are stored, so they must never change.
+enum CodeLanguage {
+  c('C'),
+  cpp('C++'),
+  csharp('C#'),
+  java('Java'),
+  python('Python'),
+  matlab('MATLAB'),
+  bash('Bash'),
+  shell('Shell'),
+  powershell('PowerShell'),
+  batch('Batch'),
+  make('Make'),
+  html('HTML'),
+  xml('XML'),
+  markdown('Markdown');
+
+  const CodeLanguage(this.title);
+
+  /// The language's name, as people write it.
+  final String title;
+}
+
+/// A text box's look, its name if it has one, its colour and, in a code box,
+/// its language.
 final class BoxStyle {
-  const BoxStyle({this.look = BoxLook.lined, this.label = ''});
+  const BoxStyle({
+    this.look = BoxLook.lined,
+    this.label = '',
+    this.colour,
+    this.language,
+  });
 
   final BoxLook look;
 
   /// A short name shown at the top of the box, or empty for none.
   final String label;
 
-  BoxStyle withLook(BoxLook value) => BoxStyle(look: value, label: label);
+  /// The box's colour, or null for the look's own.
+  final BoxColour? colour;
 
-  BoxStyle withLabel(String value) => BoxStyle(look: look, label: value.trim());
+  /// The language of the code, or null for none. It is kept when the look
+  /// changes, but only a code box uses it.
+  final CodeLanguage? language;
+
+  BoxStyle withLook(BoxLook value) => _copy(look: value);
+
+  BoxStyle withLabel(String value) => _copy(label: value.trim());
+
+  BoxStyle withColour(BoxColour? value) =>
+      BoxStyle(look: look, label: label, colour: value, language: language);
+
+  BoxStyle withLanguage(CodeLanguage? value) =>
+      BoxStyle(look: look, label: label, colour: colour, language: value);
+
+  BoxStyle _copy({BoxLook? look, String? label}) => BoxStyle(
+    look: look ?? this.look,
+    label: label ?? this.label,
+    colour: colour,
+    language: language,
+  );
 
   @override
   bool operator ==(Object other) =>
-      other is BoxStyle && other.look == look && other.label == label;
+      other is BoxStyle &&
+      other.look == look &&
+      other.label == label &&
+      other.colour == colour &&
+      other.language == language;
 
   @override
-  int get hashCode => Object.hash(look, label);
+  int get hashCode => Object.hash(look, label, colour, language);
 }
 
 /// A box of writing on a scrapbook page, besides the entry's own writing.

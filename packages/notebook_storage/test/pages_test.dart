@@ -163,6 +163,41 @@ void main() {
       },
     );
 
+    test('PN-EDT-023 PN-EDT-024 keep their colour and language', () async {
+      final entry = JournalEntry.create(text: 'Main');
+      await journal.save(entry);
+      var layout = PageLayout.plain.withTextBox(textBottom: 0);
+      layout = layout
+          .updateBox(
+            layout.boxes.single.withStyle(
+              const BoxStyle(
+                look: BoxLook.code,
+                colour: BoxColour.teal,
+                language: CodeLanguage.powershell,
+              ),
+            ),
+          )
+          .styleWriting(const BoxStyle(colour: BoxColour.pink));
+      await pages.saveLayout(entry.id, layout);
+      final saved = lastChange(entry);
+      await Future<void>.delayed(const Duration(milliseconds: 2));
+
+      // Saving it unchanged is not a change.
+      await pages.saveLayout(entry.id, layout);
+      expect(lastChange(entry), saved);
+      await reopen();
+      expect(await pages.layoutOf(entry.id), layout);
+
+      // Back to no colour and no language.
+      final plain = layout
+          .updateBox(
+            layout.boxes.single.withStyle(const BoxStyle(look: BoxLook.code)),
+          )
+          .styleWriting(const BoxStyle());
+      await pages.saveLayout(entry.id, plain);
+      expect(await pages.layoutOf(entry.id), plain);
+    });
+
     test('a box taken off the page is gone, and the page is changed', () async {
       final entry = JournalEntry.create(text: 'Main');
       await journal.save(entry);

@@ -147,6 +147,26 @@ void main() {
       expect(layout.writingStyle.look, BoxLook.sticky);
     });
 
+    test('PN-EDT-023 PN-EDT-024 colour and language stay with the look', () {
+      final style = const BoxStyle()
+          .withColour(BoxColour.blue)
+          .withLanguage(CodeLanguage.python)
+          .withLook(BoxLook.code)
+          .withLabel('Script');
+      expect(
+        style,
+        const BoxStyle(
+          look: BoxLook.code,
+          label: 'Script',
+          colour: BoxColour.blue,
+          language: CodeLanguage.python,
+        ),
+      );
+      expect(style.withColour(null).colour, isNull);
+      expect(style.withLanguage(null).language, isNull);
+      expect(style.withLook(BoxLook.plain).language, CodeLanguage.python);
+    });
+
     test('a box can be stacked, removed and put back', () {
       var layout = PageLayout.plain
           .withTextBox(textBottom: 0)
