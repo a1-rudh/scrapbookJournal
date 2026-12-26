@@ -86,6 +86,7 @@ MergeResult mergeOther(Database database) {
   for (final table in ['entries', 'surfaces', 'blocks']) {
     _copy(database, table, 'WHERE id IN temp.incoming_parts');
   }
+  _addPictures(database);
   database
     ..execute('''
       INSERT OR IGNORE INTO main.entry_tags (entry_id, tag_id, position)
@@ -157,10 +158,34 @@ void replaceWithOther(Database database) {
   }
 }
 
+/// Adds the pictures that are only in `other`. A picture never changes, so one
+/// that is here already is the same. One deleted for good here stays deleted
+/// (PN-DAT-036).
+void _addPictures(Database database) => database
+  ..execute('DROP TABLE IF EXISTS temp.new_pictures')
+  ..execute('''
+    CREATE TEMP TABLE new_pictures AS
+    SELECT e.id FROM other.entities e JOIN other.attachments a ON a.id = e.id
+    WHERE e.state = 'active' AND e.id NOT IN (SELECT id FROM main.entities)''')
+  ..execute('''
+    INSERT INTO main.entities (id, type, state, version)
+    SELECT id, type, state, version FROM other.entities
+    WHERE id IN temp.new_pictures''')
+  ..execute('''
+    INSERT INTO main.attachments
+      (id, media_type, width, height, added_at, bytes)
+    SELECT id, media_type, width, height, added_at, bytes
+    FROM other.attachments WHERE id IN temp.new_pictures''')
+  ..execute('''
+    INSERT INTO main.changes (entity_id, version, changed_at)
+    SELECT entity_id, version, changed_at FROM other.changes
+    WHERE entity_id IN temp.new_pictures''');
+
 /// Every table except `device_facts`. Each comes after the tables it points
 /// to. Add new tables here, and to [mergeOther].
 const _noteTables = [
   'entities',
+  'attachments',
   'notebooks',
   'tags',
   'entries',
