@@ -542,6 +542,25 @@ void main() {
     expect(list.entries, hasLength(count));
   });
 
+  testWidgets('PN-PER-004 a list that cannot be seen waits to refresh', (
+    tester,
+  ) async {
+    final data = emptyData();
+    final list = EntryListController(data);
+    addTearDown(list.dispose);
+    await list.reload();
+
+    // As when the list is behind the page of an entry being written.
+    list.isHidden = true;
+    await data.saveEntry(JournalEntry.create(title: 'New'));
+    await tester.pump();
+    expect(list.entries, isEmpty);
+
+    list.isHidden = false;
+    await tester.pump();
+    expect(list.entries.single.title, 'New');
+  });
+
   testWidgets('PN-PLT-008 writing fits a phone with large text', (
     tester,
   ) async {

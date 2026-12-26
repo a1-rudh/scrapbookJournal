@@ -11,6 +11,7 @@ import 'date_text.dart';
 import 'entry_card.dart';
 import 'entry_editor_page.dart';
 import 'entry_list_controller.dart';
+import 'quick_top_sliver_list.dart';
 
 /// Journal entries under a heading for each day, newest first (PN-JRN-008).
 ///
@@ -74,8 +75,27 @@ class _EntryListState extends State<EntryList> {
     super.dispose();
   }
 
+  /// Notes whether the list can be seen: not on a hidden tab, and not behind
+  /// another page or a dialog. The controller waits to refresh until it can.
+  bool get _isHidden =>
+      !TickerMode.valuesOf(context).enabled ||
+      !(ModalRoute.isCurrentOf(context) ?? true);
+
+  void _checkHidden() {
+    if (_isHidden == _controller.isHidden) return;
+    // Refreshing reads the database, so do it after this frame, not now.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _controller.isHidden = _isHidden;
+    });
+  }
+
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
+  Widget build(BuildContext context) {
+    _checkHidden();
+    return _list(context);
+  }
+
+  Widget _list(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
       // Long lines are hard to read, so keep the column narrow and centred.
       final side = max(24.0, (constraints.maxWidth - _maxWidth) / 2);
@@ -90,7 +110,7 @@ class _EntryListState extends State<EntryList> {
             if (_controller.entries.isNotEmpty)
               SliverPadding(
                 padding: EdgeInsets.fromLTRB(side, 0, side, 96),
-                sliver: SliverList.builder(
+                sliver: QuickTopSliverList.builder(
                   itemCount: _controller.entries.length,
                   itemBuilder: _item,
                 ),
