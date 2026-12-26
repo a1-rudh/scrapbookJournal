@@ -235,7 +235,7 @@ void main() {
       );
       await phone.pages.saveLayout(
         trip.id,
-        PageLayout.plain.withPicture(sea, writingHeight: 50),
+        PageLayout.plain.withPicture(sea, textBottom: 50),
       );
     });
 

@@ -65,7 +65,7 @@ void main() {
       await journal.save(entry);
       final picture = await addPicture(7);
       final layout = PageLayout.plain
-          .withPicture(picture, writingHeight: 120)
+          .withPicture(picture, textBottom: 120)
           .placeWriting(
             const Placement(x: 10, y: 20, width: 500, height: 0, z: 3),
           );
@@ -91,7 +91,7 @@ void main() {
       await expectLater(
         pages.saveLayout(
           EntityId.generate(),
-          PageLayout.plain.withPicture(await addPicture(1), writingHeight: 0),
+          PageLayout.plain.withPicture(await addPicture(1), textBottom: 0),
         ),
         throwsStateError,
       );
@@ -101,8 +101,8 @@ void main() {
       final entry = JournalEntry.create(text: 'Words');
       await journal.save(entry);
       final layout = PageLayout.plain
-          .withPicture(await addPicture(1), writingHeight: 0)
-          .withPicture(await addPicture(2), writingHeight: 0);
+          .withPicture(await addPicture(1), textBottom: 0)
+          .withPicture(await addPicture(2), textBottom: 0);
       await pages.saveLayout(entry.id, layout);
       Map<Object?, Object?> versions() => {
         for (final row in vault.database.select(
@@ -132,12 +132,96 @@ void main() {
     });
   });
 
+  group('PN-EDT-007 text boxes', () {
+    test(
+      'keep their text, look and name, and the writing keeps its look',
+      () async {
+        final entry = JournalEntry.create(title: 'Notes', text: 'Main');
+        await journal.save(entry);
+        var layout = PageLayout.plain.withTextBox(textBottom: 100);
+        layout = layout
+            .updateBox(
+              layout.boxes.single
+                  .withText('print(1)')
+                  .withStyle(
+                    const BoxStyle(look: BoxLook.code, label: 'Python'),
+                  ),
+            )
+            .withTextBox(textBottom: 0, at: (x: 10, y: 600))
+            .styleWriting(const BoxStyle(look: BoxLook.sticky, label: 'Today'));
+        await pages.saveLayout(entry.id, layout);
+
+        // Saving the writing again keeps its look and name.
+        await journal.save(entry.edit(text: 'Main, changed'));
+        await reopen();
+
+        expect(await pages.layoutOf(entry.id), layout);
+        final found = (await journal.find(entry.id))!;
+        expect(found.text, 'Main, changed');
+        // A box is not another entry.
+        expect(await journal.page(limit: 10), hasLength(1));
+      },
+    );
+
+    test('a box taken off the page is gone, and the page is changed', () async {
+      final entry = JournalEntry.create(text: 'Main');
+      await journal.save(entry);
+      final layout = PageLayout.plain.withTextBox(textBottom: 0);
+      await pages.saveLayout(entry.id, layout);
+      final before = lastChange(entry);
+      await Future<void>.delayed(const Duration(milliseconds: 2));
+
+      await pages.saveLayout(
+        entry.id,
+        layout.removeBox(layout.boxes.single.id),
+      );
+      expect((await pages.layoutOf(entry.id)).boxes, isEmpty);
+      expect(count("SELECT count(*) FROM blocks WHERE type = 'text_box'"), 0);
+      expect(lastChange(entry), greaterThan(before));
+    });
+
+    test('typing in a box counts as a change to it', () async {
+      final entry = JournalEntry.create(text: 'Main');
+      await journal.save(entry);
+      final layout = PageLayout.plain.withTextBox(textBottom: 0);
+      await pages.saveLayout(entry.id, layout);
+      final before = lastChange(entry);
+      await Future<void>.delayed(const Duration(milliseconds: 2));
+
+      await pages.saveLayout(
+        entry.id,
+        layout.updateBox(layout.boxes.single.withText('More')),
+      );
+      expect(lastChange(entry), greaterThan(before));
+      expect((await pages.layoutOf(entry.id)).boxes.single.text, 'More');
+    });
+  });
+
+  group('PN-EDT-009 a turned picture', () {
+    test('keeps its turn', () async {
+      final entry = JournalEntry.create(text: 'Main');
+      await journal.save(entry);
+      var layout = PageLayout.plain.withPicture(
+        await addPicture(3),
+        textBottom: 0,
+      );
+      final piece = layout.pictures.single;
+      layout = layout.updatePiece(piece.place(piece.placement.rotateTo(30)));
+      await pages.saveLayout(entry.id, layout);
+      await reopen();
+      expect(
+        (await pages.layoutOf(entry.id)).pictures.single.placement.rotation,
+        30,
+      );
+    });
+  });
+
   group('PN-DAT-023 taking a picture off a page', () {
     test('keeps the picture and counts as a change', () async {
       final entry = JournalEntry.create(text: 'Words');
       await journal.save(entry);
       final picture = await addPicture(3);
-      final layout = PageLayout.plain.withPicture(picture, writingHeight: 0);
+      final layout = PageLayout.plain.withPicture(picture, textBottom: 0);
       await pages.saveLayout(entry.id, layout);
       final before = lastChange(entry);
       await Future<void>.delayed(const Duration(milliseconds: 2));
@@ -162,13 +246,13 @@ void main() {
       final own = await addPicture(2);
       await pages.saveLayout(
         kept.id,
-        PageLayout.plain.withPicture(shared, writingHeight: 0),
+        PageLayout.plain.withPicture(shared, textBottom: 0),
       );
       await pages.saveLayout(
         gone.id,
         PageLayout.plain
-            .withPicture(shared, writingHeight: 0)
-            .withPicture(own, writingHeight: 0),
+            .withPicture(shared, textBottom: 0)
+            .withPicture(own, textBottom: 0),
       );
 
       await trash.trashEntry(gone.id);
@@ -257,7 +341,7 @@ void main() {
     await journal.save(entry.edit(text: 'Now with a picture'));
     final layout = PageLayout.plain.withPicture(
       await addPicture(5),
-      writingHeight: 0,
+      textBottom: 0,
     );
     await pages.saveLayout(entry.id, layout);
     expect(await pages.layoutOf(entry.id), layout);

@@ -9,12 +9,14 @@ import 'store.dart';
 /// Keeps page layouts and pictures in the database (ADR-0005, ADR-0009).
 ///
 /// A scrapbook page is a `canvas` surface. The writing stays the entry's text
-/// block, now with a place; each picture is a `picture` block whose payload
-/// names its picture.
+/// block, now with a place, and its payload also says how it looks. Each other
+/// text box is a `text_box` block, and each picture a `picture` block whose
+/// payload names its picture.
 final class SqlPageRepository extends Store implements PageRepository {
   SqlPageRepository(super.database);
 
   static const _pictureType = 'picture';
+  static const _boxType = 'text_box';
   static const _payloadVersion = 1;
 
   @override
@@ -33,6 +35,15 @@ final class SqlPageRepository extends Store implements PageRepository {
     ).firstOrNull;
     return PageLayout(
       writing: text == null ? null : _placement(text),
+      writingStyle: text == null ? const BoxStyle() : _style(_payload(text)),
+      boxes: [
+        for (final row in read(
+          'SELECT * FROM blocks WHERE surface_id = ? AND type = ? '
+          'ORDER BY reading_order',
+          [surfaceId, _boxType],
+        ))
+          _box(row),
+      ],
       pictures: [
         for (final row in read(
           'SELECT b.*, a.width AS pixels_wide, a.height AS pixels_high '
@@ -68,60 +79,90 @@ final class SqlPageRepository extends Store implements PageRepository {
           "SELECT id FROM blocks WHERE surface_id = ? AND type = 'text'",
           [surfaceId],
         ).firstOrNull;
-        if (text != null && _place(text['id'] as String, writing)) {
-          noteChange(text['id'] as String);
+        if (text != null) {
+          final id = text['id'] as String;
+          final style = layout.writingStyle;
+          final isStyled = write(
+            "UPDATE blocks SET payload = json_set(payload, '\$.look', ?, "
+            "'\$.label', ?) WHERE id = ? AND (json_extract(payload, "
+            "'\$.look'), json_extract(payload, '\$.label')) IS NOT (?, ?)",
+            [style.look.name, style.label, id, style.look.name, style.label],
+          );
+          if (_place(id, writing) || isStyled) noteChange(id);
         }
 
-        // Pictures taken off the page. Their pictures stay until nothing uses
-        // them (PN-DAT-023). The page counts as changed, so that the removal
-        // wins over an older copy in a backup.
-        final kept = {for (final piece in layout.pictures) '${piece.id}'};
-        final before = read(
-          'SELECT id, reading_order FROM blocks '
-          'WHERE surface_id = ? AND type = ?',
-          [surfaceId, _pictureType],
-        );
-        for (final row in before) {
-          final id = row['id'] as String;
-          if (kept.contains(id)) continue;
-          write('DELETE FROM blocks WHERE id = ?', [id]);
-          write('DELETE FROM changes WHERE entity_id = ?', [id]);
-          write('DELETE FROM entities WHERE id = ?', [id]);
-          noteChange(surfaceId);
-        }
-
-        final existing = {for (final row in before) row['id'] as String};
-        var last =
-            read(
-                  'SELECT max(reading_order) AS last FROM blocks '
-                  'WHERE surface_id = ?',
-                  [surfaceId],
-                ).single['last']
-                as String? ??
-            'a';
-        for (final piece in layout.pictures) {
-          final id = '${piece.id}';
-          if (!existing.contains(id)) {
-            register(id, 'block');
-            last = _after(last);
-            write(
-              'INSERT INTO blocks (id, surface_id, reading_order, type, '
-              'payload_version, payload) VALUES (?, ?, ?, ?, ?, ?)',
-              [
-                id,
-                surfaceId,
-                last,
-                _pictureType,
-                _payloadVersion,
-                jsonEncode({'picture': '${piece.pictureId}'}),
-              ],
-            );
-          }
-          if (_place(id, piece.placement) || !existing.contains(id)) {
-            noteChange(id);
-          }
-        }
+        _keep(surfaceId, _boxType, [
+          for (final box in layout.boxes)
+            (
+              '${box.id}',
+              jsonEncode({
+                'text': box.text,
+                'look': box.style.look.name,
+                'label': box.style.label,
+              }),
+              box.placement,
+            ),
+        ]);
+        _keep(surfaceId, _pictureType, [
+          for (final piece in layout.pictures)
+            (
+              '${piece.id}',
+              jsonEncode({'picture': '${piece.pictureId}'}),
+              piece.placement,
+            ),
+        ]);
       });
+
+  /// Makes the page's blocks of [type] exactly [blocks]: (id, payload, place).
+  void _keep(
+    String surfaceId,
+    String type,
+    List<(String, String, Placement)> blocks,
+  ) {
+    // Blocks taken off the page. A picture stays until nothing uses it
+    // (PN-DAT-023). The page counts as changed, so that the removal wins over
+    // an older copy in a backup.
+    final kept = {for (final (id, _, _) in blocks) id};
+    final before = read(
+      'SELECT id FROM blocks WHERE surface_id = ? AND type = ?',
+      [surfaceId, type],
+    );
+    for (final row in before) {
+      final id = row['id'] as String;
+      if (kept.contains(id)) continue;
+      write('DELETE FROM blocks WHERE id = ?', [id]);
+      write('DELETE FROM changes WHERE entity_id = ?', [id]);
+      write('DELETE FROM entities WHERE id = ?', [id]);
+      noteChange(surfaceId);
+    }
+
+    final existing = {for (final row in before) row['id'] as String};
+    var last =
+        read(
+              'SELECT max(reading_order) AS last FROM blocks '
+              'WHERE surface_id = ?',
+              [surfaceId],
+            ).single['last']
+            as String? ??
+        'a';
+    for (final (id, payload, placement) in blocks) {
+      final isNew = !existing.contains(id);
+      if (isNew) {
+        register(id, 'block');
+        last = _after(last);
+        write(
+          'INSERT INTO blocks (id, surface_id, reading_order, type, '
+          'payload_version, payload) VALUES (?, ?, ?, ?, ?, ?)',
+          [id, surfaceId, last, type, _payloadVersion, payload],
+        );
+      }
+      final isRewritten = write(
+        'UPDATE blocks SET payload = ? WHERE id = ? AND payload IS NOT ?',
+        [payload, id, payload],
+      );
+      if (_place(id, placement) || isNew || isRewritten) noteChange(id);
+    }
+  }
 
   @override
   Future<Picture> addPicture(
@@ -186,9 +227,27 @@ final class SqlPageRepository extends Store implements PageRepository {
     z: row['z'] as int? ?? 0,
   );
 
+  static Map<String, Object?> _payload(Row row) =>
+      jsonDecode(row['payload'] as String? ?? '{}') as Map<String, Object?>;
+
+  /// A look this version doesn't know, from a newer one, shows as lined.
+  static BoxStyle _style(Map<String, Object?> payload) => BoxStyle(
+    look: BoxLook.values.asNameMap()[payload['look']] ?? BoxLook.lined,
+    label: payload['label'] as String? ?? '',
+  );
+
+  static TextBox _box(Row row) {
+    final payload = _payload(row);
+    return TextBox(
+      id: toId(row['id'])!,
+      placement: _placement(row),
+      text: payload['text'] as String? ?? '',
+      style: _style(payload),
+    );
+  }
+
   static PicturePiece _piece(Row row) {
-    final payload =
-        jsonDecode(row['payload'] as String) as Map<String, Object?>;
+    final payload = _payload(row);
     final placement = _placement(row);
     final wide = row['pixels_wide'] as int?;
     final high = row['pixels_high'] as int?;
