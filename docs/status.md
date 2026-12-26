@@ -87,6 +87,20 @@ Step 1b (owner's choices of 2026-12-27):
   within 5 degrees. Text boxes don't turn.
 - Drawing (step 3) happens anywhere on the page, not in a box (PN-EDT-022).
 
+**Where the session of 2026-12-27 stopped (continue here):** the owner
+asked for box colours and for code coloured by language (owner's choices: C,
+C++, C#, Java, Python, MATLAB, Bash, Shell, PowerShell, Batch, Make, HTML, XML
+and Markdown; a colourer built into MindScribe, no package; nine set
+colours). Core and storage are done and tested (`code_highlight.dart`,
+`BoxColour`, `CodeLanguage`). The app has the Colour and Language menu items
+and `CodeTextController`, and the existing tests pass, but it still needs:
+widget tests, a try in the practice app, requirements PN-EDT-023 (box colour)
+and PN-EDT-024 (code colouring) in the register (the tests already name
+them), the ADR-0005 payload note (`colour`, `language`), a phone build, and
+then the PR. The owner's message about these was cut off once by keystrokes
+typed into the practice app: never type into the practice app while the
+owner is using the PC.
+
 Step 1 (pictures) was merged in PR #12. The phone showed a photo the right
 way up. After the owner tried it, two fixes were added: a finger tap chooses a
 picture again, and pinching with two fingers zooms the page on a phone.

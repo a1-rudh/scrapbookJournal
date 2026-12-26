@@ -2,9 +2,17 @@ import 'package:material_ui/material_ui.dart';
 
 /// A sheet of lined paper with a margin line down the left side.
 class PaperSheet extends StatelessWidget {
-  const PaperSheet({required this.child, this.lineSpacing = 28, super.key});
+  const PaperSheet({
+    required this.child,
+    this.lineSpacing = 28,
+    this.color,
+    super.key,
+  });
 
   final Widget child;
+
+  /// The paper's colour, or null for the theme's.
+  final Color? color;
 
   /// The distance between the lines. Text with this line height sits on them.
   final double lineSpacing;
@@ -15,7 +23,7 @@ class PaperSheet extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return Material(
-      color: colors.surfaceContainerLowest,
+      color: color ?? colors.surfaceContainerLowest,
       elevation: 3,
       shadowColor: Colors.black38,
       borderRadius: BorderRadius.circular(6),

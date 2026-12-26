@@ -3,9 +3,12 @@ import 'package:notebook_core/notebook_core.dart';
 
 import '../theme/app_theme.dart';
 import '../theme/paper_sheet.dart';
+import 'code_text_controller.dart';
 
-/// A box of writing with its look and name (owner's choice of 2026-12-27):
-/// lined paper, plain text, code or a sticky note.
+/// A box of writing with its look, name and colour (owner's choices of
+/// 2026-12-27): lined paper, plain text, code or a sticky note.
+///
+/// In a code box with a language, a [CodeTextController] colours the code.
 class TextBoxField extends StatelessWidget {
   const TextBoxField({
     required this.controller,
@@ -51,6 +54,10 @@ class TextBoxField extends StatelessWidget {
           )
         : base;
     final isLined = style.look == BoxLook.lined;
+    if (controller case final CodeTextController code) {
+      code.language = isCode ? style.language : null;
+    }
+    final colour = style.colour;
     // Keeps the writing on the lines when the device uses larger text.
     final lineSpacing =
         MediaQuery.textScalerOf(context).scale(fontSize) * base.height!;
@@ -112,15 +119,23 @@ class TextBoxField extends StatelessWidget {
     }
 
     return switch (style.look) {
-      BoxLook.lined => PaperSheet(lineSpacing: lineSpacing, child: field),
-      BoxLook.plain => Padding(
+      BoxLook.lined => PaperSheet(
+        lineSpacing: lineSpacing,
+        color: colour == null ? null : boxColour(colour, theme.brightness),
+        child: field,
+      ),
+      BoxLook.plain => Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+        decoration: BoxDecoration(
+          color: colour == null ? null : boxColour(colour, theme.brightness),
+          borderRadius: BorderRadius.circular(6),
+        ),
         child: field,
       ),
       BoxLook.code => Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: _codeBackground,
+          color: colour == null ? _codeBackground : codePanelColour(colour),
           borderRadius: BorderRadius.circular(6),
           boxShadow: const [
             BoxShadow(
@@ -133,7 +148,9 @@ class TextBoxField extends StatelessWidget {
         child: field,
       ),
       BoxLook.sticky => Material(
-        color: postItColor(theme.brightness),
+        color: colour == null
+            ? postItColor(theme.brightness)
+            : boxColour(colour, theme.brightness),
         elevation: 3,
         shadowColor: Colors.black38,
         borderRadius: BorderRadius.circular(2),
@@ -149,4 +166,47 @@ const boxLooks = [
   (BoxLook.plain, 'Plain', Icons.text_fields),
   (BoxLook.code, 'Code', Icons.code),
   (BoxLook.sticky, 'Sticky note', Icons.sticky_note_2_outlined),
+];
+
+/// A box colour as a soft tint, for paper, plain boxes and sticky notes.
+Color boxColour(BoxColour colour, Brightness brightness) {
+  final (light, dark) = switch (colour) {
+    BoxColour.yellow => (0xFFFFF1A8, 0xFF453B14),
+    BoxColour.orange => (0xFFFFDDBF, 0xFF4A3019),
+    BoxColour.red => (0xFFFFD4D1, 0xFF4A2222),
+    BoxColour.pink => (0xFFFAD4E8, 0xFF47243A),
+    BoxColour.purple => (0xFFE4DAF8, 0xFF352B4A),
+    BoxColour.blue => (0xFFD2E4F8, 0xFF1F3650),
+    BoxColour.teal => (0xFFC9EEE7, 0xFF1C413C),
+    BoxColour.green => (0xFFD9F0CB, 0xFF294022),
+    BoxColour.grey => (0xFFE4E1DC, 0xFF383633),
+  };
+  return Color(brightness == Brightness.light ? light : dark);
+}
+
+/// A box colour as a dark shade, for a code panel, so the coloured code
+/// stays easy to read.
+Color codePanelColour(BoxColour colour) => Color(switch (colour) {
+  BoxColour.yellow => 0xFF2A2716,
+  BoxColour.orange => 0xFF2C2117,
+  BoxColour.red => 0xFF2C1A1A,
+  BoxColour.pink => 0xFF2A1A25,
+  BoxColour.purple => 0xFF221D2E,
+  BoxColour.blue => 0xFF17212D,
+  BoxColour.teal => 0xFF152725,
+  BoxColour.green => 0xFF1A2617,
+  BoxColour.grey => 0xFF282828,
+});
+
+/// The colours, with their names, for menus.
+const boxColours = [
+  (BoxColour.yellow, 'Yellow'),
+  (BoxColour.orange, 'Orange'),
+  (BoxColour.red, 'Red'),
+  (BoxColour.pink, 'Pink'),
+  (BoxColour.purple, 'Purple'),
+  (BoxColour.blue, 'Blue'),
+  (BoxColour.teal, 'Teal'),
+  (BoxColour.green, 'Green'),
+  (BoxColour.grey, 'Grey'),
 ];

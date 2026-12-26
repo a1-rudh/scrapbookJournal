@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:notebook_core/notebook_core.dart';
 
 import '../pictures/picture_image.dart';
+import 'code_text_controller.dart';
 import 'entry_draft.dart';
 import 'text_box_field.dart';
 
@@ -69,7 +70,7 @@ class ScrapbookPageState extends State<ScrapbookPage> {
   final _pageKey = GlobalKey();
 
   /// The text of each text box while it is written.
-  final _controllers = <EntityId, TextEditingController>{};
+  final _controllers = <EntityId, CodeTextController>{};
   final _sideways = ScrollController();
 
   /// The last tap, to notice a double tap on an empty part of the page.
@@ -413,6 +414,20 @@ class ScrapbookPageState extends State<ScrapbookPage> {
             look == style.look ? Icons.check : icon,
             () => restyle(style.withLook(look)),
           ),
+        if (style.look == BoxLook.code)
+          (
+            switch (style.language) {
+              final language? => 'Language: ${language.title}',
+              null => 'Choose language',
+            },
+            Icons.data_object,
+            () => unawaited(_chooseLanguage(style, restyle)),
+          ),
+        (
+          'Colour',
+          Icons.palette_outlined,
+          () => unawaited(_chooseColour(style, restyle)),
+        ),
         (
           style.label.isEmpty ? 'Name the box' : 'Rename the box',
           Icons.label_outline,
@@ -427,6 +442,32 @@ class ScrapbookPageState extends State<ScrapbookPage> {
     );
     if (name != null && mounted && !_draft.isDisposed) {
       restyle(style.withLabel(name));
+    }
+  }
+
+  Future<void> _chooseColour(
+    BoxStyle style,
+    ValueChanged<BoxStyle> restyle,
+  ) async {
+    final chosen = await showDialog<({BoxColour? colour})>(
+      context: context,
+      builder: (context) => _ColourDialog(style: style),
+    );
+    if (chosen != null && mounted && !_draft.isDisposed) {
+      restyle(style.withColour(chosen.colour));
+    }
+  }
+
+  Future<void> _chooseLanguage(
+    BoxStyle style,
+    ValueChanged<BoxStyle> restyle,
+  ) async {
+    final chosen = await showDialog<({CodeLanguage? language})>(
+      context: context,
+      builder: (context) => _LanguageDialog(current: style.language),
+    );
+    if (chosen != null && mounted && !_draft.isDisposed) {
+      restyle(style.withLanguage(chosen.language));
     }
   }
 
@@ -460,7 +501,7 @@ class ScrapbookPageState extends State<ScrapbookPage> {
     TextBox current() =>
         _layout.boxes.firstWhere((b) => b.id == box.id, orElse: () => box);
     final controller = _controllers.putIfAbsent(box.id, () {
-      final controller = TextEditingController(text: box.text);
+      final controller = CodeTextController(text: box.text);
       controller.addListener(() {
         final now = current();
         if (!_draft.isDisposed && now.text != controller.text) {
@@ -979,4 +1020,105 @@ class _NameDialogState extends State<_NameDialog> {
       ),
     ],
   );
+}
+
+/// Chooses a box's colour from a few soft ones, or the look's own
+/// (PN-EDT-023).
+class _ColourDialog extends StatelessWidget {
+  const _ColourDialog({required this.style});
+
+  final BoxStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    Color shown(BoxColour colour) => style.look == BoxLook.code
+        ? codePanelColour(colour)
+        : boxColour(colour, theme.brightness);
+
+    Widget swatch(String name, BoxColour? colour, Color? fill) {
+      final isCurrent = style.colour == colour;
+      return Tooltip(
+        message: name,
+        child: InkResponse(
+          onTap: () => Navigator.pop(context, (colour: colour)),
+          radius: 28,
+          child: Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: fill,
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: isCurrent
+                    ? theme.colorScheme.primary
+                    : theme.colorScheme.outlineVariant,
+                width: isCurrent ? 3 : 1,
+              ),
+            ),
+            child: isCurrent
+                ? Icon(Icons.check, color: theme.colorScheme.onSurface)
+                : colour == null
+                ? Icon(
+                    Icons.format_color_reset,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  )
+                : null,
+          ),
+        ),
+      );
+    }
+
+    return AlertDialog(
+      title: const Text('Colour'),
+      content: Wrap(
+        spacing: 12,
+        runSpacing: 12,
+        children: [
+          swatch('No colour', null, null),
+          for (final (colour, name) in boxColours)
+            swatch(name, colour, shown(colour)),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+      ],
+    );
+  }
+}
+
+/// Chooses the language of a code box, which colours its words
+/// (PN-EDT-024).
+class _LanguageDialog extends StatelessWidget {
+  const _LanguageDialog({required this.current});
+
+  final CodeLanguage? current;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget option(String name, CodeLanguage? language) => SimpleDialogOption(
+      onPressed: () => Navigator.pop(context, (language: language)),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 32,
+            child: current == language ? const Icon(Icons.check) : null,
+          ),
+          Text(name),
+        ],
+      ),
+    );
+
+    return SimpleDialog(
+      title: const Text('Language'),
+      children: [
+        option('None (no colours)', null),
+        for (final language in CodeLanguage.values)
+          option(language.title, language),
+      ],
+    );
+  }
 }

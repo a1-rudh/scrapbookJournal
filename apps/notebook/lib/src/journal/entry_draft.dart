@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:notebook_core/notebook_core.dart';
 
 import '../data/app_data.dart';
+import 'code_text_controller.dart';
 import 'post_it.dart';
 
 /// An entry while it is being written. It saves itself shortly after each
@@ -17,7 +18,7 @@ class EntryDraft extends ChangeNotifier {
     : isNew = entry == null,
       _stored = entry,
       title = TextEditingController(text: entry?.title),
-      text = TextEditingController(text: entry?.text),
+      text = CodeTextController(text: entry?.text),
       upTo = TextEditingController(text: entry?.upTo),
       _startDate = entry?.date ?? JournalDate.fromDateTime(DateTime.now()),
       _startNotebookId = entry?.notebookId ?? notebookId {
@@ -43,7 +44,7 @@ class EntryDraft extends ChangeNotifier {
   final EntityId? _startNotebookId;
 
   final TextEditingController title;
-  final TextEditingController text;
+  final CodeTextController text;
 
   /// What the user was doing.
   final TextEditingController upTo;
