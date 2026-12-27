@@ -113,7 +113,7 @@ final class Stroke {
 }
 
 /// A short piece of text in a drawing, such as a name on a diagram. It
-/// belongs to the drawing and moves with it (owner's choice of 2026-12-28).
+/// belongs to the drawing and moves with it (owner's choice of 2026-12-27).
 final class DrawingLabel {
   const DrawingLabel({
     required this.id,
@@ -149,7 +149,7 @@ final class DrawingLabel {
 
 /// A box to draw in, on a scrapbook page (PN-EDT-007, PN-EDT-025).
 ///
-/// Drawings live only in boxes (owner's choice of 2026-12-28, replacing
+/// Drawings live only in boxes (owner's choice of 2026-12-27, replacing
 /// PN-EDT-022). Making the box bigger gives more room to draw; the drawing
 /// keeps its size, and the box can't be made smaller than the drawing.
 final class DrawingBox {

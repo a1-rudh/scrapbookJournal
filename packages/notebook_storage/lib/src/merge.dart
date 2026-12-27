@@ -64,12 +64,15 @@ MergeResult mergeOther(Database database) {
         trashed_with = excluded.trashed_with''')
     ..execute('''
       INSERT INTO main.notebooks
-        (id, name, created_at, is_pinned, is_archived, position)
-      SELECT id, name, created_at, is_pinned, is_archived, position
+        (id, name, created_at, is_pinned, is_archived, position,
+         cover, cover_x, cover_y)
+      SELECT id, name, created_at, is_pinned, is_archived, position,
+        cover, cover_x, cover_y
       FROM other.notebooks WHERE id IN temp.incoming_parts
       ON CONFLICT DO UPDATE SET name = excluded.name,
         is_pinned = excluded.is_pinned, is_archived = excluded.is_archived,
-        position = excluded.position''')
+        position = excluded.position, cover = excluded.cover,
+        cover_x = excluded.cover_x, cover_y = excluded.cover_y''')
     // A collection comes with what it holds, which replaces what it held here.
     ..execute('''
       INSERT INTO main.collections (id, name, created_at)

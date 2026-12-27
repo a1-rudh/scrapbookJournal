@@ -46,7 +46,7 @@ final class PageLayout {
 
   /// The ids of the boxes and pictures, in the order they were added to the
   /// page. A phone reads the page in this order (PN-EDT-019, owner's choice
-  /// of 2026-12-28). One taken off the page keeps its place here, so that
+  /// of 2026-12-27). One taken off the page keeps its place here, so that
   /// Undo puts it back where it was.
   final List<EntityId> order;
 
@@ -204,7 +204,7 @@ final class PageLayout {
   }
 
   /// Makes room for a box that has just grown taller, so that it never
-  /// covers what lay below it (owner's report of 2026-12-28).
+  /// covers what lay below it (owner's report of 2026-12-27).
   ///
   /// The box spans [left] to [right] and starts at [top], and its bottom
   /// moved from [oldBottom] to [newBottom]. Whatever starts in the bottom

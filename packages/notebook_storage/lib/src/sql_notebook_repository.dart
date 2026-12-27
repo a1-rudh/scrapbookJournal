@@ -30,13 +30,17 @@ final class SqlNotebookRepository extends Store implements NotebookRepository {
     register(id, 'notebook');
     final isChanged = write(
       'INSERT INTO notebooks '
-      '(id, name, created_at, is_pinned, is_archived, position) '
-      'VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT DO UPDATE SET '
+      '(id, name, created_at, is_pinned, is_archived, position, '
+      'cover, cover_x, cover_y) '
+      'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO UPDATE SET '
       'name = excluded.name, is_pinned = excluded.is_pinned, '
-      'is_archived = excluded.is_archived, position = excluded.position '
-      'WHERE (name, is_pinned, is_archived, position) IS NOT '
-      '(excluded.name, excluded.is_pinned, excluded.is_archived, '
-      'excluded.position)',
+      'is_archived = excluded.is_archived, position = excluded.position, '
+      'cover = excluded.cover, cover_x = excluded.cover_x, '
+      'cover_y = excluded.cover_y '
+      'WHERE (name, is_pinned, is_archived, position, cover, cover_x, '
+      'cover_y) IS NOT (excluded.name, excluded.is_pinned, '
+      'excluded.is_archived, excluded.position, excluded.cover, '
+      'excluded.cover_x, excluded.cover_y)',
       [
         id,
         notebook.name,
@@ -44,6 +48,7 @@ final class SqlNotebookRepository extends Store implements NotebookRepository {
         notebook.isPinned ? 1 : 0,
         notebook.isArchived ? 1 : 0,
         notebook.position,
+        ...fromCover(notebook.cover),
       ],
     );
     if (isChanged) noteChange(id);
@@ -56,5 +61,6 @@ final class SqlNotebookRepository extends Store implements NotebookRepository {
     isPinned: row['is_pinned'] == 1,
     isArchived: row['is_archived'] == 1,
     position: (row['position'] as num?)?.toDouble(),
+    cover: toCover(row),
   );
 }

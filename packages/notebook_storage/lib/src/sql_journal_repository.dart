@@ -85,12 +85,17 @@ final class SqlJournalRepository extends Store implements JournalRepository {
     register(id, 'entry');
     var isChanged = write(
       'INSERT INTO entries (id, title, date, created_at, notebook_id, mood, '
-      'up_to, post_it_number) VALUES (?, ?, ?, ?, ?, ?, ?, ?) '
+      'up_to, post_it_number, cover, cover_x, cover_y) '
+      'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) '
       'ON CONFLICT DO UPDATE SET title = excluded.title, '
       'date = excluded.date, notebook_id = excluded.notebook_id, '
-      'mood = excluded.mood, up_to = excluded.up_to '
-      'WHERE (title, date, notebook_id, mood, up_to) IS NOT (excluded.title, '
-      'excluded.date, excluded.notebook_id, excluded.mood, excluded.up_to)',
+      'mood = excluded.mood, up_to = excluded.up_to, '
+      'cover = excluded.cover, cover_x = excluded.cover_x, '
+      'cover_y = excluded.cover_y '
+      'WHERE (title, date, notebook_id, mood, up_to, cover, cover_x, cover_y) '
+      'IS NOT (excluded.title, excluded.date, excluded.notebook_id, '
+      'excluded.mood, excluded.up_to, excluded.cover, excluded.cover_x, '
+      'excluded.cover_y)',
       [
         id,
         entry.title,
@@ -100,6 +105,7 @@ final class SqlJournalRepository extends Store implements JournalRepository {
         entry.mood?.name,
         entry.upTo,
         entry.postItNumber,
+        ...fromCover(entry.cover),
       ],
     );
     if (_saveTags(id, entry.tagIds)) isChanged = true;
@@ -205,6 +211,7 @@ final class SqlJournalRepository extends Store implements JournalRepository {
       upTo: row['up_to'] as String,
       tagIds: Set.unmodifiable(tagIds),
       postItNumber: row['post_it_number'] as int?,
+      cover: toCover(row),
     );
   }
 

@@ -1,4 +1,5 @@
 import '../identity/entity_id.dart';
+import '../page/cover.dart';
 import 'journal_date.dart';
 import 'mood.dart';
 
@@ -20,6 +21,7 @@ final class JournalEntry {
     this.upTo = '',
     this.tagIds = const {},
     this.postItNumber,
+    this.cover,
   });
 
   /// Makes a new entry with a new [id].
@@ -73,6 +75,9 @@ final class JournalEntry {
   /// The tags on this entry, in the order they were added (PN-DAT-011).
   final Set<EntityId> tagIds;
 
+  /// The picture on the entry's card, or null if it has none (PN-UI-018).
+  final Cover? cover;
+
   /// Changes the parts that are given and keeps the rest.
   JournalEntry edit({
     String? title,
@@ -86,29 +91,36 @@ final class JournalEntry {
     upTo: upTo,
     notebookId: notebookId,
     mood: mood,
+    cover: cover,
   );
 
   /// Moves the entry to another notebook, or out of every notebook if
   /// [newNotebookId] is null. Everything else stays the same (PN-JRN-013).
   JournalEntry moveTo(EntityId? newNotebookId) =>
-      _copy(notebookId: newNotebookId, mood: mood);
+      _copy(notebookId: newNotebookId, mood: mood, cover: cover);
 
   /// Sets the mood, or removes it if [newMood] is null.
   JournalEntry withMood(Mood? newMood) =>
-      _copy(notebookId: notebookId, mood: newMood);
+      _copy(notebookId: notebookId, mood: newMood, cover: cover);
+
+  /// Sets the cover picture, or removes it if [newCover] is null.
+  JournalEntry withCover(Cover? newCover) =>
+      _copy(notebookId: notebookId, mood: mood, cover: newCover);
 
   /// Replaces all the tags.
   JournalEntry withTags(Iterable<EntityId> newTagIds) => _copy(
     notebookId: notebookId,
     mood: mood,
+    cover: cover,
     tagIds: Set.unmodifiable(newTagIds),
   );
 
-  // The notebook and mood can be null on purpose, so they must always be
-  // given.
+  // The notebook, mood and cover can be null on purpose, so they must always
+  // be given.
   JournalEntry _copy({
     required EntityId? notebookId,
     required Mood? mood,
+    required Cover? cover,
     String? title,
     String? text,
     JournalDate? date,
@@ -125,6 +137,7 @@ final class JournalEntry {
     upTo: upTo ?? this.upTo,
     tagIds: tagIds ?? this.tagIds,
     postItNumber: postItNumber,
+    cover: cover,
   );
 
   /// Journal order: latest [date] first, then the newest entry first.

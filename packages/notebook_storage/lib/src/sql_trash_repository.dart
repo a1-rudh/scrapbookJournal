@@ -195,6 +195,7 @@ final class SqlTrashRepository extends Store implements TrashRepository {
       }
       write('DELETE FROM notebooks WHERE id = ?', [id]);
       _markPurged(id);
+      _dropUnusedPictures();
     }
   }
 
@@ -226,15 +227,17 @@ final class SqlTrashRepository extends Store implements TrashRepository {
     _dropUnusedPictures();
   }
 
-  /// Deletes the pictures that no page shows any more, such as those of an
-  /// entry deleted for good. A picture still on any page, also one in the
-  /// trash, is kept (PN-DAT-023, PN-DAT-024).
+  /// Deletes the pictures that no page or cover shows any more, such as those
+  /// of an entry deleted for good. A picture still used by anything, also
+  /// something in the trash, is kept (PN-DAT-023, PN-DAT-024).
   void _dropUnusedPictures() {
     final unused = read(
       'SELECT id FROM attachments WHERE id NOT IN '
       "(SELECT json_extract(payload, '\$.picture') FROM blocks "
       "WHERE type = 'picture' AND json_extract(payload, '\$.picture') "
-      'IS NOT NULL)',
+      'IS NOT NULL '
+      'UNION ALL SELECT cover FROM notebooks WHERE cover IS NOT NULL '
+      'UNION ALL SELECT cover FROM entries WHERE cover IS NOT NULL)',
     );
     for (final row in unused) {
       final id = row['id'] as String;
