@@ -27,7 +27,7 @@
 7. Use the Acceptance Tests sheet to track end-to-end verification scenarios.
 8. Print the Requirements sheet in landscape orientation; it is configured to repeat the header row and fit to page width.
 
-Priority counts: MUST 273, SHOULD 66, FUTURE 5, BASELINE 4, DEFERRED 4, TBD 4, PROPOSED 4.
+Priority counts: MUST 274, SHOULD 70, FUTURE 5, BASELINE 4, DEFERRED 4, TBD 4, PROPOSED 4.
 
 ## Development phases
 
@@ -142,21 +142,26 @@ Priority counts: MUST 273, SHOULD 66, FUTURE 5, BASELINE 4, DEFERRED 4, TBD 4, P
 - **PN-EDT-007** [MUST] Content surfaces shall support text, images, drawings and other supported blocks. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-EDT-008** [MUST] Users shall be able to move, resize and arrange supported blocks. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-EDT-009** [MUST] Canvas objects shall support placement and stacking order. _(Implementation: Tested; Verification: Not Verified)_
-- **PN-EDT-010** [MUST] The application shall support vector-based handwriting storage.
-- **PN-EDT-011** [MUST] Handwriting shall retain editable stroke information.
-- **PN-EDT-012** [SHOULD] Stroke data should retain position, pressure, colour, thickness and brush information where supported.
-- **PN-EDT-013** [SHOULD] The application should support layers and eraser operations.
+- **PN-EDT-010** [MUST] The application shall support vector-based handwriting storage. _(Implementation: Tested; Verification: Not Verified)_
+- **PN-EDT-011** [MUST] Handwriting shall retain editable stroke information. _(Implementation: Tested; Verification: Not Verified)_
+- **PN-EDT-012** [SHOULD] Stroke data should retain position, pressure, colour, thickness and brush information where supported. _(Implementation: Tested; Verification: Not Verified)_
+- **PN-EDT-013** [SHOULD] The application should support layers and eraser operations. _(Implementation: Implemented; Verification: Not Verified)_
 - **PN-EDT-014** [SHOULD] Raster previews may be generated from vector handwriting.
-- **PN-EDT-015** [MUST] The application shall support stylus input on compatible devices.
+- **PN-EDT-015** [MUST] The application shall support stylus input on compatible devices. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-EDT-016** [SHOULD] The application should render only visible canvas regions where practical.
 - **PN-EDT-017** [MUST] The content data format shall remain independent of the specific editor implementation.
 - **PN-EDT-018** [SHOULD] Users should be able to join blocks on a canvas with connecting lines that stay attached when the blocks are moved.
 - **PN-EDT-019** [SHOULD] On small displays, users should be able to read freely arranged content as a single column, in reading order. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-EDT-020** [MUST] Users shall be able to add several text boxes to a page, and choose a look for each: lined paper, plain, code or sticky note. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-EDT-021** [SHOULD] Users should be able to give a text box an optional name, shown at the top of the box. _(Implementation: Tested; Verification: Not Verified)_
-- **PN-EDT-022** [MUST] Users shall be able to draw anywhere on a page, not only inside a box.
+- **PN-EDT-022** [MUST] Users shall be able to draw anywhere on a page, not only inside a box. _(Implementation: Deferred; Verification: Not Verified)_
 - **PN-EDT-023** [SHOULD] Users should be able to give a text box one of a few set colours, which tints it in a way that suits its look. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-EDT-024** [SHOULD] Users should be able to choose the programming language of a code box, so that its keywords, literals and comments are coloured. _(Implementation: Tested; Verification: Not Verified)_
+- **PN-EDT-025** [MUST] Users shall be able to draw in drawing boxes on a page. Making a drawing box larger shall give more room without changing the size of the drawing. _(Implementation: Tested; Verification: Not Verified)_
+- **PN-EDT-026** [SHOULD] Only a stylus should draw, unless the user turns on drawing with a finger or mouse. _(Implementation: Tested; Verification: Not Verified)_
+- **PN-EDT-027** [SHOULD] Users should be able to undo and redo changes to a drawing. _(Implementation: Tested; Verification: Not Verified)_
+- **PN-EDT-028** [SHOULD] Users should be able to draw with a pen or a see-through highlighter, in a set colour or one of their own, in three thicknesses. _(Implementation: Tested; Verification: Not Verified)_
+- **PN-EDT-029** [SHOULD] Users should be able to put short text labels in a drawing, which belong to the drawing and move with it. _(Implementation: Tested; Verification: Not Verified)_
 
 ### Scrapbook
 
@@ -500,7 +505,7 @@ Priority counts: MUST 273, SHOULD 66, FUTURE 5, BASELINE 4, DEFERRED 4, TBD 4, P
 | PN-TBD-004 | Exact recovery phrase format and length | Cryptographically random offline recovery phrase | TBD |  |
 | PN-TBD-005 | Exact biometric key-protection mechanism | Use platform secure storage | TBD |  |
 | PN-TBD-006 | Exact content-block serialization format | Versioned structured representation | TBD |  |
-| PN-TBD-007 | Exact vector stroke encoding | Benchmark compact binary representation | TBD |  |
+| PN-TBD-007 | Exact vector stroke encoding | Benchmark compact binary representation | Proposed | ADR-0010 proposes strokes as packed 32-bit floats (x, y, pressure) in base64, inside one ink block per drawing box. Waiting for a benchmark and the owner. |
 | PN-TBD-008 | Revision snapshot and deduplication mechanism | Content-addressed/incremental storage | TBD |  |
 | PN-TBD-009 | Activity and Learning Session physical schema | Validate common Activity integration | TBD |  |
 | PN-TBD-010 | Smart collection behaviour | Defer until manual collections are established | TBD |  |

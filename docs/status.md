@@ -7,7 +7,7 @@ the next session, in any tool, can pick up without the previous chat.
 The project was set up in a claude.ai chat that can't be moved into VS Code.
 Everything that chat decided is recorded here and in `docs/`.
 
-_Last updated: 2026-12-28 (scrapbook step 2)_
+_Last updated: 2026-12-28 (scrapbook step 3)_
 
 ## Current phase
 
@@ -17,7 +17,8 @@ _Last updated: 2026-12-28 (scrapbook step 2)_
 - **P2 (saving): done.** Merged in PRs #7 to #11.
 - **Scrapbook pages stage:** step 1 (pictures) is done, merged in PR #12.
   Step 1b (text boxes and rotation) is done, merged in PR #13. Step 2
-  (reading view) is done, merged in PR #14. The plan is in
+  (reading view) is done, merged in PRs #14 and #15. Step 3 (drawing boxes)
+  is built on branch `s3-drawing`. The plan is in
   `docs/roadmap.md`.
 - **ADR-0002 (Flutter) is Accepted (provisional).** ADRs 0001, 0003 to
   0006 and 0008 are **Accepted**. ADR-0007 (passwords) is still **Proposed**, apart from how
@@ -66,10 +67,30 @@ Owner's choices for P1:
 
 ## Next step
 
-**Scrapbook step 2 (reading view)** is done, merged in PR #14. The owner
-tried it on the phone and was happy with it. Opening the whole page first on
-a tablet came after the merge, on branch `s2b-tablet-whole-page`. Next is
-step 3, drawing anywhere on the page.
+**Scrapbook step 3 (drawing boxes)** is built on branch `s3-drawing`, for the
+owner to try and then merge. Next is step 4, cover pictures.
+
+Step 3 (owner's choices of 2026-12-28):
+
+- Drawings live only in drawing boxes (PN-EDT-025). This replaces drawing
+  anywhere on the page (PN-EDT-022, now Deferred).
+- Only a stylus draws. The owner has none yet, so the drawing toolbar has a
+  switch for a finger or mouse, off each time an entry opens (PN-EDT-026).
+  **Nothing has been tried with a real stylus.**
+- Pen with pressure, highlighter, whole-stroke eraser, set colours or any
+  colour, three thicknesses, Undo and Redo.
+- The Label tool puts short text in the drawing. A label belongs to the
+  drawing, not to the page.
+- A bigger box gives more room; the drawing keeps its size.
+- Text box, Picture and Drawing are now in one "Add" menu, because a phone's
+  top bar had no room for three buttons.
+- Strokes are kept in an `ink` block (ADR-0010, **Proposed**). Saving a large
+  drawing hasn't been measured yet, which PN-TBD-007 asks for.
+- Code: `drawing.dart` (core), `DrawingCanvas`, `DrawingTools` and
+  `DrawingToolbar`.
+
+Step 2 (reading view) is done, merged in PRs #14 and #15. The owner tried it
+on the phone and was happy with it.
 
 How it works: the page remembers the order boxes and pictures were added
 (`PageLayout.order`, `readingOrder`), and storage keeps it in
@@ -113,7 +134,6 @@ Step 1b (owner's choices of 2026-12-27):
   should join the boxes in reading order.
 - Pictures turn with a handle at the bottom left, snapping to quarter turns
   within 5 degrees. Text boxes don't turn.
-- Drawing (step 3) happens anywhere on the page, not in a box (PN-EDT-022).
 
 - Each box can have one of nine colours (PN-EDT-023), and a code box a
   language whose words are coloured as you type (PN-EDT-024): C, C++, C#,
@@ -223,7 +243,7 @@ Owner's choices for P2 (2026-12-13):
 - Notes are encrypted from the first save. The device keeps the key until the
   password screen in P6.
 - Pictures go anywhere on the page, as in a scrapbook. Drawings go in a box
-  (changed on 2026-12-27: drawing happens anywhere on the page).
+  (changed on 2026-12-27 to anywhere on the page, and back on 2026-12-28).
 - Restoring a backup adds to the notes, and the copy changed last wins. The app
   suggests a backup after a week with changes.
 - The memory use measured in P1 is acceptable for now. Measure again in step 6.
