@@ -10,13 +10,15 @@ import 'store.dart';
 ///
 /// A scrapbook page is a `canvas` surface. The writing stays the entry's text
 /// block, now with a place, and its payload also says how it looks. Each other
-/// text box is a `text_box` block, and each picture a `picture` block whose
-/// payload names its picture.
+/// text box is a `text_box` block, each picture a `picture` block whose
+/// payload names its picture, and each drawing box an `ink` block holding its
+/// strokes (ADR-0010).
 final class SqlPageRepository extends Store implements PageRepository {
   SqlPageRepository(super.database);
 
   static const _pictureType = 'picture';
   static const _boxType = 'text_box';
+  static const _inkType = 'ink';
   static const _payloadVersion = 1;
 
   @override
@@ -54,11 +56,19 @@ final class SqlPageRepository extends Store implements PageRepository {
         ))
           _piece(row),
       ],
+      drawings: [
+        for (final row in read(
+          'SELECT * FROM blocks WHERE surface_id = ? AND type = ? '
+          'ORDER BY reading_order',
+          [surfaceId, _inkType],
+        ))
+          _drawing(row),
+      ],
       order: [
         for (final row in read(
-          'SELECT id FROM blocks WHERE surface_id = ? AND type IN (?, ?) '
+          'SELECT id FROM blocks WHERE surface_id = ? AND type IN (?, ?, ?) '
           'ORDER BY reading_order',
-          [surfaceId, _boxType, _pictureType],
+          [surfaceId, _boxType, _pictureType, _inkType],
         ))
           toId(row['id'])!,
       ],
@@ -110,6 +120,9 @@ final class SqlPageRepository extends Store implements PageRepository {
 
         final boxes = {for (final box in layout.boxes) box.id: box};
         final pictures = {for (final piece in layout.pictures) piece.id: piece};
+        final drawings = {
+          for (final drawing in layout.drawings) drawing.id: drawing,
+        };
         _keep(surfaceId, [
           for (final id in layout.readingOrder)
             if (boxes[id] case final box?)
@@ -131,7 +144,9 @@ final class SqlPageRepository extends Store implements PageRepository {
                 _pictureType,
                 jsonEncode({'picture': '${piece.pictureId}'}),
                 piece.placement,
-              ),
+              )
+            else if (drawings[id] case final drawing?)
+              ('$id', _inkType, _inkPayload(drawing), drawing.placement),
         ]);
       });
 
@@ -147,8 +162,8 @@ final class SqlPageRepository extends Store implements PageRepository {
     final kept = {for (final (id, _, _, _) in blocks) id};
     final before = read(
       'SELECT id, reading_order FROM blocks WHERE surface_id = ? '
-      'AND type IN (?, ?)',
-      [surfaceId, _boxType, _pictureType],
+      'AND type IN (?, ?, ?)',
+      [surfaceId, _boxType, _pictureType, _inkType],
     );
     final orderOf = <String, String>{};
     for (final row in before) {
@@ -282,6 +297,47 @@ final class SqlPageRepository extends Store implements PageRepository {
       placement: _placement(row),
       text: payload['text'] as String? ?? '',
       style: _style(payload),
+    );
+  }
+
+  static String _inkPayload(DrawingBox drawing) => jsonEncode({
+    'strokes': [
+      for (final stroke in drawing.strokes) InkEncoding.encodeStroke(stroke),
+    ],
+    'labels': [
+      for (final label in drawing.labels)
+        {'id': '${label.id}', 'x': label.x, 'y': label.y, 'text': label.text},
+    ],
+  });
+
+  /// A stroke or label that can't be read is left out rather than guessed.
+  static DrawingBox _drawing(Row row) {
+    final payload = _payload(row);
+    final strokes = payload['strokes'];
+    final labels = payload['labels'];
+    return DrawingBox(
+      id: toId(row['id'])!,
+      placement: _placement(row),
+      strokes: [
+        if (strokes is List)
+          for (final json in strokes) ?InkEncoding.decodeStroke(json),
+      ],
+      labels: [
+        if (labels is List)
+          for (final json in labels)
+            if (json case {
+              'id': final String id,
+              'x': final num x,
+              'y': final num y,
+              'text': final String text,
+            })
+              DrawingLabel(
+                id: EntityId.parse(id),
+                x: x.toDouble(),
+                y: y.toDouble(),
+                text: text,
+              ),
+      ],
     );
   }
 

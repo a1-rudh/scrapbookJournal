@@ -185,6 +185,68 @@ void main() {
     });
   });
 
+  group('PN-EDT-010 PN-EDT-011 PN-EDT-025 drawing boxes', () {
+    DrawingBox drawn(PageLayout layout) {
+      final box = layout.drawings.single;
+      return box
+          .withStrokes([
+            InkEncoding.rounded(
+              const Stroke(
+                tool: InkTool.pen,
+                colour: 0xFF1565C0,
+                width: 3,
+                points: [InkPoint(10.5, 20.25, 0.4), InkPoint(200.1, 90, 0.9)],
+              ),
+            ),
+            const Stroke(
+              tool: InkTool.highlighter,
+              colour: 0x66FFEB3B,
+              width: 18,
+              points: [InkPoint(0, 50), InkPoint(100, 50)],
+            ),
+          ])
+          .withLabels([
+            DrawingLabel(id: EntityId.generate(), x: 30, y: 40, text: 'Heart'),
+          ]);
+    }
+
+    test('keep their strokes and labels exactly', () async {
+      final entry = JournalEntry.create(text: 'Words');
+      await journal.save(entry);
+      var layout = PageLayout.plain
+          .withTextBox(textBottom: 0)
+          .withDrawingBox(textBottom: 0);
+      layout = layout.updateDrawing(drawn(layout));
+      await pages.saveLayout(entry.id, layout);
+      await reopen();
+      expect(await pages.layoutOf(entry.id), layout);
+    });
+
+    test('saving the same drawing again changes nothing', () async {
+      final entry = JournalEntry.create(text: 'Words');
+      await journal.save(entry);
+      var layout = PageLayout.plain.withDrawingBox(textBottom: 0);
+      layout = layout.updateDrawing(drawn(layout));
+      await pages.saveLayout(entry.id, layout);
+      final before = lastChange(entry);
+      await Future<void>.delayed(const Duration(milliseconds: 2));
+      await pages.saveLayout(entry.id, await pages.layoutOf(entry.id));
+      expect(lastChange(entry), before);
+    });
+
+    test('a drawing box taken off the page is gone', () async {
+      final entry = JournalEntry.create(text: 'Words');
+      await journal.save(entry);
+      final layout = PageLayout.plain.withDrawingBox(textBottom: 0);
+      await pages.saveLayout(entry.id, layout);
+      await pages.saveLayout(
+        entry.id,
+        layout.removeDrawing(layout.drawings.single.id),
+      );
+      expect(count("SELECT count(*) FROM blocks WHERE type = 'ink'"), 0);
+    });
+  });
+
   group('PN-EDT-007 text boxes', () {
     test(
       'keep their text, look and name, and the writing keeps its look',

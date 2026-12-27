@@ -15,6 +15,7 @@ is superseded by a new record, which links back to the old one.
 | [0007](0007-key-hierarchy.md) | Key hierarchy for encryption and recovery | Proposed | PN-TBD-004, PN-TBD-005 |
 | [0008](0008-backups.md) | Backups are one encrypted database file | Accepted | PN-TBD-014 |
 | [0009](0009-pictures-in-the-database.md) | Pictures are kept inside the encrypted database | Proposed | — |
+| [0010](0010-stroke-encoding.md) | Drawings are stored as strokes inside an `ink` block | Proposed | PN-TBD-007 |
 
 ## Status values
 

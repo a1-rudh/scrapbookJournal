@@ -13,6 +13,8 @@ import '../shell/confirm_leaving.dart';
 import '../shell/save_shortcut.dart';
 import '../trash/trash_messages.dart';
 import 'date_text.dart';
+import 'drawing_toolbar.dart';
+import 'drawing_tools.dart';
 import 'entry_draft.dart';
 import 'entry_tools.dart';
 import 'mood_look.dart';
@@ -67,6 +69,9 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
     notebookId: widget.notebookId,
   );
 
+  /// The pen, colours and Undo for drawing boxes.
+  late final _tools = DrawingTools(_draft);
+
   late final AppLifecycleListener _lifecycle;
   bool _isLeaving = false;
 
@@ -110,6 +115,7 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
   @override
   void dispose() {
     _lifecycle.dispose();
+    _tools.dispose();
     _draft.dispose();
     super.dispose();
   }
@@ -199,6 +205,13 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
   void _addTextBox() {
     final box = _draft.addTextBox(textBottom: _textBottom());
     setState(() => _selected = box.id);
+  }
+
+  /// Adds an empty drawing box below everything else, chosen, so that its
+  /// toolbar shows.
+  void _addDrawing() {
+    final drawing = _draft.addDrawingBox(textBottom: _textBottom());
+    setState(() => _selected = drawing.id);
   }
 
   /// How far down the writing reaches, in page units, once the page is a
@@ -312,17 +325,23 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
                       icon: Icon(zoomIcon),
                       onPressed: zoom,
                     ),
-                  IconButton(
-                    tooltip: 'Add text box',
-                    icon: const Icon(Icons.post_add),
-                    onPressed: _draft.hasLoadedLayout ? _addTextBox : null,
+                  // One menu, so that a phone's top bar has room.
+                  PopupMenuButton<VoidCallback>(
+                    tooltip: 'Add',
+                    icon: const Icon(Icons.add_box_outlined),
+                    enabled: _draft.hasLoadedLayout,
+                    onSelected: (add) => add(),
+                    itemBuilder: (_) => [
+                      _addItem('Text box', Icons.post_add, _addTextBox),
+                      if (widget.data.pictureFiles != null)
+                        _addItem(
+                          'Picture',
+                          Icons.add_photo_alternate_outlined,
+                          () => unawaited(_addPicture()),
+                        ),
+                      _addItem('Drawing', Icons.draw_outlined, _addDrawing),
+                    ],
                   ),
-                  if (widget.data.pictureFiles != null)
-                    IconButton(
-                      tooltip: 'Add picture',
-                      icon: const Icon(Icons.add_photo_alternate_outlined),
-                      onPressed: _draft.hasLoadedLayout ? _addPicture : null,
-                    ),
                   if (!isNarrow && saveState != null) ...[
                     saveState,
                     const SizedBox(width: 12),
@@ -370,6 +389,12 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
                     const SizedBox(width: 16),
                 ],
               ),
+              bottomNavigationBar: _isDrawingChosen
+                  ? DrawingToolbar(
+                      tools: _tools,
+                      onDone: () => setState(() => _selected = null),
+                    )
+                  : null,
               body: SafeArea(
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -397,6 +422,20 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
       },
     );
   }
+
+  bool get _isDrawingChosen =>
+      _draft.layout.drawings.any((drawing) => drawing.id == _selected);
+
+  static PopupMenuItem<VoidCallback> _addItem(
+    String name,
+    IconData icon,
+    VoidCallback add,
+  ) => PopupMenuItem(
+    value: add,
+    child: Row(
+      children: [Icon(icon, size: 20), const SizedBox(width: 12), Text(name)],
+    ),
+  );
 
   /// Says whether the writing is saved, or null before there is any.
   Text? _saveState(BuildContext context) {
@@ -449,6 +488,8 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
                   draft: _draft,
                   writing: writing,
                   selected: _selected,
+                  onSelect: (id) => setState(() => _selected = id),
+                  tools: _tools,
                 )
               else if (isScrapbook)
                 ScrapbookPage(
@@ -461,6 +502,7 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
                       setState(() => _isPinching = isPinching),
                   selected: _selected,
                   onSelect: (id) => setState(() => _selected = id),
+                  tools: _tools,
                 )
               else
                 _textField(context),

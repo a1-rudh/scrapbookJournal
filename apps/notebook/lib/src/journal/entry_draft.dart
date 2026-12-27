@@ -85,11 +85,15 @@ class EntryDraft extends ChangeNotifier {
   /// The entry as it was last saved, or null if it never was.
   JournalEntry? get stored => _stored;
 
-  /// An entry with nothing in it: no title, no writing and no pictures.
+  /// An entry with nothing in it: no title, no writing, no pictures and no
+  /// drawing.
   bool get isBlank =>
       title.text.trim().isEmpty &&
       text.text.trim().isEmpty &&
       _layout.pictures.isEmpty &&
+      _layout.drawings.every(
+        (drawing) => drawing.strokes.isEmpty && drawing.labels.isEmpty,
+      ) &&
       _layout.boxes.every((box) => box.text.trim().isEmpty);
 
   /// Whether anything is different from what was last saved.
@@ -203,6 +207,13 @@ class EntryDraft extends ChangeNotifier {
   TextBox addTextBox({required double textBottom}) {
     layout = _layout.withTextBox(textBottom: textBottom);
     return _layout.boxes.last;
+  }
+
+  /// Puts an empty drawing box on the page, below everything else, and
+  /// returns it.
+  DrawingBox addDrawingBox({required double textBottom}) {
+    layout = _layout.withDrawingBox(textBottom: textBottom);
+    return _layout.drawings.last;
   }
 
   /// Loads the collections again, after one was made.

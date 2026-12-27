@@ -40,7 +40,7 @@ resize and overlap.
 | 1 | Pictures from files or the phone's gallery, placed anywhere. **Done** (PR #12, 2026-12-27). |
 | 1b | **Text boxes:** several writing boxes on a page, each moved and resized like pictures, so text is never hidden under a picture. Add one with a button or by double-tapping an empty spot. Each box has a look (lined paper, plain, code or sticky note) and an optional name at the top. Pictures can also be **rotated**. Also box colours and code coloured by language (see below). **Done** (PR #13, 2026-12-28). |
 | 2 | A reading view on the phone: the boxes in one readable column. A button shows the whole page, and you can zoom. The column follows the order things were added, and you can write in it; arranging happens on the whole page. **Done** (PR #14, 2026-12-28); tablets open the whole page first. |
-| 3 | Drawing anywhere on the page, over or around the boxes, with pen colours, thickness and an eraser (owner's choice of 2026-12-27; it was a drawing box) |
+| 3 | **Drawing boxes** for a stylus: pen, highlighter, eraser, any colour, three thicknesses, pressure, Undo and Redo, and text labels in the drawing. **In progress** on branch `s3-drawing`. |
 | 4 | Cover pictures for notebooks and journal tiles, from the device: a trip photo, or an equation or Newton's face for a calculus notebook (PN-UI-018) |
 
 ### Scope added during the stage
@@ -61,6 +61,9 @@ belongs now or in a later phase.
 | 2026-12-27 | Step 1b | Nine box colours (PN-EDT-023) | Owner's request after trying text boxes |
 | 2026-12-27 | Step 1b | Code coloured by language, for 14 languages (PN-EDT-024) | Owner's request after trying text boxes; could have waited for P4 |
 | 2026-12-28 | Step 1b | A box that grows moves what is below it down; wider gap between boxes | Found while trying colours: a growing box covered the one below, the original hidden-text problem |
+| 2026-12-28 | Step 2 | Tablets open the whole page first, not the reading view | Owner's review of step 2 |
+| 2026-12-28 | Step 3 (changed) | Drawing in boxes again, not anywhere on the page (PN-EDT-025 replaces PN-EDT-022) | Owner's choice when planning step 3 |
+| 2026-12-28 | Step 3 | Highlighter, own colours, pressure, Undo and Redo, labels in drawings (PN-EDT-027 to 029) | Owner's choices when planning step 3 |
 
 ## Later phases
 
@@ -83,6 +86,10 @@ The writing coach is covered by PN-AI-013. It must run on the device
 owner's writing without approval (PN-AI-010, PN-AI-011).
 
 ## Exit plan (P13)
+
+The owner asked on 2026-12-28 about hosting Git on their own PC instead of
+GitHub. It is possible (a plain Git repository, or Gitea for a web page); what
+goes away is GitHub's automatic checks. Decide when this phase comes.
 
 The owner asked for this on 2026-12-26. MindScribe is to be "like Notion, but
 better and only mine", so once it is done it should not depend on Claude, GitHub

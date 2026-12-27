@@ -15,6 +15,7 @@ export 'src/journal/mood.dart';
 export 'src/notebook/notebook.dart';
 export 'src/notebook/notebook_repository.dart';
 export 'src/page/code_highlight.dart';
+export 'src/page/drawing.dart';
 export 'src/page/page_layout.dart';
 export 'src/page/page_repository.dart';
 export 'src/page/picture.dart';

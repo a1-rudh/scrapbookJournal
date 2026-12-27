@@ -211,7 +211,7 @@ installed (AT-018).
 | PN-TBD-009 Activity / Learning Session schema | P2 schema design | Schema ADR in P2 |
 | PN-TBD-008 Revision snapshots and dedup | P3 (first revisions) | ADR in P3 |
 | PN-TBD-011 Purge and tombstones | P2 (lifecycle states) | ADR in P2 |
-| PN-TBD-007 Stroke encoding | P4 | ADR in P4 |
+| PN-TBD-007 Stroke encoding | P4 | Proposed in ADR-0010 |
 | PN-TBD-004 Recovery phrase format | P6 | [ADR-0007](../adr/0007-key-hierarchy.md) |
 | PN-TBD-005 Biometric key protection | P6 | [ADR-0007](../adr/0007-key-hierarchy.md) |
 | PN-TBD-014 Backup frequency and retention | Done | [ADR-0008](../adr/0008-backups.md) |

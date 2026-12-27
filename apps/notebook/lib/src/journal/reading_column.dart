@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:notebook_core/notebook_core.dart';
 
 import 'box_controllers.dart';
+import 'drawing_canvas.dart';
+import 'drawing_tools.dart';
 import 'entry_draft.dart';
 import 'page_photo.dart';
 import 'text_box_field.dart';
@@ -13,15 +15,22 @@ import 'text_box_field.dart';
 ///
 /// The entry's own writing comes first, then the boxes and pictures in the
 /// order they were added (owner's choices of 2026-12-28). Every box can be
-/// written in, but nothing is moved, resized or turned here: that happens on
-/// the whole page.
+/// written or drawn in, but nothing is moved, resized or turned here: that
+/// happens on the whole page. A drawing box is shrunk to fit the column.
 class ReadingColumn extends StatefulWidget {
   const ReadingColumn({
     required this.draft,
     required this.writing,
     required this.selected,
+    required this.onSelect,
+    required this.tools,
     super.key,
   });
+
+  final ValueChanged<EntityId?> onSelect;
+
+  /// The pen, colours and Undo for drawing boxes.
+  final DrawingTools tools;
 
   final EntryDraft draft;
 
@@ -104,10 +113,16 @@ class ReadingColumnState extends State<ReadingColumn> {
     final layout = _layout;
     final boxes = {for (final box in layout.boxes) box.id: box};
     final pictures = {for (final piece in layout.pictures) piece.id: piece};
+    final drawings = {
+      for (final drawing in layout.drawings) drawing.id: drawing,
+    };
     _controllers.keepOnly(boxes.keys.toSet());
     _keys.removeWhere(
       (id, _) =>
-          id != null && !boxes.containsKey(id) && !pictures.containsKey(id),
+          id != null &&
+          !boxes.containsKey(id) &&
+          !pictures.containsKey(id) &&
+          !drawings.containsKey(id),
     );
     GlobalKey keyOf(EntityId? id) => _keys.putIfAbsent(id, GlobalKey.new);
 
@@ -135,9 +150,40 @@ class ReadingColumnState extends State<ReadingColumn> {
                 ),
               )
             else if (pictures[id] case final piece?)
-              _picture(piece, keyOf(id), constraints.maxWidth),
+              _picture(piece, keyOf(id), constraints.maxWidth)
+            else if (drawings[id] case final drawing?)
+              _drawing(drawing, keyOf(id), constraints.maxWidth),
           ],
         ],
+      ),
+    );
+  }
+
+  /// A drawing box, shrunk to the column's width if it is wider.
+  Widget _drawing(DrawingBox drawing, GlobalKey key, double columnWidth) {
+    final placement = drawing.placement;
+    final scale = min(1.0, columnWidth / placement.width);
+    final isChosen = widget.selected == drawing.id;
+    final colors = Theme.of(context).colorScheme;
+    return Center(
+      key: key,
+      child: Container(
+        width: placement.width * scale,
+        height: placement.height * scale,
+        foregroundDecoration: BoxDecoration(
+          border: Border.all(
+            color: isChosen ? colors.primary : colors.outlineVariant,
+            width: isChosen ? 2 : 1,
+          ),
+        ),
+        child: FittedBox(
+          fit: BoxFit.fill,
+          child: DrawingCanvas(
+            drawing: drawing,
+            tools: widget.tools,
+            onChosen: () => widget.onSelect(drawing.id),
+          ),
+        ),
       ),
     );
   }

@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import '../identity/entity_id.dart';
+import 'drawing.dart';
 import 'picture.dart';
 import 'placement.dart';
 import 'text_box.dart';
@@ -20,6 +21,7 @@ final class PageLayout {
     this.writingStyle = const BoxStyle(),
     this.boxes = const [],
     this.pictures = const [],
+    this.drawings = const [],
     this.order = const [],
   });
 
@@ -39,6 +41,9 @@ final class PageLayout {
   /// in front.
   final List<PicturePiece> pictures;
 
+  /// The boxes to draw in, in the order they were added.
+  final List<DrawingBox> drawings;
+
   /// The ids of the boxes and pictures, in the order they were added to the
   /// page. A phone reads the page in this order (PN-EDT-019, owner's choice
   /// of 2026-12-28). One taken off the page keeps its place here, so that
@@ -52,6 +57,7 @@ final class PageLayout {
     final present = {
       for (final box in boxes) box.id,
       for (final piece in pictures) piece.id,
+      for (final drawing in drawings) drawing.id,
     };
     final listed = [
       for (final id in order)
@@ -77,6 +83,9 @@ final class PageLayout {
   /// How wide a new picture is, unless it is smaller than that.
   static const newPictureWidth = 360.0;
 
+  /// How tall a new drawing box is. It is as wide as the first writing.
+  static const newDrawingHeight = 320.0;
+
   /// How wide a text box added by double-tapping is.
   static const newBoxWidth = 320.0;
   // Wide enough that the handles of two boxes, one above the other, don't
@@ -88,12 +97,14 @@ final class PageLayout {
     BoxStyle? writingStyle,
     List<TextBox>? boxes,
     List<PicturePiece>? pictures,
+    List<DrawingBox>? drawings,
     List<EntityId>? order,
   }) => PageLayout(
     writing: writing ?? this.writing ?? _firstWriting,
     writingStyle: writingStyle ?? this.writingStyle,
     boxes: boxes ?? this.boxes,
     pictures: pictures ?? this.pictures,
+    drawings: drawings ?? this.drawings,
     order: order ?? this.order,
   );
 
@@ -162,11 +173,32 @@ final class PageLayout {
     return _copy(boxes: [...boxes, box], order: _withLast(box.id));
   }
 
+  /// Adds an empty drawing box below everything else, in front, as wide as
+  /// the first writing, and makes this a scrapbook page if it wasn't one.
+  /// [textBottom] is as for [withPicture].
+  PageLayout withDrawingBox({required double textBottom, EntityId? boxId}) {
+    final drawing = DrawingBox(
+      id: boxId ?? EntityId.generate(),
+      placement: Placement(
+        x: _firstWriting.x,
+        y: _below(textBottom),
+        width: _firstWriting.width,
+        height: newDrawingHeight,
+        z: _topZ + 1,
+      ),
+    );
+    return _copy(
+      drawings: [...drawings, drawing],
+      order: _withLast(drawing.id),
+    );
+  }
+
   /// Where something added below everything else goes.
   double _below(double textBottom) {
     final bottoms = [
       textBottom,
       for (final piece in pictures) piece.placement.bottom,
+      for (final drawing in drawings) drawing.placement.bottom,
     ];
     return bottoms.reduce((a, b) => a > b ? a : b) + _gap;
   }
@@ -195,6 +227,7 @@ final class PageLayout {
       if (writing case final writing?) (null, writing),
       for (final box in boxes) (box.id, box.placement),
       for (final piece in pictures) (piece.id, piece.placement),
+      for (final drawing in drawings) (drawing.id, drawing.placement),
     ]..sort((a, b) => a.$2.y.compareTo(b.$2.y));
     bool overlaps(Placement placement, (double, double) span) =>
         placement.x < span.$2 && placement.x + placement.width > span.$1;
@@ -229,6 +262,12 @@ final class PageLayout {
       pictures: [
         for (final piece in pictures)
           moved.contains(piece.id) ? piece.place(down(piece.placement)) : piece,
+      ],
+      drawings: [
+        for (final drawing in drawings)
+          moved.contains(drawing.id)
+              ? drawing.place(down(drawing.placement))
+              : drawing,
       ],
     );
   }
@@ -273,6 +312,25 @@ final class PageLayout {
   PageLayout restorePiece(PicturePiece piece) =>
       _copy(pictures: [...removePiece(piece.id).pictures, piece]);
 
+  /// Replaces the drawing box with the same id as [drawing].
+  PageLayout updateDrawing(DrawingBox drawing) => _copy(
+    drawings: [
+      for (final old in drawings) old.id == drawing.id ? drawing : old,
+    ],
+  );
+
+  /// Takes the drawing box with [drawingId] off the page.
+  PageLayout removeDrawing(EntityId drawingId) => _copy(
+    drawings: [
+      for (final drawing in drawings)
+        if (drawing.id != drawingId) drawing,
+    ],
+  );
+
+  /// Puts back a drawing box taken off with [removeDrawing].
+  PageLayout restoreDrawing(DrawingBox drawing) =>
+      _copy(drawings: [...removeDrawing(drawing.id).drawings, drawing]);
+
   /// Puts the box or piece with [id], or the writing if it is null, in front
   /// of everything else (PN-EDT-009).
   PageLayout bringToFront(EntityId? id) => _setZ(id, _topZ + 1);
@@ -293,6 +351,11 @@ final class PageLayout {
         return updatePiece(piece.place(piece.placement.withZ(z)));
       }
     }
+    for (final drawing in drawings) {
+      if (drawing.id == id) {
+        return updateDrawing(drawing.place(drawing.placement.withZ(z)));
+      }
+    }
     return this;
   }
 
@@ -300,6 +363,7 @@ final class PageLayout {
     ?writing?.z,
     for (final box in boxes) box.placement.z,
     for (final piece in pictures) piece.placement.z,
+    for (final drawing in drawings) drawing.placement.z,
   ];
 
   int get _topZ => _zs.fold(0, (a, b) => a > b ? a : b);
@@ -313,6 +377,7 @@ final class PageLayout {
       other.writingStyle == writingStyle &&
       _same(other.boxes, boxes) &&
       _same(other.pictures, pictures) &&
+      _same(other.drawings, drawings) &&
       _same(other.order, order);
 
   static bool _same(List<Object> a, List<Object> b) {
@@ -329,6 +394,7 @@ final class PageLayout {
     writingStyle,
     Object.hashAll(boxes),
     Object.hashAll(pictures),
+    Object.hashAll(drawings),
     Object.hashAll(order),
   );
 }

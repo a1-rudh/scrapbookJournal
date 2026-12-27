@@ -70,6 +70,8 @@ Journal Entry or Document Page
   the others intact (PN-DAT-022, PN-DAT-023, AT-005, AT-006).
 - **Ink blocks** reference stroke data stored separately in a compact
   encoding (PN-EDT-010…012). The encoding is PN-TBD-007, decided in P4.
+  (2026-12-28: ADR-0010 proposes keeping the strokes in the block's own
+  payload instead.)
 - **Unknown block types or newer payload versions** from a newer app version
   are kept and passed through untouched. They are shown as an "unsupported
   block" placeholder, never dropped. This matters once devices sync and may run
