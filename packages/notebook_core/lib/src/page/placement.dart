@@ -1,3 +1,5 @@
+import 'dart:math';
+
 /// Where a box sits on a scrapbook page, in page units (ADR-0005).
 ///
 /// The page is [pageWidth] units wide whatever the screen, so a page looks the
@@ -49,6 +51,22 @@ final class Placement {
       height: aspectRatio == null ? height : width / aspectRatio,
     );
   }
+
+  /// The same box made [dx] wider and [dy] taller, but never smaller than
+  /// [minWidth] by [minHeight] or [minSize], nor past the page's right edge.
+  Placement resizeBy(
+    double dx,
+    double dy, {
+    double minWidth = minSize,
+    double minHeight = minSize,
+  }) => _copy(
+    width: (width + dx)
+        .clamp(max(minSize, minWidth), max(pageWidth - x, minWidth))
+        .toDouble(),
+    height: (height + dy)
+        .clamp(max(minSize, minHeight), double.infinity)
+        .toDouble(),
+  );
 
   Placement withZ(int value) => _copy(z: value);
 
