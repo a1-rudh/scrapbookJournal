@@ -5,6 +5,7 @@ import 'package:flutter/widgets.dart';
 import 'package:notebook_core/notebook_core.dart';
 
 import '../data/app_data.dart';
+import 'code_text_controller.dart';
 import 'post_it.dart';
 
 /// An entry while it is being written. It saves itself shortly after each
@@ -17,7 +18,7 @@ class EntryDraft extends ChangeNotifier {
     : isNew = entry == null,
       _stored = entry,
       title = TextEditingController(text: entry?.title),
-      text = TextEditingController(text: entry?.text),
+      text = CodeTextController(text: entry?.text),
       upTo = TextEditingController(text: entry?.upTo),
       _startDate = entry?.date ?? JournalDate.fromDateTime(DateTime.now()),
       _startNotebookId = entry?.notebookId ?? notebookId {
@@ -43,7 +44,7 @@ class EntryDraft extends ChangeNotifier {
   final EntityId? _startNotebookId;
 
   final TextEditingController title;
-  final TextEditingController text;
+  final CodeTextController text;
 
   /// What the user was doing.
   final TextEditingController upTo;
@@ -88,7 +89,8 @@ class EntryDraft extends ChangeNotifier {
   bool get isBlank =>
       title.text.trim().isEmpty &&
       text.text.trim().isEmpty &&
-      _layout.pictures.isEmpty;
+      _layout.pictures.isEmpty &&
+      _layout.boxes.every((box) => box.text.trim().isEmpty);
 
   /// Whether anything is different from what was last saved.
   bool get isChanged =>
@@ -189,10 +191,18 @@ class EntryDraft extends ChangeNotifier {
   bool get hasLoadedLayout => _hasLoadedLayout || _stored == null;
 
   /// Puts [picture] on the page, below everything else, and returns its
-  /// piece. [writingHeight] is how tall the writing is now, in page units.
-  PicturePiece addPicture(Picture picture, {required double writingHeight}) {
-    layout = _layout.withPicture(picture, writingHeight: writingHeight);
+  /// piece. [textBottom] is how far down the writing reaches now, in page
+  /// units.
+  PicturePiece addPicture(Picture picture, {required double textBottom}) {
+    layout = _layout.withPicture(picture, textBottom: textBottom);
     return _layout.pictures.last;
+  }
+
+  /// Puts an empty text box on the page, below everything else, and returns
+  /// it.
+  TextBox addTextBox({required double textBottom}) {
+    layout = _layout.withTextBox(textBottom: textBottom);
+    return _layout.boxes.last;
   }
 
   /// Loads the collections again, after one was made.

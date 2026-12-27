@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:notebook/src/data/app_data.dart';
 import 'package:notebook/src/journal/entry_draft.dart';
+import 'package:notebook/src/journal/code_text_controller.dart';
 import 'package:notebook/src/journal/scrapbook_page.dart';
 import 'package:notebook/src/pictures/picture_files.dart';
 import 'package:notebook/src/pictures/picture_import.dart';
@@ -199,6 +200,196 @@ void main() {
       await finishSaving(tester);
       expect(await thePiece(), piece);
     });
+  });
+
+  group('PN-EDT-007 text boxes', () {
+    Future<PageLayout> theLayout() async =>
+        data.pages.layoutOf((await theEntry()).id);
+
+    Future<void> chooseFor(
+      WidgetTester tester,
+      String handle,
+      String option,
+    ) async {
+      await tester.ensureVisible(find.byTooltip(handle).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip(handle).last);
+      await tester.pumpAndSettle();
+      await tapText(tester, option);
+    }
+
+    testWidgets('a box is added below and keeps its writing', (tester) async {
+      await openNewEntry(tester);
+      await tester.enterText(find.byType(TextField).last, 'Main');
+      await tester.tap(find.byTooltip('Add text box'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ScrapbookPage), findsOneWidget);
+      expect(find.byTooltip('Move text box'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextField).last, 'In a box');
+      await finishSaving(tester);
+      final layout = await theLayout();
+      final box = layout.boxes.single;
+      expect(box.text, 'In a box');
+      expect(box.placement.y, greaterThan(layout.writing!.y));
+      // Right below the short writing, not below the 14 empty lines of the
+      // plain page, which go when the page turns into a scrapbook page.
+      expect(box.placement.y, lessThan(layout.writing!.y + 9 * 28));
+      expect((await theEntry()).text, 'Main');
+    });
+
+    testWidgets('a box alone is enough to keep an entry', (tester) async {
+      await openNewEntry(tester);
+      await tester.tap(find.byTooltip('Add text box'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, 'Only here');
+      await tapText(tester, 'Done');
+      expect((await theLayout()).boxes.single.text, 'Only here');
+    });
+
+    testWidgets('a box gets a look and a name', (tester) async {
+      await openNewEntry(tester);
+      await tester.tap(find.byTooltip('Add text box'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, 'print(1)');
+      await chooseFor(tester, 'Text box options', 'Code');
+      await chooseFor(tester, 'Text box options', 'Name the box');
+      await tester.enterText(find.byType(TextField).last, 'Python');
+      await tapText(tester, 'Save');
+      expect(find.text('Python'), findsOneWidget);
+      // The writing has looks too.
+      await chooseFor(tester, 'Writing options', 'Sticky note');
+
+      await finishSaving(tester);
+      final layout = await theLayout();
+      expect(
+        layout.boxes.single.style,
+        const BoxStyle(look: BoxLook.code, label: 'Python'),
+      );
+      expect(layout.writingStyle.look, BoxLook.sticky);
+    });
+
+    testWidgets('PN-EDT-023 PN-EDT-024 a box gets a colour, and code a '
+        'language that colours it', (tester) async {
+      await openNewEntry(tester);
+      await tester.tap(find.byTooltip('Add text box'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, 'def f(): # hi');
+      // Only a code box offers a language.
+      await tester.tap(find.byTooltip('Text box options').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Choose language'), findsNothing);
+      await tapText(tester, 'Code');
+      await chooseFor(tester, 'Text box options', 'Choose language');
+      await tapText(tester, 'Python');
+      await chooseFor(tester, 'Text box options', 'Colour');
+      await tester.tap(find.byTooltip('Blue'));
+      await tester.pumpAndSettle();
+
+      final field = tester.widget<TextField>(find.byType(TextField).last);
+      final code = field.controller! as CodeTextController;
+      expect(code.language, CodeLanguage.python);
+      final span = code.buildTextSpan(
+        context: tester.element(find.byType(TextField).last),
+        withComposing: false,
+      );
+      expect(span.children!.map((s) => (s as TextSpan).text), [
+        'def',
+        ' f(): ',
+        '# hi',
+      ]);
+
+      // The menu now names the language, and plain text has no colours.
+      await tester.tap(find.byTooltip('Text box options').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Language: Python'), findsOneWidget);
+      await tapText(tester, 'Plain');
+      expect(code.language, isNull);
+
+      await finishSaving(tester);
+      expect(
+        (await theLayout()).boxes.single.style,
+        const BoxStyle(
+          look: BoxLook.plain,
+          colour: BoxColour.blue,
+          language: CodeLanguage.python,
+        ),
+      );
+    });
+
+    testWidgets('writing more lines moves the box below down', (tester) async {
+      await openNewEntry(tester);
+      await tester.enterText(find.byType(TextField).last, 'Main');
+      await tester.tap(find.byTooltip('Add text box'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, 'Below');
+      await tester.pumpAndSettle();
+      final page = tester.state<ScrapbookPageState>(find.byType(ScrapbookPage));
+      double boxTop() => page.widget.draft.layout.boxes.single.placement.y;
+      final before = boxTop();
+
+      await tester.enterText(
+        find.byType(TextField).at(1),
+        List.filled(10, 'A line').join('\n'),
+      );
+      await tester.pumpAndSettle();
+      expect(boxTop(), greaterThan(before + 5 * 28));
+      // Below all ten lines of the writing, not under them.
+      final writing = page.widget.draft.layout.writing!;
+      expect(boxTop(), greaterThan(writing.y + 10 * 28));
+    });
+
+    testWidgets('removing a box can be undone', (tester) async {
+      await openNewEntry(tester);
+      await tester.enterText(find.byType(TextField).last, 'Main');
+      await tester.tap(find.byTooltip('Add text box'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, 'Keep me');
+      await chooseFor(tester, 'Text box options', 'Remove box');
+      expect(find.text('Keep me'), findsNothing);
+      await tapText(tester, 'Undo');
+      expect(find.text('Keep me'), findsOneWidget);
+      await finishSaving(tester);
+      expect((await theLayout()).boxes.single.text, 'Keep me');
+    });
+
+    testWidgets('a double tap on an empty spot starts a box there', (
+      tester,
+    ) async {
+      await openNewEntry(tester);
+      await tester.enterText(find.byType(TextField).last, 'Main');
+      await addPicture(tester);
+      final layout = tester
+          .state<ScrapbookPageState>(find.byType(ScrapbookPage))
+          .widget
+          .draft
+          .layout;
+      final picture = layout.pictures.single.placement;
+      final page = tester.getRect(find.byType(FittedBox).last);
+      final scale = page.width / Placement.pageWidth;
+      final spot = page.topLeft + Offset(700, picture.y + 40) * scale;
+      await tester.tapAt(spot);
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.tapAt(spot);
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Move text box'), findsOneWidget);
+
+      // A double tap on a box doesn't start another.
+      await tester.tapAt(spot + const Offset(10, 10));
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.tapAt(spot + const Offset(10, 10));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('Move text box'), findsOneWidget);
+    });
+  });
+
+  testWidgets('PN-EDT-009 a picture can be turned', (tester) async {
+    await openNewEntry(tester);
+    await addPicture(tester);
+    await tester.drag(find.byTooltip('Turn picture'), const Offset(-40, -80));
+    await tapText(tester, 'Done');
+    final turn = (await thePiece()).placement.rotation;
+    expect(turn, isNot(0));
   });
 
   testWidgets('PN-PLT-008 a phone can see the page at full size', (

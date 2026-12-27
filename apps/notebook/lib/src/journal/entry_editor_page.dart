@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:math';
 import 'dart:ui';
 
+import 'package:flutter/rendering.dart' show RenderEditable;
 import 'package:material_ui/material_ui.dart';
 import 'package:notebook_core/notebook_core.dart';
 
@@ -9,13 +11,13 @@ import '../pictures/picture_files.dart';
 import '../pictures/picture_import.dart';
 import '../shell/confirm_leaving.dart';
 import '../shell/save_shortcut.dart';
-import '../theme/paper_sheet.dart';
 import '../trash/trash_messages.dart';
 import 'date_text.dart';
 import 'entry_draft.dart';
 import 'entry_tools.dart';
 import 'mood_look.dart';
 import 'scrapbook_page.dart';
+import 'text_box_field.dart';
 
 /// Opens [entry] for editing, or a new entry if [entry] is null.
 ///
@@ -57,8 +59,6 @@ class EntryEditorPage extends StatefulWidget {
 class _EntryEditorPageState extends State<EntryEditorPage> {
   static const _sideToolsFromWidth = 1100.0;
   static const _saveStateFromWidth = 600.0;
-  static const _fontSize = 16.0;
-  static const _lineHeight = 28.0;
 
   late final _draft = EntryDraft(
     widget.data,
@@ -72,6 +72,7 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
   /// The writing's paper, which moves into a box on a scrapbook page. The key
   /// keeps the cursor where it is when it moves, and measures it.
   final _writingKey = GlobalKey();
+  final _scrapbookKey = GlobalKey<ScrapbookPageState>();
 
   /// Whether a scrapbook page is shrunk to fit the screen.
   /// How big a scrapbook page is shown; null fits it to the window.
@@ -174,7 +175,7 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
       if (chosen == null || !mounted) return;
       final picture = await keepPicture(widget.data.pages, chosen);
       if (!mounted || _draft.isDisposed) return;
-      final piece = _draft.addPicture(picture, writingHeight: _writingHeight());
+      final piece = _draft.addPicture(picture, textBottom: _textBottom());
       setState(() => _selected = piece.id);
     } on PictureTooBig {
       tell("That picture is larger than 50 MB, so it can't be added");
@@ -185,10 +186,39 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
     }
   }
 
-  /// How tall the writing is now, in page units.
-  double _writingHeight() {
+  /// Adds an empty text box below everything else, ready for writing.
+  void _addTextBox() {
+    final box = _draft.addTextBox(textBottom: _textBottom());
+    setState(() => _selected = box.id);
+  }
+
+  /// How far down the writing reaches, in page units, once the page is a
+  /// scrapbook page.
+  ///
+  /// A plain page shows at least [_plainLines] lines, but on a scrapbook page
+  /// the writing shrinks to its text (at least [_scrapbookLines] lines). So on
+  /// a plain page the empty lines that will go are left out.
+  double _textBottom() {
+    if (_scrapbookKey.currentState case final page?) return page.textBottom();
     final box = _writingKey.currentContext?.findRenderObject();
-    return box is RenderBox && box.hasSize ? box.size.height : 0;
+    if (box is! RenderBox || !box.hasSize) return PageLayout.firstWritingTop;
+    var height = box.size.height;
+    if (_editableIn(box) case final editable?) {
+      final line = editable.preferredLineHeight;
+      final end = editable.getLocalRectForCaret(
+        TextPosition(offset: editable.plainText.length),
+      );
+      final used = max(1, (end.bottom / line).ceil());
+      height -= (max(_plainLines, used) - max(_scrapbookLines, used)) * line;
+    }
+    return PageLayout.firstWritingTop + height;
+  }
+
+  static RenderEditable? _editableIn(RenderObject object) {
+    if (object is RenderEditable) return object;
+    RenderEditable? found;
+    object.visitChildren((child) => found ??= _editableIn(child));
+    return found;
   }
 
   Future<void> _showTools() => showModalBottomSheet<void>(
@@ -250,6 +280,11 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
                       onPressed: () =>
                           setState(() => _scale = _scale == null ? 1 : null),
                     ),
+                  IconButton(
+                    tooltip: 'Add text box',
+                    icon: const Icon(Icons.post_add),
+                    onPressed: _draft.hasLoadedLayout ? _addTextBox : null,
+                  ),
                   if (widget.data.pictureFiles != null)
                     IconButton(
                       tooltip: 'Add picture',
@@ -356,8 +391,13 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
               const SizedBox(height: 16),
               if (isScrapbook)
                 ScrapbookPage(
+                  key: _scrapbookKey,
                   draft: _draft,
-                  writing: _textField(context, minLines: 4),
+                  writing: (style) => _textField(
+                    context,
+                    minLines: _scrapbookLines,
+                    style: style,
+                  ),
                   scale: _scale,
                   onZoom: (scale) => setState(() => _scale = scale),
                   onPinch: (isPinching) =>
@@ -404,24 +444,19 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
     ),
   );
 
-  Widget _textField(BuildContext context, {int minLines = 14}) {
-    final style = (Theme.of(context).textTheme.bodyLarge ?? const TextStyle())
-        .copyWith(fontSize: _fontSize, height: _lineHeight / _fontSize);
-    return PaperSheet(
-      key: _writingKey,
-      // Keeps the writing on the lines when the device uses larger text.
-      lineSpacing:
-          MediaQuery.textScalerOf(context).scale(_fontSize) * style.height!,
-      child: TextField(
-        controller: _draft.text,
-        autofocus: _draft.isNew,
-        minLines: minLines,
-        maxLines: null,
-        style: style,
-        strutStyle: StrutStyle.fromTextStyle(style, forceStrutHeight: true),
-        textCapitalization: TextCapitalization.sentences,
-        decoration: const InputDecoration.collapsed(hintText: 'Write here...'),
-      ),
-    );
-  }
+  /// The fewest lines the writing shows, on a plain page and on a scrapbook
+  /// page.
+  static const _plainLines = 14, _scrapbookLines = 4;
+
+  Widget _textField(
+    BuildContext context, {
+    int minLines = _plainLines,
+    BoxStyle style = const BoxStyle(),
+  }) => TextBoxField(
+    key: _writingKey,
+    controller: _draft.text,
+    style: style,
+    autofocus: _draft.isNew,
+    minLines: minLines,
+  );
 }

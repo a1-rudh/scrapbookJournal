@@ -2,11 +2,14 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart' show RenderProxyBox;
 import 'package:material_ui/material_ui.dart';
 import 'package:notebook_core/notebook_core.dart';
 
 import '../pictures/picture_image.dart';
+import 'code_text_controller.dart';
 import 'entry_draft.dart';
+import 'text_box_field.dart';
 
 /// An entry's page as a scrapbook: the writing and the pictures are boxes to
 /// move, resize and stack (PN-EDT-007, PN-EDT-008, PN-EDT-009).
@@ -33,8 +36,8 @@ class ScrapbookPage extends StatefulWidget {
 
   final EntryDraft draft;
 
-  /// The writing box's contents.
-  final Widget writing;
+  /// The entry's own writing, in the given look.
+  final Widget Function(BoxStyle style) writing;
 
   /// How big the page is shown: 1 is actual size. Null fits it to the space.
   final double? scale;
@@ -49,21 +52,33 @@ class ScrapbookPage extends StatefulWidget {
   /// The most a page can be zoomed in.
   static const maxScale = 2.0;
 
-  /// The picture whose handles show, or null.
+  /// The picture whose handles show, or the text box just added, or null.
   final EntityId? selected;
   final ValueChanged<EntityId?> onSelect;
 
   @override
-  State<ScrapbookPage> createState() => _ScrapbookPageState();
+  State<ScrapbookPage> createState() => ScrapbookPageState();
 }
 
-class _ScrapbookPageState extends State<ScrapbookPage> {
+class ScrapbookPageState extends State<ScrapbookPage> {
   /// Room below the lowest box, to drag things further down.
   static const _roomBelow = 200.0;
   static const _minHeight = 480.0;
 
-  final _pieceKeys = <EntityId, GlobalKey>{};
+  /// The frames of the pictures and text boxes, to find them on the screen.
+  final _keys = <EntityId, GlobalKey>{};
+  final _writingKey = GlobalKey();
+  final _pageKey = GlobalKey();
+
+  /// The text of each text box while it is written.
+  final _controllers = <EntityId, CodeTextController>{};
   final _sideways = ScrollController();
+
+  /// The last tap, to notice a double tap on an empty part of the page.
+  Offset? _downAt;
+  Duration _downTime = Duration.zero;
+  Offset? _lastTapAt;
+  Duration? _lastTapTime;
 
   /// The scale that fits the page to the space, from the last layout.
   double _fit = 1;
@@ -78,6 +93,28 @@ class _ScrapbookPageState extends State<ScrapbookPage> {
 
   EntryDraft get _draft => widget.draft;
   PageLayout get _layout => _draft.layout;
+
+  /// How tall each text box was when last laid out, by id (null for the
+  /// writing), so that one that grows can make room below it.
+  final _heights = <EntityId?, double>{};
+
+  void _laidOut(EntityId? id, double height) {
+    final old = _heights[id];
+    _heights[id] = height;
+    if (old == null || height <= old || _draft.isDisposed) return;
+    final placement = id == null
+        ? _layout.writing
+        : _layout.boxes.where((box) => box.id == id).firstOrNull?.placement;
+    if (placement == null) return;
+    final layout = _layout.makeRoomBelow(
+      left: placement.x,
+      right: placement.x + placement.width,
+      top: placement.y,
+      oldBottom: placement.y + old,
+      newBottom: placement.y + height,
+    );
+    if (!identical(layout, _layout)) _draft.layout = layout;
+  }
 
   @override
   void initState() {
@@ -97,7 +134,7 @@ class _ScrapbookPageState extends State<ScrapbookPage> {
   void _reveal(EntityId? selected) {
     if (selected == null) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      final box = _pieceKeys[selected]?.currentContext;
+      final box = _keys[selected]?.currentContext;
       if (box != null && box.mounted) {
         unawaited(
           Scrollable.ensureVisible(
@@ -113,7 +150,39 @@ class _ScrapbookPageState extends State<ScrapbookPage> {
   @override
   void dispose() {
     _sideways.dispose();
+    for (final controller in _controllers.values) {
+      controller.dispose();
+    }
     super.dispose();
+  }
+
+  /// How far down the lowest writing reaches, in page units, so that
+  /// something new can go below it.
+  double textBottom() {
+    double bottomOf(GlobalKey key, Placement placement) {
+      final box = key.currentContext?.findRenderObject();
+      if (box is! RenderBox || !box.hasSize) return placement.y;
+      return placement.y + box.size.height - 2 * _BoxFrame.marginAt(_scale);
+    }
+
+    return [
+      bottomOf(_writingKey, _layout.writing!),
+      for (final box in _layout.boxes)
+        if (_keys[box.id] case final key?) bottomOf(key, box.placement),
+    ].fold(0, max);
+  }
+
+  /// Where a box is on the page, in page units, as it is drawn now.
+  Rect? _drawn(GlobalKey key, Placement placement) {
+    final box = key.currentContext?.findRenderObject();
+    if (box is! RenderBox || !box.hasSize) return null;
+    final margin = _BoxFrame.marginAt(_scale);
+    return Rect.fromLTWH(
+      placement.x - margin,
+      placement.y - margin,
+      box.size.width,
+      box.size.height,
+    );
   }
 
   @override
@@ -156,6 +225,8 @@ class _ScrapbookPageState extends State<ScrapbookPage> {
   );
 
   void _fingerDown(PointerDownEvent event) {
+    _downAt = event.position;
+    _downTime = event.timeStamp;
     if (event.kind != PointerDeviceKind.touch) return;
     _touches[event.pointer] = event.position;
     if (_touches.length == 2) {
@@ -180,11 +251,64 @@ class _ScrapbookPageState extends State<ScrapbookPage> {
   }
 
   void _fingerUp(PointerEvent event) {
+    if (event is PointerUpEvent && !_isPinching) _tapped(event);
     _touches.remove(event.pointer);
     if (_isPinching && _touches.length < 2) {
       setState(() => _pinchStartDistance = null);
       widget.onPinch(false);
     }
+  }
+
+  /// Notices a double tap or double click. On an empty part of the page it
+  /// starts a text box there (owner's choice of 2026-12-27).
+  ///
+  /// It listens to the pointer instead of using a gesture detector, which
+  /// would take double taps away from the writing, where they choose a word.
+  void _tapped(PointerUpEvent event) {
+    final downAt = _downAt;
+    final isTap =
+        downAt != null &&
+        (event.position - downAt).distance < kTouchSlop &&
+        event.timeStamp - _downTime < kLongPressTimeout;
+    if (!isTap) return;
+    final lastAt = _lastTapAt;
+    final lastTime = _lastTapTime;
+    if (lastAt != null &&
+        lastTime != null &&
+        event.timeStamp - lastTime < kDoubleTapTimeout &&
+        (event.position - lastAt).distance < kDoubleTapSlop) {
+      _lastTapTime = null;
+      _addBoxAt(event.position);
+    } else {
+      _lastTapAt = event.position;
+      _lastTapTime = event.timeStamp;
+    }
+  }
+
+  void _addBoxAt(Offset onScreen) {
+    final page = _pageKey.currentContext?.findRenderObject();
+    if (page is! RenderBox) return;
+    final point = page.globalToLocal(onScreen);
+    final taken = [
+      _drawn(_writingKey, _layout.writing!),
+      for (final box in _layout.boxes)
+        if (_keys[box.id] case final key?) _drawn(key, box.placement),
+      for (final piece in _layout.pictures)
+        _drawn(_keys[piece.id] ?? GlobalKey(), piece.placement) ??
+            Rect.fromLTWH(
+              piece.placement.x,
+              piece.placement.y,
+              piece.placement.width,
+              piece.placement.height,
+            ),
+    ];
+    if (taken.any((rect) => rect != null && rect.contains(point))) return;
+    if (point.dx < 0 || point.dx > Placement.pageWidth || point.dy < 0) return;
+    _draft.layout = _layout.withTextBox(
+      textBottom: 0,
+      at: (x: point.dx - 16, y: point.dy - 16),
+    );
+    widget.onSelect(_layout.boxes.last.id);
   }
 
   /// How far apart the first two fingers are.
@@ -226,23 +350,39 @@ class _ScrapbookPageState extends State<ScrapbookPage> {
   Widget _boxes(BuildContext context, double scale) {
     final writing = _layout.writing!;
     final pictures = _layout.pictures;
+    final textBoxes = _layout.boxes;
     final lowest = pictures
         .map((piece) => piece.placement.bottom)
         .fold(0.0, max);
     final boxes = <(int, Widget)>[
       (writing.z, _writingBox(writing, scale)),
+      for (final box in textBoxes) (box.placement.z, _textBox(box, scale)),
       for (final piece in pictures)
         (piece.placement.z, _pictureBox(piece, scale)),
     ]..sort((a, b) => a.$1.compareTo(b.$1));
-    _pieceKeys.removeWhere((id, _) => !pictures.any((piece) => piece.id == id));
+    final ids = {
+      for (final box in textBoxes) box.id,
+      for (final piece in pictures) piece.id,
+    };
+    _keys.removeWhere((id, _) => !ids.contains(id));
+    final gone = [
+      for (final id in _controllers.keys)
+        if (!ids.contains(id)) id,
+    ];
+    for (final id in gone) {
+      final controller = _controllers.remove(id)!;
+      // Its text field goes away with this frame.
+      WidgetsBinding.instance.addPostFrameCallback((_) => controller.dispose());
+    }
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
       onTap: () => widget.onSelect(null),
       child: Stack(
+        key: _pageKey,
         clipBehavior: Clip.none,
         children: [
-          // Makes the page tall enough for the lowest picture. The writing
-          // box makes it tall enough for itself.
+          // Makes the page tall enough for the lowest picture. Each text box
+          // makes it tall enough for itself.
           SizedBox(
             width: Placement.pageWidth,
             height: max(_minHeight, lowest + _roomBelow),
@@ -253,46 +393,219 @@ class _ScrapbookPageState extends State<ScrapbookPage> {
     );
   }
 
-  Widget _writingBox(Placement writing, double scale) => Padding(
-    padding: EdgeInsets.only(left: writing.x, top: writing.y, bottom: 48),
-    child: Transform.translate(
-      offset: Offset(-_BoxFrame.marginAt(scale), -_BoxFrame.marginAt(scale)),
-      child: SizedBox(
-        width: writing.width + 2 * _BoxFrame.marginAt(scale),
-        child: _BoxFrame(
-          name: 'writing',
-          scale: scale,
-          isSelected: true,
-          isFaint: true,
-          onMove: (dx, dy) => _draft.layout = _layout.placeWriting(
-            _layout.writing!.moveBy(dx, dy),
+  /// A box of writing. It is not positioned, so that the page grows with it.
+  Widget _writingFrame({
+    required Key key,
+    required Placement placement,
+    required double scale,
+    required String name,
+    required void Function(Placement Function(Placement now)) change,
+    required List<_Option> options,
+    required Widget child,
+  }) {
+    final margin = _BoxFrame.marginAt(scale);
+    return Padding(
+      key: key is GlobalKey ? null : key,
+      padding: EdgeInsets.only(left: placement.x, top: placement.y, bottom: 48),
+      child: Transform.translate(
+        offset: Offset(-margin, -margin),
+        child: SizedBox(
+          width: placement.width + 2 * margin,
+          child: _BoxFrame(
+            key: key is GlobalKey ? key : null,
+            name: name,
+            scale: scale,
+            isSelected: true,
+            isFaint: true,
+            onMove: (dx, dy) => change((now) => now.moveBy(dx, dy)),
+            onResize: (delta) =>
+                change((now) => now.resizeTo(now.width + delta.dx)),
+            options: options,
+            child: child,
           ),
-          onResize: (dx) {
-            final now = _layout.writing!;
-            _draft.layout = _layout.placeWriting(now.resizeTo(now.width + dx));
-          },
-          options: [
-            (
-              'Bring to front',
-              Icons.flip_to_front,
-              () => _draft.layout = _layout.bringToFront(null),
-            ),
-            (
-              'Send to back',
-              Icons.flip_to_back,
-              () => _draft.layout = _layout.sendToBack(null),
-            ),
-          ],
-          child: widget.writing,
         ),
       ),
+    );
+  }
+
+  /// The menu items that choose a text box's look and name.
+  List<_Option> _styleOptions(BoxStyle style, ValueChanged<BoxStyle> restyle) =>
+      [
+        for (final (look, label, icon) in boxLooks)
+          (
+            label,
+            look == style.look ? Icons.check : icon,
+            () => restyle(style.withLook(look)),
+          ),
+        if (style.look == BoxLook.code)
+          (
+            switch (style.language) {
+              final language? => 'Language: ${language.title}',
+              null => 'Choose language',
+            },
+            Icons.data_object,
+            () => unawaited(_chooseLanguage(style, restyle)),
+          ),
+        (
+          'Colour',
+          Icons.palette_outlined,
+          () => unawaited(_chooseColour(style, restyle)),
+        ),
+        (
+          style.label.isEmpty ? 'Name the box' : 'Rename the box',
+          Icons.label_outline,
+          () => unawaited(_rename(style, restyle)),
+        ),
+      ];
+
+  Future<void> _rename(BoxStyle style, ValueChanged<BoxStyle> restyle) async {
+    final name = await showDialog<String>(
+      context: context,
+      builder: (context) => _NameDialog(name: style.label),
+    );
+    if (name != null && mounted && !_draft.isDisposed) {
+      restyle(style.withLabel(name));
+    }
+  }
+
+  Future<void> _chooseColour(
+    BoxStyle style,
+    ValueChanged<BoxStyle> restyle,
+  ) async {
+    final chosen = await showDialog<({BoxColour? colour})>(
+      context: context,
+      builder: (context) => _ColourDialog(style: style),
+    );
+    if (chosen != null && mounted && !_draft.isDisposed) {
+      restyle(style.withColour(chosen.colour));
+    }
+  }
+
+  Future<void> _chooseLanguage(
+    BoxStyle style,
+    ValueChanged<BoxStyle> restyle,
+  ) async {
+    final chosen = await showDialog<({CodeLanguage? language})>(
+      context: context,
+      builder: (context) => _LanguageDialog(current: style.language),
+    );
+    if (chosen != null && mounted && !_draft.isDisposed) {
+      restyle(style.withLanguage(chosen.language));
+    }
+  }
+
+  Widget _writingBox(Placement writing, double scale) => _writingFrame(
+    key: _writingKey,
+    placement: writing,
+    scale: scale,
+    name: 'writing',
+    change: (to) => _draft.layout = _layout.placeWriting(to(_layout.writing!)),
+    options: [
+      ..._styleOptions(
+        _layout.writingStyle,
+        (style) => _draft.layout = _layout.styleWriting(style),
+      ),
+      (
+        'Bring to front',
+        Icons.flip_to_front,
+        () => _draft.layout = _layout.bringToFront(null),
+      ),
+      (
+        'Send to back',
+        Icons.flip_to_back,
+        () => _draft.layout = _layout.sendToBack(null),
+      ),
+    ],
+    child: _HeightWatcher(
+      onChanged: (height) => _laidOut(null, height),
+      child: widget.writing(_layout.writingStyle),
     ),
   );
+
+  Widget _textBox(TextBox box, double scale) {
+    final key = _keys.putIfAbsent(box.id, GlobalKey.new);
+    TextBox current() =>
+        _layout.boxes.firstWhere((b) => b.id == box.id, orElse: () => box);
+    final controller = _controllers.putIfAbsent(box.id, () {
+      final controller = CodeTextController(text: box.text);
+      controller.addListener(() {
+        final now = current();
+        if (!_draft.isDisposed && now.text != controller.text) {
+          _draft.layout = _layout.updateBox(now.withText(controller.text));
+        }
+      });
+      return controller;
+    });
+    return KeyedSubtree(
+      key: ValueKey(box.id),
+      child: _writingFrame(
+        key: key,
+        placement: box.placement,
+        scale: scale,
+        name: 'text box',
+        change: (to) {
+          final now = current();
+          _draft.layout = _layout.updateBox(now.place(to(now.placement)));
+        },
+        options: [
+          ..._styleOptions(
+            box.style,
+            (style) =>
+                _draft.layout = _layout.updateBox(current().withStyle(style)),
+          ),
+          (
+            'Bring to front',
+            Icons.flip_to_front,
+            () => _draft.layout = _layout.bringToFront(box.id),
+          ),
+          (
+            'Send to back',
+            Icons.flip_to_back,
+            () => _draft.layout = _layout.sendToBack(box.id),
+          ),
+          ('Remove box', Icons.delete_outline, () => _removeBox(current())),
+        ],
+        child: _HeightWatcher(
+          onChanged: (height) => _laidOut(box.id, height),
+          child: TextBoxField(
+            controller: controller,
+            style: box.style,
+            minLines: 2,
+            // A box just added is ready for writing.
+            autofocus: widget.selected == box.id && box.text.isEmpty,
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Takes the text box off the page, with Undo.
+  void _removeBox(TextBox box) {
+    widget.onSelect(null);
+    _draft.layout = _layout.removeBox(box.id);
+    _undoable('Text box removed', () => _draft.layout.restoreBox(box));
+  }
+
+  void _undoable(String message, PageLayout Function() undo) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          action: SnackBarAction(
+            label: 'Undo',
+            onPressed: () {
+              if (!_draft.isDisposed) _draft.layout = undo();
+            },
+          ),
+        ),
+      );
+  }
 
   Widget _pictureBox(PicturePiece piece, double scale) {
     final placement = piece.placement;
     final isSelected = widget.selected == piece.id;
-    final key = _pieceKeys.putIfAbsent(piece.id, GlobalKey.new);
+    final key = _keys.putIfAbsent(piece.id, GlobalKey.new);
     final margin = _BoxFrame.marginAt(scale);
 
     PicturePiece current() => _layout.pictures.firstWhere(
@@ -306,55 +619,74 @@ class _ScrapbookPageState extends State<ScrapbookPage> {
       );
     }
 
+    final turn = placement.rotation * pi / 180;
     return Positioned(
       key: ValueKey(piece.id),
       left: placement.x - margin,
       top: placement.y - margin,
       width: placement.width + 2 * margin,
       height: placement.height + 2 * margin,
-      child: _BoxFrame(
-        key: key,
-        name: 'picture',
-        scale: scale,
-        isSelected: isSelected,
-        onMove: move,
-        onResize: (dx) {
-          final now = current();
-          _draft.layout = _layout.updatePiece(
-            now.place(
-              now.placement.resizeTo(
-                now.placement.width + dx,
-                aspectRatio: now.aspectRatio,
+      child: Transform.rotate(
+        angle: turn,
+        child: _BoxFrame(
+          key: key,
+          name: 'picture',
+          scale: scale,
+          isSelected: isSelected,
+          onMove: move,
+          onResize: (delta) {
+            final now = current();
+            // Along the picture's own width, however it is turned.
+            final along = delta.dx * cos(turn) + delta.dy * sin(turn);
+            _draft.layout = _layout.updatePiece(
+              now.place(
+                now.placement.resizeTo(
+                  now.placement.width + along,
+                  aspectRatio: now.aspectRatio,
+                ),
               ),
+            );
+          },
+          onRotate: (onScreen) {
+            final frame = key.currentContext?.findRenderObject();
+            if (frame is! RenderBox) return;
+            final centre = frame.localToGlobal(frame.size.center(Offset.zero));
+            final towards = onScreen - centre;
+            // The handle is at the bottom left, 135 degrees round from the
+            // right when the picture is straight.
+            final degrees = atan2(towards.dy, towards.dx) * 180 / pi - 135;
+            final now = current();
+            _draft.layout = _layout.updatePiece(
+              now.place(now.placement.rotateTo(degrees)),
+            );
+          },
+          options: [
+            (
+              'Bring to front',
+              Icons.flip_to_front,
+              () => _draft.layout = _layout.bringToFront(piece.id),
             ),
-          );
-        },
-        options: [
-          (
-            'Bring to front',
-            Icons.flip_to_front,
-            () => _draft.layout = _layout.bringToFront(piece.id),
-          ),
-          (
-            'Send to back',
-            Icons.flip_to_back,
-            () => _draft.layout = _layout.sendToBack(piece.id),
-          ),
-          ('Remove from page', Icons.delete_outline, () => _remove(piece)),
-        ],
-        // Any touch or click chooses the picture and shows its handles.
-        child: GestureDetector(
-          onTap: () => widget.onSelect(piece.id),
+            (
+              'Send to back',
+              Icons.flip_to_back,
+              () => _draft.layout = _layout.sendToBack(piece.id),
+            ),
+            ('Remove from page', Icons.delete_outline, () => _remove(piece)),
+          ],
+          // Any touch or click chooses the picture and shows its handles.
           child: GestureDetector(
-            // A finger drags the page instead, so that it can scroll.
-            supportedDevices: const {PointerDeviceKind.mouse},
-            onPanStart: (_) => widget.onSelect(piece.id),
-            onPanUpdate: (details) =>
-                move(details.delta.dx / scale, details.delta.dy / scale),
-            child: _Photo(
-              pages: _draft.data.pages,
-              piece: piece,
-              pixelsWide: placement.width * scale,
+            onTap: () => widget.onSelect(piece.id),
+            child: GestureDetector(
+              // A finger drags the page instead, so that it can scroll.
+              supportedDevices: const {PointerDeviceKind.mouse},
+              onPanStart: (_) => widget.onSelect(piece.id),
+              onPanUpdate: (details) =>
+                  move(details.delta.dx / scale, details.delta.dy / scale),
+              child: _Photo(
+                pages: _draft.data.pages,
+                piece: piece,
+                pixelsWide: placement.width * scale,
+              ),
             ),
           ),
         ),
@@ -367,21 +699,10 @@ class _ScrapbookPageState extends State<ScrapbookPage> {
   void _remove(PicturePiece piece) {
     widget.onSelect(null);
     _draft.layout = _layout.removePiece(piece.id);
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: const Text('Picture removed from the page'),
-          action: SnackBarAction(
-            label: 'Undo',
-            onPressed: () {
-              if (!_draft.isDisposed) {
-                _draft.layout = _draft.layout.restorePiece(piece);
-              }
-            },
-          ),
-        ),
-      );
+    _undoable(
+      'Picture removed from the page',
+      () => _draft.layout.restorePiece(piece),
+    );
   }
 }
 
@@ -464,10 +785,11 @@ class _BoxFrame extends StatelessWidget {
     required this.options,
     required this.child,
     this.isFaint = false,
+    this.onRotate,
     super.key,
   });
 
-  /// "writing" or "picture", for the handles' tooltips.
+  /// "writing", "text box" or "picture", for the handles' tooltips.
   final String name;
   final double scale;
   final bool isSelected;
@@ -475,7 +797,13 @@ class _BoxFrame extends StatelessWidget {
   /// Handles that are always there, drawn faintly so they don't distract.
   final bool isFaint;
   final void Function(double dx, double dy) onMove;
-  final void Function(double dx) onResize;
+
+  /// Called with how far the resize handle moved, in page units.
+  final ValueChanged<Offset> onResize;
+
+  /// Called with where the rotate handle is on the screen, or null for a box
+  /// that doesn't turn.
+  final ValueChanged<Offset>? onRotate;
   final List<_Option> options;
   final Widget child;
 
@@ -516,7 +844,8 @@ class _BoxFrame extends StatelessWidget {
               icon: Icons.open_with,
               tooltip: 'Move $name',
               isFaint: isFaint,
-              onDrag: (delta) => onMove(delta.dx / scale, delta.dy / scale),
+              onDrag: (drag) =>
+                  onMove(drag.delta.dx / scale, drag.delta.dy / scale),
             ),
           ),
           Positioned(
@@ -537,9 +866,21 @@ class _BoxFrame extends StatelessWidget {
               icon: Icons.open_in_full,
               tooltip: 'Resize $name',
               isFaint: isFaint,
-              onDrag: (delta) => onResize(delta.dx / scale),
+              onDrag: (drag) => onResize(drag.delta / scale),
             ),
           ),
+          if (onRotate case final onRotate?)
+            Positioned(
+              left: 0,
+              bottom: 0,
+              child: _Handle(
+                size: _size,
+                icon: Icons.rotate_right,
+                tooltip: 'Turn $name',
+                isFaint: isFaint,
+                onDrag: (drag) => onRotate(drag.globalPosition),
+              ),
+            ),
         ],
       ],
     );
@@ -561,7 +902,7 @@ class _Handle extends StatelessWidget {
   final IconData icon;
   final String tooltip;
   final bool isFaint;
-  final ValueChanged<Offset> onDrag;
+  final ValueChanged<DragUpdateDetails> onDrag;
 
   @override
   Widget build(BuildContext context) => Tooltip(
@@ -587,10 +928,10 @@ class _Handle extends StatelessWidget {
 class _HandleDrag extends Drag {
   _HandleDrag(this.onDrag);
 
-  final ValueChanged<Offset> onDrag;
+  final ValueChanged<DragUpdateDetails> onDrag;
 
   @override
-  void update(DragUpdateDetails details) => onDrag(details.delta);
+  void update(DragUpdateDetails details) => onDrag(details);
 }
 
 class _OptionsHandle extends StatelessWidget {
@@ -655,5 +996,200 @@ class _HandleLook extends StatelessWidget {
         child: Icon(icon, size: size * 0.55, color: colors.onPrimary),
       ),
     );
+  }
+}
+
+/// Asks for a text box's name. Returns the new name, empty to remove it, or
+/// null to leave it as it is.
+class _NameDialog extends StatefulWidget {
+  const _NameDialog({required this.name});
+
+  final String name;
+
+  @override
+  State<_NameDialog> createState() => _NameDialogState();
+}
+
+class _NameDialogState extends State<_NameDialog> {
+  late final _name = TextEditingController(text: widget.name);
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: Text(widget.name.isEmpty ? 'Name the box' : 'Rename the box'),
+    content: TextField(
+      controller: _name,
+      autofocus: true,
+      maxLength: 60,
+      textCapitalization: TextCapitalization.sentences,
+      decoration: const InputDecoration(
+        labelText: 'Name',
+        hintText: 'For example: Python lists',
+      ),
+      onSubmitted: (name) => Navigator.pop(context, name),
+    ),
+    actions: [
+      if (widget.name.isNotEmpty)
+        TextButton(
+          onPressed: () => Navigator.pop(context, ''),
+          child: const Text('Remove name'),
+        ),
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Cancel'),
+      ),
+      FilledButton(
+        onPressed: () => Navigator.pop(context, _name.text),
+        child: const Text('Save'),
+      ),
+    ],
+  );
+}
+
+/// Chooses a box's colour from a few soft ones, or the look's own
+/// (PN-EDT-023).
+class _ColourDialog extends StatelessWidget {
+  const _ColourDialog({required this.style});
+
+  final BoxStyle style;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    // The bright shade, so the colours are easy to tell apart even in dark
+    // mode, where boxes take a deeper shade of the same colour.
+    Color shown(BoxColour colour) => boxColour(colour, Brightness.light);
+
+    Widget swatch(String name, BoxColour? colour, Color? fill) {
+      final isCurrent = style.colour == colour;
+      return Tooltip(
+        message: name,
+        child: InkResponse(
+          onTap: () => Navigator.pop(context, (colour: colour)),
+          radius: 28,
+          child: Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              color: fill,
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: isCurrent
+                    ? theme.colorScheme.primary
+                    : theme.colorScheme.outlineVariant,
+                width: isCurrent ? 3 : 1,
+              ),
+            ),
+            child: isCurrent
+                ? Icon(
+                    Icons.check,
+                    color: fill == null
+                        ? theme.colorScheme.onSurface
+                        : Colors.black87,
+                  )
+                : colour == null
+                ? Icon(
+                    Icons.format_color_reset,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  )
+                : null,
+          ),
+        ),
+      );
+    }
+
+    return AlertDialog(
+      title: const Text('Colour'),
+      content: Wrap(
+        spacing: 12,
+        runSpacing: 12,
+        children: [
+          swatch('No colour', null, null),
+          for (final (colour, name) in boxColours)
+            swatch(name, colour, shown(colour)),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+      ],
+    );
+  }
+}
+
+/// Chooses the language of a code box, which colours its words
+/// (PN-EDT-024).
+class _LanguageDialog extends StatelessWidget {
+  const _LanguageDialog({required this.current});
+
+  final CodeLanguage? current;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget option(String name, CodeLanguage? language) => SimpleDialogOption(
+      onPressed: () => Navigator.pop(context, (language: language)),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 32,
+            child: current == language ? const Icon(Icons.check) : null,
+          ),
+          Text(name),
+        ],
+      ),
+    );
+
+    return SimpleDialog(
+      title: const Text('Language'),
+      children: [
+        option('None (no colours)', null),
+        for (final language in CodeLanguage.values)
+          option(language.title, language),
+      ],
+    );
+  }
+}
+
+/// Tells [onChanged] how tall [child] is, after each frame in which its
+/// height changed, in page units.
+class _HeightWatcher extends SingleChildRenderObjectWidget {
+  const _HeightWatcher({required this.onChanged, required super.child});
+
+  final ValueChanged<double> onChanged;
+
+  @override
+  _RenderHeightWatcher createRenderObject(BuildContext context) =>
+      _RenderHeightWatcher(onChanged);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderHeightWatcher renderObject,
+  ) => renderObject.onChanged = onChanged;
+}
+
+class _RenderHeightWatcher extends RenderProxyBox {
+  _RenderHeightWatcher(this.onChanged);
+
+  ValueChanged<double> onChanged;
+  double? _height;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    final height = size.height;
+    if (height == _height) return;
+    _height = height;
+    // The page can't change while it is being laid out.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (attached) onChanged(height);
+    });
   }
 }

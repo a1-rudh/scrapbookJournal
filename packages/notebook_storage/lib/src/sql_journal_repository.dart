@@ -138,9 +138,11 @@ final class SqlJournalRepository extends Store implements JournalRepository {
     ).firstOrNull;
     if (block != null) {
       final id = block['id'] as String;
+      // Only the text: the page keeps the writing's look and name there too.
       final isChanged = write(
-        'UPDATE blocks SET payload = ? WHERE id = ? AND payload IS NOT ?',
-        [payload, id, payload],
+        "UPDATE blocks SET payload = json_set(payload, '\$.text', ?) "
+        "WHERE id = ? AND json_extract(payload, '\$.text') IS NOT ?",
+        [text, id, text],
       );
       if (isChanged) noteChange(id);
       return;

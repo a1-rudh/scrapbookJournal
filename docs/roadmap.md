@@ -29,7 +29,7 @@ The owner approved this plan on 2026-12-13.
 | 5 | Collections, a home page of three shelves, and dragging notebook cards into your own order | Done |
 | 6 | Speed and memory tests again, and a fix for the freeze when jumping to the newest entry | Done |
 
-## After P2: scrapbook pages (next)
+## After P2: scrapbook pages (now)
 
 An entry starts as plain writing. Adding a picture or a drawing turns it into a
 scrapbook page, where the writing, pictures and drawings are boxes to drag,
@@ -37,11 +37,30 @@ resize and overlap.
 
 | Step | What you get |
 |---|---|
-| 1 | Pictures from files or the phone's gallery, placed anywhere. **Built** on branch `s1-pictures` (2026-12-26). |
-| 1b | **Text boxes:** several writing boxes on a page, each moved and resized like pictures, so text is never hidden under a picture. Add one with a button or by double-tapping an empty spot. Each box has a look; the first is lined paper (more, such as code, later). Pictures can also be **rotated**. |
+| 1 | Pictures from files or the phone's gallery, placed anywhere. **Done** (PR #12, 2026-12-27). |
+| 1b | **Text boxes:** several writing boxes on a page, each moved and resized like pictures, so text is never hidden under a picture. Add one with a button or by double-tapping an empty spot. Each box has a look (lined paper, plain, code or sticky note) and an optional name at the top. Pictures can also be **rotated**. Also box colours and code coloured by language (see below). **In progress** on branch `s1b-text-boxes`. |
 | 2 | A reading view on the phone: the boxes in one readable column. A button shows the whole page, and you can zoom. |
 | 3 | Drawing anywhere on the page, over or around the boxes, with pen colours, thickness and an eraser (owner's choice of 2026-12-27; it was a drawing box) |
 | 4 | Cover pictures for notebooks and journal tiles, from the device: a trip photo, or an equation or Newton's face for a calculus notebook (PN-UI-018) |
+
+### Scope added during the stage
+
+The stage was planned on 2026-12-13 with steps 1 to 3. Requests that come up
+while a step is under way are listed here first, with the step they joined,
+so the growth stays visible. For each one, the owner decides whether it
+belongs now or in a later phase.
+
+| Added | Joined | What | Why |
+|---|---|---|---|
+| 2026-12-25 | Step 4 (new) | Cover pictures for notebooks and journal tiles (PN-UI-018) | Owner's request while planning collections |
+| 2026-12-26 | Step 1 | Pinch to zoom on the phone; a finger tap chooses a picture | Found when the owner tried step 1 on the phone |
+| 2026-12-27 | Step 1b (new) | Several text boxes, double-tap to add, turning pictures (PN-EDT-020) | Text typed under a picture was hidden |
+| 2026-12-27 | Step 3 (changed) | Drawing anywhere on the page instead of in a box (PN-EDT-022) | Owner's choice when planning text boxes |
+| 2026-12-27 | Step 1b | Box looks: plain, code and sticky note besides lined paper (PN-EDT-020) | Owner's request |
+| 2026-12-27 | Step 1b | A name at the top of a box (PN-EDT-021) | Owner's request |
+| 2026-12-27 | Step 1b | Nine box colours (PN-EDT-023) | Owner's request after trying text boxes |
+| 2026-12-27 | Step 1b | Code coloured by language, for 14 languages (PN-EDT-024) | Owner's request after trying text boxes; could have waited for P4 |
+| 2026-12-28 | Step 1b | A box that grows moves what is below it down; wider gap between boxes | Found while trying colours: a growing box covered the one below, the original hidden-text problem |
 
 ## Later phases
 
