@@ -21,8 +21,12 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  Future<void> openNewEntry(WidgetTester tester, {double width = 360}) async {
-    tester.view.physicalSize = Size(width, 720);
+  Future<void> openNewEntry(
+    WidgetTester tester, {
+    double width = 360,
+    double height = 720,
+  }) async {
+    tester.view.physicalSize = Size(width, height);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(appWith(data));
@@ -96,6 +100,18 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(ScrapbookPage), findsOneWidget);
       expect(find.byTooltip('Move picture'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Reading view'));
+      await tester.pumpAndSettle();
+      expect(find.byType(ReadingColumn), findsOneWidget);
+    });
+
+    testWidgets('a tablet opens the whole page, and can read the column', (
+      tester,
+    ) async {
+      await openNewEntry(tester, width: 800, height: 1280);
+      await addPicture(tester);
+      expect(find.byType(ScrapbookPage), findsOneWidget);
 
       await tester.tap(find.byTooltip('Reading view'));
       await tester.pumpAndSettle();

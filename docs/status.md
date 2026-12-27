@@ -86,8 +86,10 @@ there updates it. Rebuild the normal app there after a benchmark build.
 
 Step 2 (owner's choices of 2026-12-28):
 
-- Narrow screens (phones and narrow windows) open a scrapbook page as one
-  column; a "Whole page" button switches. Wide windows open the whole page.
+- Phones (and windows narrower than 600 on their short side) open a
+  scrapbook page as one column; a "Whole page" button switches. Tablets
+  open the whole page first, with a "Reading view" button (owner's review
+  of 2026-12-28). Windows wide enough for the page show only the page.
 - In the column you can write in any box, but moving, resizing and turning
   happen on the whole page.
 - The column shows the writing first, then boxes and pictures in the order
