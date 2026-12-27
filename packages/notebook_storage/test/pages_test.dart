@@ -132,6 +132,59 @@ void main() {
     });
   });
 
+  group('PN-EDT-019 the reading order', () {
+    test('keeps boxes and pictures in the order they were added', () async {
+      final entry = JournalEntry.create(text: 'Words');
+      await journal.save(entry);
+      final layout = PageLayout.plain
+          .withTextBox(textBottom: 0)
+          .withPicture(await addPicture(1), textBottom: 0)
+          .withTextBox(textBottom: 0);
+      await pages.saveLayout(entry.id, layout);
+      await reopen();
+      final found = await pages.layoutOf(entry.id);
+      expect(found.readingOrder, [
+        null,
+        layout.boxes.first.id,
+        layout.pictures.single.id,
+        layout.boxes.last.id,
+      ]);
+    });
+
+    test('a box put back with Undo after a save keeps its place', () async {
+      final entry = JournalEntry.create(text: 'Words');
+      await journal.save(entry);
+      final layout = PageLayout.plain
+          .withTextBox(textBottom: 0)
+          .withTextBox(textBottom: 0)
+          .withTextBox(textBottom: 0);
+      await pages.saveLayout(entry.id, layout);
+      final middle = layout.boxes[1];
+      final removed = layout.removeBox(middle.id);
+      await pages.saveLayout(entry.id, removed);
+      await pages.saveLayout(entry.id, removed.restoreBox(middle));
+      await reopen();
+      expect((await pages.layoutOf(entry.id)).readingOrder, [
+        null,
+        for (final box in layout.boxes) box.id,
+      ]);
+    });
+
+    test('keys sort between their neighbours', () {
+      final keys = ['a'];
+      // Add at the end many times, then fill in between.
+      for (var i = 0; i < 40; i++) {
+        keys.add(SqlPageRepository.between(keys.last, null));
+      }
+      for (var i = 0; i < 40; i++) {
+        keys.insert(2, SqlPageRepository.between(keys[1], keys[2]));
+      }
+      expect([...keys]..sort(), keys);
+      expect(keys.toSet(), hasLength(keys.length));
+      expect(keys.where((key) => key.length > 1 && key.endsWith('a')), isEmpty);
+    });
+  });
+
   group('PN-EDT-007 text boxes', () {
     test(
       'keep their text, look and name, and the writing keeps its look',

@@ -54,6 +54,14 @@ final class SqlPageRepository extends Store implements PageRepository {
         ))
           _piece(row),
       ],
+      order: [
+        for (final row in read(
+          'SELECT id FROM blocks WHERE surface_id = ? AND type IN (?, ?) '
+          'ORDER BY reading_order',
+          [surfaceId, _boxType, _pictureType],
+        ))
+          toId(row['id'])!,
+      ],
     );
   }
 
@@ -100,73 +108,90 @@ final class SqlPageRepository extends Store implements PageRepository {
           if (_place(id, writing) || isStyled) noteChange(id);
         }
 
-        _keep(surfaceId, _boxType, [
-          for (final box in layout.boxes)
-            (
-              '${box.id}',
-              jsonEncode({
-                'text': box.text,
-                'look': box.style.look.name,
-                'label': box.style.label,
-                'colour': box.style.colour?.name,
-                'language': box.style.language?.name,
-              }),
-              box.placement,
-            ),
-        ]);
-        _keep(surfaceId, _pictureType, [
-          for (final piece in layout.pictures)
-            (
-              '${piece.id}',
-              jsonEncode({'picture': '${piece.pictureId}'}),
-              piece.placement,
-            ),
+        final boxes = {for (final box in layout.boxes) box.id: box};
+        final pictures = {for (final piece in layout.pictures) piece.id: piece};
+        _keep(surfaceId, [
+          for (final id in layout.readingOrder)
+            if (boxes[id] case final box?)
+              (
+                '$id',
+                _boxType,
+                jsonEncode({
+                  'text': box.text,
+                  'look': box.style.look.name,
+                  'label': box.style.label,
+                  'colour': box.style.colour?.name,
+                  'language': box.style.language?.name,
+                }),
+                box.placement,
+              )
+            else if (pictures[id] case final piece?)
+              (
+                '$id',
+                _pictureType,
+                jsonEncode({'picture': '${piece.pictureId}'}),
+                piece.placement,
+              ),
         ]);
       });
 
-  /// Makes the page's blocks of [type] exactly [blocks]: (id, payload, place).
+  /// Makes the page's boxes and pictures exactly [blocks], given in reading
+  /// order as (id, type, payload, place).
   void _keep(
     String surfaceId,
-    String type,
-    List<(String, String, Placement)> blocks,
+    List<(String, String, String, Placement)> blocks,
   ) {
     // Blocks taken off the page. A picture stays until nothing uses it
     // (PN-DAT-023). The page counts as changed, so that the removal wins over
     // an older copy in a backup.
-    final kept = {for (final (id, _, _) in blocks) id};
+    final kept = {for (final (id, _, _, _) in blocks) id};
     final before = read(
-      'SELECT id FROM blocks WHERE surface_id = ? AND type = ?',
-      [surfaceId, type],
+      'SELECT id, reading_order FROM blocks WHERE surface_id = ? '
+      'AND type IN (?, ?)',
+      [surfaceId, _boxType, _pictureType],
     );
+    final orderOf = <String, String>{};
     for (final row in before) {
       final id = row['id'] as String;
-      if (kept.contains(id)) continue;
+      if (kept.contains(id)) {
+        orderOf[id] = row['reading_order'] as String;
+        continue;
+      }
       write('DELETE FROM blocks WHERE id = ?', [id]);
       write('DELETE FROM changes WHERE entity_id = ?', [id]);
       write('DELETE FROM entities WHERE id = ?', [id]);
       noteChange(surfaceId);
     }
 
-    final existing = {for (final row in before) row['id'] as String};
-    var last =
+    // A new block goes between the ones before and after it, so that one put
+    // back with Undo takes its old place. Nothing else is renumbered
+    // (ADR-0005).
+    var previous =
         read(
-              'SELECT max(reading_order) AS last FROM blocks '
-              'WHERE surface_id = ?',
+              'SELECT max(reading_order) AS key FROM blocks '
+              "WHERE surface_id = ? AND type = 'text'",
               [surfaceId],
-            ).single['last']
+            ).single['key']
             as String? ??
         'a';
-    for (final (id, payload, placement) in blocks) {
-      final isNew = !existing.contains(id);
+    for (final (index, (id, type, payload, placement)) in blocks.indexed) {
+      final isNew = !orderOf.containsKey(id);
       if (isNew) {
+        final next = blocks
+            .skip(index + 1)
+            .map((block) => orderOf[block.$1])
+            .nonNulls
+            .firstOrNull;
+        final key = between(previous, next);
+        orderOf[id] = key;
         register(id, 'block');
-        last = _after(last);
         write(
           'INSERT INTO blocks (id, surface_id, reading_order, type, '
           'payload_version, payload) VALUES (?, ?, ?, ?, ?, ?)',
-          [id, surfaceId, last, type, _payloadVersion, payload],
+          [id, surfaceId, key, type, _payloadVersion, payload],
         );
       }
+      previous = orderOf[id]!;
       final isRewritten = write(
         'UPDATE blocks SET payload = ? WHERE id = ? AND payload IS NOT ?',
         [payload, id, payload],
@@ -276,12 +301,23 @@ final class SqlPageRepository extends Store implements PageRepository {
     );
   }
 
-  /// A reading order that sorts after [key]: "a", "b", ... "z", "zb", ...
-  static String _after(String key) {
-    final last = key.codeUnitAt(key.length - 1);
-    if (last < 'z'.codeUnitAt(0)) {
-      return key.substring(0, key.length - 1) + String.fromCharCode(last + 1);
+  /// A reading order key that sorts after [low] and before [high], or after
+  /// [low] if [high] is null. Keys are made of the letters a to z, and none
+  /// ends in "a", so there is always room for another before it.
+  static String between(String low, String? high) {
+    const a = 97;
+    var key = '';
+    for (var i = 0; ; i++) {
+      final lowDigit = i < low.length ? low.codeUnitAt(i) - a : 0;
+      final highDigit = high == null || i >= high.length
+          ? 26
+          : high.codeUnitAt(i) - a;
+      if (highDigit - lowDigit > 1) {
+        return key + String.fromCharCode(a + (lowDigit + highDigit) ~/ 2);
+      }
+      key += String.fromCharCode(a + lowDigit);
+      // Past here, anything after the rest of [low] is before [high].
+      if (highDigit > lowDigit) high = null;
     }
-    return '${key}b';
   }
 }

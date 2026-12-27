@@ -65,9 +65,22 @@ Owner's choices for P1:
 
 ## Next step
 
-**Scrapbook step 1b (text boxes and rotation)** is built on branch
-`s1b-text-boxes`, for the owner to try and then merge. Next is step 2, a
-reading view on the phone.
+**Scrapbook step 2 (reading view)** is under way on branch
+`s2-reading-view`. Step 1b was merged in PR #13. Done so far: the page
+remembers the order boxes and pictures were added (`PageLayout.order`,
+`readingOrder`), and storage keeps it in `reading_order`, giving a box put
+back with Undo a key between its neighbours. Next: the column view in the
+app, a button to switch views, tests, and the register (PN-EDT-019).
+
+Step 2 (owner's choices of 2026-12-28):
+
+- Narrow screens (phones and narrow windows) open a scrapbook page as one
+  column; a "Whole page" button switches. Wide windows open the whole page.
+- In the column you can write in any box, but moving, resizing and turning
+  happen on the whole page.
+- The column shows the writing first, then boxes and pictures in the order
+  they were added.
+- The choice isn't remembered: each page opens as a column on a phone.
 
 Step 1b (owner's choices of 2026-12-27):
 
