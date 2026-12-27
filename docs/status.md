@@ -17,7 +17,7 @@ _Last updated: 2026-12-28 (scrapbook step 2)_
 - **P2 (saving): done.** Merged in PRs #7 to #11.
 - **Scrapbook pages stage:** step 1 (pictures) is done, merged in PR #12.
   Step 1b (text boxes and rotation) is done, merged in PR #13. Step 2
-  (reading view) is built on branch `s2-reading-view`. The plan is in
+  (reading view) is done, merged in PR #14. The plan is in
   `docs/roadmap.md`.
 - **ADR-0002 (Flutter) is Accepted (provisional).** ADRs 0001, 0003 to
   0006 and 0008 are **Accepted**. ADR-0007 (passwords) is still **Proposed**, apart from how
@@ -66,9 +66,10 @@ Owner's choices for P1:
 
 ## Next step
 
-**Scrapbook step 2 (reading view)** is under way on branch
-`s2-reading-view`, for the owner to try and then merge. Next is step 3,
-drawing anywhere on the page.
+**Scrapbook step 2 (reading view)** is done, merged in PR #14. The owner
+tried it on the phone and was happy with it. Opening the whole page first on
+a tablet came after the merge, on branch `s2b-tablet-whole-page`. Next is
+step 3, drawing anywhere on the page.
 
 How it works: the page remembers the order boxes and pictures were added
 (`PageLayout.order`, `readingOrder`), and storage keeps it in
