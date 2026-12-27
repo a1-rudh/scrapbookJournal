@@ -234,7 +234,7 @@ void main() {
       expect(box.placement.y, greaterThan(layout.writing!.y));
       // Right below the short writing, not below the 14 empty lines of the
       // plain page, which go when the page turns into a scrapbook page.
-      expect(box.placement.y, lessThan(layout.writing!.y + 8 * 28));
+      expect(box.placement.y, lessThan(layout.writing!.y + 9 * 28));
       expect((await theEntry()).text, 'Main');
     });
 
@@ -315,6 +315,28 @@ void main() {
           language: CodeLanguage.python,
         ),
       );
+    });
+
+    testWidgets('writing more lines moves the box below down', (tester) async {
+      await openNewEntry(tester);
+      await tester.enterText(find.byType(TextField).last, 'Main');
+      await tester.tap(find.byTooltip('Add text box'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, 'Below');
+      await tester.pumpAndSettle();
+      final page = tester.state<ScrapbookPageState>(find.byType(ScrapbookPage));
+      double boxTop() => page.widget.draft.layout.boxes.single.placement.y;
+      final before = boxTop();
+
+      await tester.enterText(
+        find.byType(TextField).at(1),
+        List.filled(10, 'A line').join('\n'),
+      );
+      await tester.pumpAndSettle();
+      expect(boxTop(), greaterThan(before + 5 * 28));
+      // Below all ten lines of the writing, not under them.
+      final writing = page.widget.draft.layout.writing!;
+      expect(boxTop(), greaterThan(writing.y + 10 * 28));
     });
 
     testWidgets('removing a box can be undone', (tester) async {

@@ -192,6 +192,101 @@ void main() {
     });
   });
 
+  group('PN-EDT-007 a growing box never covers what is below it', () {
+    // The writing at y 24 with its bottom at 200, a full-width box 48 below
+    // it, a small box beside the writing on the right, and a picture under
+    // the full-width box.
+    PageLayout page() => PageLayout.plain
+        .withTextBox(textBottom: 200)
+        .withTextBox(textBottom: 0, at: (x: 500, y: 100))
+        .withPicture(picture(), textBottom: 400);
+
+    test('what lies below moves down, and what lies below that too', () {
+      final before = page();
+      final writing = before.writing!;
+      expect(before.boxes[0].placement.y, 248);
+      final after = before.makeRoomBelow(
+        left: writing.x,
+        right: writing.x + writing.width,
+        top: writing.y,
+        oldBottom: 200,
+        newBottom: 230,
+      );
+      expect(after.writing, writing);
+      expect(after.boxes[0].placement.y, 278);
+      expect(
+        after.pictures.single.placement.y,
+        before.pictures.single.placement.y + 30,
+      );
+      // The small box starts beside the writing, so it stays.
+      expect(after.boxes[1], before.boxes[1]);
+    });
+
+    test('typing and deleting a line does not move things further', () {
+      final writing = page().writing!;
+      PageLayout grow(PageLayout layout, double from, double to) =>
+          layout.makeRoomBelow(
+            left: writing.x,
+            right: writing.x + writing.width,
+            top: writing.y,
+            oldBottom: from,
+            newBottom: to,
+          );
+      var layout = grow(page(), 200, 230);
+      layout = grow(layout, 230, 200);
+      layout = grow(layout, 200, 230);
+      expect(layout.boxes[0].placement.y, 278);
+    });
+
+    test('things to the side stay', () {
+      final before = page();
+      final small = before.boxes[1].placement;
+      final after = before.makeRoomBelow(
+        left: small.x,
+        right: small.x + small.width,
+        top: small.y,
+        oldBottom: 220,
+        newBottom: 250,
+      );
+      // The full-width box below it moves, and so does the picture under it.
+      expect(after.boxes[0].placement.y, before.boxes[0].placement.y + 30);
+      expect(
+        after.pictures.single.placement.y,
+        before.pictures.single.placement.y + 30,
+      );
+      expect(after.writing, before.writing);
+    });
+
+    test('a box that slipped under the bottom of the box gets clear', () {
+      final before = page();
+      final writing = before.writing!;
+      // The writing already reaches 10 into the box below it.
+      final after = before.makeRoomBelow(
+        left: writing.x,
+        right: writing.x + writing.width,
+        top: writing.y,
+        oldBottom: 258,
+        newBottom: 288,
+      );
+      expect(after.boxes[0].placement.y, 288 + 48);
+      expect(after.boxes[1], before.boxes[1]);
+    });
+
+    test('nothing moves when nothing is below, or there is room', () {
+      final before = page();
+      PageLayout grow(double from, double to) => before.makeRoomBelow(
+        left: 0,
+        right: 800,
+        top: 0,
+        oldBottom: from,
+        newBottom: to,
+      );
+      expect(grow(5000, 5100), same(before));
+      expect(grow(200, 180), same(before));
+      expect(grow(150, 160), same(before));
+    });
+  });
+
   group('PN-EDT-009 rotating', () {
     test('turns clockwise and snaps straight near a quarter turn', () {
       const box = Placement(x: 0, y: 0, width: 100, height: 100);

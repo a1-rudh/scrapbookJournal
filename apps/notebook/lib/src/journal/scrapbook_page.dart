@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart' show RenderProxyBox;
 import 'package:material_ui/material_ui.dart';
 import 'package:notebook_core/notebook_core.dart';
 
@@ -92,6 +93,28 @@ class ScrapbookPageState extends State<ScrapbookPage> {
 
   EntryDraft get _draft => widget.draft;
   PageLayout get _layout => _draft.layout;
+
+  /// How tall each text box was when last laid out, by id (null for the
+  /// writing), so that one that grows can make room below it.
+  final _heights = <EntityId?, double>{};
+
+  void _laidOut(EntityId? id, double height) {
+    final old = _heights[id];
+    _heights[id] = height;
+    if (old == null || height <= old || _draft.isDisposed) return;
+    final placement = id == null
+        ? _layout.writing
+        : _layout.boxes.where((box) => box.id == id).firstOrNull?.placement;
+    if (placement == null) return;
+    final layout = _layout.makeRoomBelow(
+      left: placement.x,
+      right: placement.x + placement.width,
+      top: placement.y,
+      oldBottom: placement.y + old,
+      newBottom: placement.y + height,
+    );
+    if (!identical(layout, _layout)) _draft.layout = layout;
+  }
 
   @override
   void initState() {
@@ -493,7 +516,10 @@ class ScrapbookPageState extends State<ScrapbookPage> {
         () => _draft.layout = _layout.sendToBack(null),
       ),
     ],
-    child: widget.writing(_layout.writingStyle),
+    child: _HeightWatcher(
+      onChanged: (height) => _laidOut(null, height),
+      child: widget.writing(_layout.writingStyle),
+    ),
   );
 
   Widget _textBox(TextBox box, double scale) {
@@ -539,12 +565,15 @@ class ScrapbookPageState extends State<ScrapbookPage> {
           ),
           ('Remove box', Icons.delete_outline, () => _removeBox(current())),
         ],
-        child: TextBoxField(
-          controller: controller,
-          style: box.style,
-          minLines: 2,
-          // A box just added is ready for writing.
-          autofocus: widget.selected == box.id && box.text.isEmpty,
+        child: _HeightWatcher(
+          onChanged: (height) => _laidOut(box.id, height),
+          child: TextBoxField(
+            controller: controller,
+            style: box.style,
+            minLines: 2,
+            // A box just added is ready for writing.
+            autofocus: widget.selected == box.id && box.text.isEmpty,
+          ),
         ),
       ),
     );
@@ -1032,9 +1061,9 @@ class _ColourDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    Color shown(BoxColour colour) => style.look == BoxLook.code
-        ? codePanelColour(colour)
-        : boxColour(colour, theme.brightness);
+    // The bright shade, so the colours are easy to tell apart even in dark
+    // mode, where boxes take a deeper shade of the same colour.
+    Color shown(BoxColour colour) => boxColour(colour, Brightness.light);
 
     Widget swatch(String name, BoxColour? colour, Color? fill) {
       final isCurrent = style.colour == colour;
@@ -1057,7 +1086,12 @@ class _ColourDialog extends StatelessWidget {
               ),
             ),
             child: isCurrent
-                ? Icon(Icons.check, color: theme.colorScheme.onSurface)
+                ? Icon(
+                    Icons.check,
+                    color: fill == null
+                        ? theme.colorScheme.onSurface
+                        : Colors.black87,
+                  )
                 : colour == null
                 ? Icon(
                     Icons.format_color_reset,
@@ -1120,5 +1154,42 @@ class _LanguageDialog extends StatelessWidget {
           option(language.title, language),
       ],
     );
+  }
+}
+
+/// Tells [onChanged] how tall [child] is, after each frame in which its
+/// height changed, in page units.
+class _HeightWatcher extends SingleChildRenderObjectWidget {
+  const _HeightWatcher({required this.onChanged, required super.child});
+
+  final ValueChanged<double> onChanged;
+
+  @override
+  _RenderHeightWatcher createRenderObject(BuildContext context) =>
+      _RenderHeightWatcher(onChanged);
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderHeightWatcher renderObject,
+  ) => renderObject.onChanged = onChanged;
+}
+
+class _RenderHeightWatcher extends RenderProxyBox {
+  _RenderHeightWatcher(this.onChanged);
+
+  ValueChanged<double> onChanged;
+  double? _height;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    final height = size.height;
+    if (height == _height) return;
+    _height = height;
+    // The page can't change while it is being laid out.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (attached) onChanged(height);
+    });
   }
 }

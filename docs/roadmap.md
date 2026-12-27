@@ -60,6 +60,7 @@ belongs now or in a later phase.
 | 2026-12-27 | Step 1b | A name at the top of a box (PN-EDT-021) | Owner's request |
 | 2026-12-27 | Step 1b | Nine box colours (PN-EDT-023) | Owner's request after trying text boxes |
 | 2026-12-27 | Step 1b | Code coloured by language, for 14 languages (PN-EDT-024) | Owner's request after trying text boxes; could have waited for P4 |
+| 2026-12-28 | Step 1b | A box that grows moves what is below it down; wider gap between boxes | Found while trying colours: a growing box covered the one below, the original hidden-text problem |
 
 ## Later phases
 

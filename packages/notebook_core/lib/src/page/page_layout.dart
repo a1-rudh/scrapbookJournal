@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import '../identity/entity_id.dart';
 import 'picture.dart';
 import 'placement.dart';
@@ -55,7 +57,9 @@ final class PageLayout {
 
   /// How wide a text box added by double-tapping is.
   static const newBoxWidth = 320.0;
-  static const _gap = 24.0;
+  // Wide enough that the handles of two boxes, one above the other, don't
+  // touch.
+  static const _gap = 48.0;
 
   PageLayout _copy({
     Placement? writing,
@@ -134,6 +138,68 @@ final class PageLayout {
       for (final piece in pictures) piece.placement.bottom,
     ];
     return bottoms.reduce((a, b) => a > b ? a : b) + _gap;
+  }
+
+  /// Makes room for a box that has just grown taller, so that it never
+  /// covers what lay below it (owner's report of 2026-12-28).
+  ///
+  /// The box spans [left] to [right] and starts at [top], and its bottom
+  /// moved from [oldBottom] to [newBottom]. Whatever starts in the bottom
+  /// quarter of the box or below it, and overlaps it from side to side, moves
+  /// down, and so does whatever lies below a thing that moved, so the page
+  /// keeps its order. They move only as far as needed to keep the gap there
+  /// was, up to the usual gap, so typing and deleting a line doesn't send
+  /// them further and further down; something the box already overlapped
+  /// gets the usual gap. Things placed over the upper part of the box stay
+  /// where they are.
+  PageLayout makeRoomBelow({
+    required double left,
+    required double right,
+    required double top,
+    required double oldBottom,
+    required double newBottom,
+  }) {
+    if (newBottom <= oldBottom) return this;
+    final items = <(EntityId?, Placement)>[
+      if (writing case final writing?) (null, writing),
+      for (final box in boxes) (box.id, box.placement),
+      for (final piece in pictures) (piece.id, piece.placement),
+    ]..sort((a, b) => a.$2.y.compareTo(b.$2.y));
+    bool overlaps(Placement placement, (double, double) span) =>
+        placement.x < span.$2 && placement.x + placement.width > span.$1;
+    final from = top + (oldBottom - top) * 0.75;
+    bool isBelow(Placement placement) => placement.y >= from - 0.5;
+
+    final first = items
+        .where((item) => isBelow(item.$2) && overlaps(item.$2, (left, right)))
+        .firstOrNull;
+    if (first == null) return this;
+    final firstTop = first.$2.y;
+    final gap = firstTop >= oldBottom ? min(firstTop - oldBottom, _gap) : _gap;
+    final by = newBottom + gap - firstTop;
+    if (by <= 0) return this;
+
+    final spans = [(left, right)];
+    final moved = <EntityId?>{};
+    for (final (id, placement) in items) {
+      if (isBelow(placement) &&
+          spans.any((span) => overlaps(placement, span))) {
+        spans.add((placement.x, placement.x + placement.width));
+        moved.add(id);
+      }
+    }
+    Placement down(Placement placement) => placement.moveBy(0, by);
+    return _copy(
+      writing: moved.contains(null) ? down(writing!) : writing,
+      boxes: [
+        for (final box in boxes)
+          moved.contains(box.id) ? box.place(down(box.placement)) : box,
+      ],
+      pictures: [
+        for (final piece in pictures)
+          moved.contains(piece.id) ? piece.place(down(piece.placement)) : piece,
+      ],
+    );
   }
 
   /// Moves or resizes the writing box.
