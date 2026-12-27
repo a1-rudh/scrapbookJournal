@@ -79,6 +79,11 @@ the ⋮ menu, as the top bar has no room for it. The phone is set to stay awake
 while plugged in by USB (`adb shell svc power stayon usb`, owner's request
 of 2026-12-28); `svc power stayon false` turns it off.
 
+The owner opens the PC app from a **MindScribe** shortcut on their desktop
+(made 2026-12-28). It points to `notebook.exe` in
+`apps/notebook/build/windows/x64/runner/Release`, so every release build
+there updates it. Rebuild the normal app there after a benchmark build.
+
 Step 2 (owner's choices of 2026-12-28):
 
 - Narrow screens (phones and narrow windows) open a scrapbook page as one
