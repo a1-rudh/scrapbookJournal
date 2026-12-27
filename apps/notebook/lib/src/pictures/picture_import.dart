@@ -10,6 +10,13 @@ final class NotAPicture implements Exception {
   const NotAPicture();
 }
 
+/// What to tell the owner when a picture can't be used.
+String pictureProblem(Exception error) => switch (error) {
+  PictureTooBig() => "That picture is larger than 50 MB, so it can't be added",
+  NotAPicture() => "That file isn't a picture MindScribe can show",
+  _ => "The picture couldn't be added",
+};
+
 /// Checks that [chosen] is a picture and keeps it, exactly as it is
 /// (PN-DAT-020).
 ///

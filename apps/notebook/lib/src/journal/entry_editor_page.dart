@@ -7,7 +7,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:notebook_core/notebook_core.dart';
 
 import '../data/app_data.dart';
-import '../pictures/picture_files.dart';
 import '../pictures/picture_import.dart';
 import '../shell/confirm_leaving.dart';
 import '../shell/save_shortcut.dart';
@@ -83,7 +82,7 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
 
   /// Whether a narrow screen shows the whole scrapbook page instead of one
   /// column, once the owner has switched. It isn't remembered (owner's choice
-  /// of 2026-12-28).
+  /// of 2026-12-27).
   bool? _wholePageChosen;
 
   /// A screen whose shorter side is at least this is a tablet, not a phone.
@@ -192,12 +191,8 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
       if (!mounted || _draft.isDisposed) return;
       final piece = _draft.addPicture(picture, textBottom: _textBottom());
       setState(() => _selected = piece.id);
-    } on PictureTooBig {
-      tell("That picture is larger than 50 MB, so it can't be added");
-    } on NotAPicture {
-      tell("That file isn't a picture MindScribe can show");
-    } on Exception {
-      tell("The picture couldn't be added");
+    } on Exception catch (error) {
+      tell(pictureProblem(error));
     }
   }
 
@@ -276,7 +271,7 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
     // Too narrow for the whole page at actual size.
     final isPageNarrow = width < Placement.pageWidth + 48;
     // A phone opens the column, a tablet the whole page (owner's choices of
-    // 2026-12-28).
+    // 2026-12-27).
     final isTablet = MediaQuery.sizeOf(context).shortestSide >= _tabletFromSide;
     final showsWholePage = _wholePageChosen ?? isTablet;
     return ListenableBuilder(

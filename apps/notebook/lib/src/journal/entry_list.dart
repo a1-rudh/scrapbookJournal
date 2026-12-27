@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:notebook_core/notebook_core.dart';
 
 import '../collections/collection_picker.dart';
+import '../covers/cover_dialog.dart';
 import '../data/app_data.dart';
 import '../trash/trash_messages.dart';
 import 'date_text.dart';
@@ -165,12 +166,16 @@ class _EntryListState extends State<EntryList> {
             width: double.infinity,
             child: EntryCard(
               entry: entry,
+              pages: widget.data.pages,
               notebookName: widget.notebookId == null
                   ? _controller.notebookOf(entry)?.name
                   : null,
               tags: _controller.tagsOf(entry),
               onTap: () => openEntryEditor(context, widget.data, entry: entry),
               onTrash: () => _trash(entry),
+              onCover: canChangeCover(widget.data, entry.cover)
+                  ? () => changeEntryCover(context, widget.data, entry)
+                  : null,
               onCollections: () => chooseCollectionsFor(
                 context,
                 widget.data,

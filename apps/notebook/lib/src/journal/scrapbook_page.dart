@@ -6,6 +6,7 @@ import 'package:flutter/rendering.dart' show RenderProxyBox;
 import 'package:material_ui/material_ui.dart';
 import 'package:notebook_core/notebook_core.dart';
 
+import '../covers/cover_dialog.dart';
 import 'box_controllers.dart';
 import 'drawing_canvas.dart';
 import 'drawing_tools.dart';
@@ -666,6 +667,11 @@ class ScrapbookPageState extends State<ScrapbookPage> {
               Icons.flip_to_back,
               () => _draft.layout = _layout.sendToBack(piece.id),
             ),
+            (
+              'Use as cover',
+              Icons.wallpaper_outlined,
+              () => unawaited(_useAsCover(piece)),
+            ),
             ('Remove from page', Icons.delete_outline, () => _remove(piece)),
           ],
           // Any touch or click chooses the picture and shows its handles.
@@ -687,6 +693,17 @@ class ScrapbookPageState extends State<ScrapbookPage> {
         ),
       ),
     );
+  }
+
+  /// Puts a picture on the entry's card, after it is positioned (PN-UI-018).
+  Future<void> _useAsCover(PicturePiece piece) async {
+    final chosen = await askForEntryCover(
+      context,
+      _draft.data,
+      current: _draft.cover,
+      picture: piece.pictureId,
+    );
+    if (chosen != null && !_draft.isDisposed) _draft.cover = chosen.cover;
   }
 
   /// A box to draw in. A stylus draws in it; its handles move and resize it,

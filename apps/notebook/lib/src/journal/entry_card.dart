@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:notebook_core/notebook_core.dart';
 
+import '../covers/cover_picture.dart';
 import '../theme/app_theme.dart';
 import 'mood_look.dart';
 import 'post_it.dart';
@@ -13,15 +14,20 @@ import 'post_it.dart';
 class EntryCard extends StatelessWidget {
   const EntryCard({
     required this.entry,
+    required this.pages,
     required this.notebookName,
     required this.tags,
     required this.onTap,
     this.onTrash,
     this.onCollections,
+    this.onCover,
     super.key,
   });
 
   final JournalEntry entry;
+
+  /// Where the cover picture is kept.
+  final PageRepository pages;
 
   /// Null if the entry is in no notebook, or if that is already obvious.
   final String? notebookName;
@@ -31,9 +37,16 @@ class EntryCard extends StatelessWidget {
   /// Moves the entry to the trash.
   final VoidCallback? onTrash;
 
-  /// Asks which collections the entry is in (PN-UI-006). Without this and
-  /// [onTrash], the card has no menu.
+  /// Asks which collections the entry is in (PN-UI-006). Without any of
+  /// these three, the card has no menu.
   final VoidCallback? onCollections;
+
+  /// Chooses the cover picture (PN-UI-018).
+  final VoidCallback? onCover;
+
+  /// The side of the square cover, smaller on a phone.
+  static const _coverSize = 96.0, _smallCoverSize = 72.0;
+  static const _smallCoverUnder = 480.0;
 
   /// The start of the text, without blank lines.
   String get _preview {
@@ -70,17 +83,45 @@ class EntryCard extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(child: _content(context)),
-            if (onTrash != null || onCollections != null)
+            Expanded(child: _withCover(context)),
+            if (onTrash != null || onCollections != null || onCover != null)
               Padding(
                 padding: const EdgeInsets.only(top: 4, right: 4),
                 child: EntryMenu(
+                  onCover: onCover,
                   onCollections: onCollections,
                   onTrash: onTrash,
                 ),
               ),
           ],
         ),
+      ),
+    );
+  }
+
+  /// The writing, with the cover picture beside it if there is one
+  /// (PN-UI-018).
+  Widget _withCover(BuildContext context) {
+    final cover = entry.cover;
+    if (cover == null) return _content(context);
+    return LayoutBuilder(
+      builder: (context, constraints) => Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Expanded(child: _content(context)),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: SizedBox.square(
+                dimension: constraints.maxWidth < _smallCoverUnder
+                    ? _smallCoverSize
+                    : _coverSize,
+                child: CoverPicture(pages: pages, cover: cover),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -183,9 +224,10 @@ class EntryCard extends StatelessWidget {
   );
 }
 
-/// The ⋮ menu of an entry: add it to collections, or move it to the trash.
+/// The ⋮ menu of an entry: choose its cover, add it to collections, or move it to the trash.
 class EntryMenu extends StatelessWidget {
   const EntryMenu({
+    this.onCover,
     this.onCollections,
     this.onTrash,
     this.compact = false,
@@ -195,6 +237,7 @@ class EntryMenu extends StatelessWidget {
 
   final VoidCallback? onCollections;
   final VoidCallback? onTrash;
+  final VoidCallback? onCover;
   final String tooltip;
 
   /// Small enough for a tile's title line.
@@ -208,6 +251,8 @@ class EntryMenu extends StatelessWidget {
     icon: const Icon(Icons.more_vert),
     onSelected: (action) => action(),
     itemBuilder: (_) => [
+      if (onCover case final onCover?)
+        _item(onCover, Icons.wallpaper_outlined, 'Cover picture…'),
       if (onCollections case final onCollections?)
         _item(
           onCollections,

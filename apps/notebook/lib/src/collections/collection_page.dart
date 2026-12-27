@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 import 'package:notebook_core/notebook_core.dart';
 
+import '../covers/cover_dialog.dart';
 import '../dashboard/notebook_actions.dart';
 import '../dashboard/notebook_card.dart';
 import '../dashboard/notebook_name_dialog.dart';
@@ -199,11 +200,15 @@ class _CollectionPageState extends State<CollectionPage> {
                       return EntryCard(
                         key: ValueKey(entry.id),
                         entry: entry,
+                        pages: _data.pages,
                         notebookName: null,
                         tags: [for (final id in entry.tagIds) ?_tags[id]],
                         onTap: () =>
                             openEntryEditor(context, _data, entry: entry),
                         onTrash: () => _trashEntry(entry),
+                        onCover: canChangeCover(_data, entry.cover)
+                            ? () => changeEntryCover(context, _data, entry)
+                            : null,
                         onCollections: () => chooseCollectionsFor(
                           context,
                           _data,
@@ -243,6 +248,7 @@ class _CollectionPageState extends State<CollectionPage> {
         return NotebookCard(
           key: ValueKey(notebook.id),
           notebook: notebook,
+          data: _data,
           onOpen: () => openNotebook(context, _data, notebook),
           onAction: (action) => actOnNotebook(context, _data, notebook, action),
         );
