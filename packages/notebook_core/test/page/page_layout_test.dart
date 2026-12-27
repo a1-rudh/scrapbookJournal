@@ -287,6 +287,56 @@ void main() {
     });
   });
 
+  group('PN-EDT-019 reading order', () {
+    test('the writing first, then everything in the order added', () {
+      final layout = PageLayout.plain
+          .withPicture(picture(), textBottom: 0)
+          .withTextBox(textBottom: 0, at: (x: 0, y: 0))
+          .withPicture(picture(), textBottom: 0);
+      expect(layout.readingOrder, [
+        null,
+        layout.pictures.first.id,
+        layout.boxes.single.id,
+        layout.pictures.last.id,
+      ]);
+    });
+
+    test('moving and stacking change nothing', () {
+      final layout = PageLayout.plain
+          .withTextBox(textBottom: 0)
+          .withTextBox(textBottom: 0);
+      final first = layout.boxes.first;
+      final changed = layout
+          .updateBox(first.place(first.placement.moveBy(0, 900)))
+          .bringToFront(first.id);
+      expect(changed.readingOrder, layout.readingOrder);
+    });
+
+    test('Undo puts a box or picture back in its place', () {
+      final layout = PageLayout.plain
+          .withTextBox(textBottom: 0)
+          .withPicture(picture(), textBottom: 0)
+          .withTextBox(textBottom: 0);
+      final box = layout.boxes.first;
+      final piece = layout.pictures.single;
+      final removed = layout.removeBox(box.id).removePiece(piece.id);
+      expect(removed.readingOrder, [null, layout.boxes.last.id]);
+      expect(
+        removed.restorePiece(piece).restoreBox(box).readingOrder,
+        layout.readingOrder,
+      );
+    });
+
+    test('things missing from the order come last', () {
+      final box = PageLayout.plain.withTextBox(textBottom: 0).boxes.single;
+      final layout = PageLayout(
+        writing: const Placement(x: 0, y: 0, width: 100, height: 0),
+        boxes: [box],
+      );
+      expect(layout.readingOrder, [null, box.id]);
+    });
+  });
+
   group('PN-EDT-009 rotating', () {
     test('turns clockwise and snaps straight near a quarter turn', () {
       const box = Placement(x: 0, y: 0, width: 100, height: 100);

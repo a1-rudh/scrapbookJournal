@@ -20,6 +20,7 @@ final class PageLayout {
     this.writingStyle = const BoxStyle(),
     this.boxes = const [],
     this.pictures = const [],
+    this.order = const [],
   });
 
   /// Plain writing, with no boxes.
@@ -37,6 +38,27 @@ final class PageLayout {
   /// The pictures, in the order they were added. [Placement.z] says which is
   /// in front.
   final List<PicturePiece> pictures;
+
+  /// The ids of the boxes and pictures, in the order they were added to the
+  /// page. A phone reads the page in this order (PN-EDT-019, owner's choice
+  /// of 2026-12-28). One taken off the page keeps its place here, so that
+  /// Undo puts it back where it was.
+  final List<EntityId> order;
+
+  /// The page in reading order: null for the entry's own writing, which comes
+  /// first, then the ids of the boxes and pictures in the order they were
+  /// added. Any not in [order] come last.
+  List<EntityId?> get readingOrder {
+    final present = {
+      for (final box in boxes) box.id,
+      for (final piece in pictures) piece.id,
+    };
+    final listed = [
+      for (final id in order)
+        if (present.remove(id)) id,
+    ];
+    return [null, ...listed, ...present];
+  }
 
   bool get isScrapbook => writing != null;
 
@@ -66,12 +88,21 @@ final class PageLayout {
     BoxStyle? writingStyle,
     List<TextBox>? boxes,
     List<PicturePiece>? pictures,
+    List<EntityId>? order,
   }) => PageLayout(
     writing: writing ?? this.writing ?? _firstWriting,
     writingStyle: writingStyle ?? this.writingStyle,
     boxes: boxes ?? this.boxes,
     pictures: pictures ?? this.pictures,
+    order: order ?? this.order,
   );
+
+  /// [order] with [id] at the end.
+  List<EntityId> _withLast(EntityId id) => [
+    for (final old in order)
+      if (old != id) old,
+    id,
+  ];
 
   /// Adds [picture] below everything else, in front, and makes this a
   /// scrapbook page if it wasn't one.
@@ -99,7 +130,7 @@ final class PageLayout {
         z: _topZ + 1,
       ),
     );
-    return _copy(pictures: [...pictures, piece]);
+    return _copy(pictures: [...pictures, piece], order: _withLast(piece.id));
   }
 
   /// Adds an empty text box, in front, and makes this a scrapbook page if it
@@ -128,7 +159,7 @@ final class PageLayout {
         z: _topZ + 1,
       ),
     );
-    return _copy(boxes: [...boxes, box]);
+    return _copy(boxes: [...boxes, box], order: _withLast(box.id));
   }
 
   /// Where something added below everything else goes.
@@ -281,7 +312,8 @@ final class PageLayout {
       other.writing == writing &&
       other.writingStyle == writingStyle &&
       _same(other.boxes, boxes) &&
-      _same(other.pictures, pictures);
+      _same(other.pictures, pictures) &&
+      _same(other.order, order);
 
   static bool _same(List<Object> a, List<Object> b) {
     if (a.length != b.length) return false;
@@ -297,5 +329,6 @@ final class PageLayout {
     writingStyle,
     Object.hashAll(boxes),
     Object.hashAll(pictures),
+    Object.hashAll(order),
   );
 }

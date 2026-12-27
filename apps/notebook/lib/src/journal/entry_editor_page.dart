@@ -16,6 +16,7 @@ import 'date_text.dart';
 import 'entry_draft.dart';
 import 'entry_tools.dart';
 import 'mood_look.dart';
+import 'reading_column.dart';
 import 'scrapbook_page.dart';
 import 'text_box_field.dart';
 
@@ -73,8 +74,12 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
   /// keeps the cursor where it is when it moves, and measures it.
   final _writingKey = GlobalKey();
   final _scrapbookKey = GlobalKey<ScrapbookPageState>();
+  final _columnKey = GlobalKey<ReadingColumnState>();
 
-  /// Whether a scrapbook page is shrunk to fit the screen.
+  /// Whether a narrow screen shows the whole scrapbook page instead of one
+  /// column. It isn't remembered (owner's choice of 2026-12-28).
+  bool _showsWholePage = false;
+
   /// How big a scrapbook page is shown; null fits it to the window.
   double? _scale;
 
@@ -200,6 +205,7 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
   /// a plain page the empty lines that will go are left out.
   double _textBottom() {
     if (_scrapbookKey.currentState case final page?) return page.textBottom();
+    if (_columnKey.currentState case final column?) return column.textBottom();
     final box = _writingKey.currentContext?.findRenderObject();
     if (box is! RenderBox || !box.hasSize) return PageLayout.firstWritingTop;
     var height = box.size.height;
@@ -250,10 +256,21 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
     final width = MediaQuery.sizeOf(context).width;
     final hasSideTools = width >= _sideToolsFromWidth;
     final isNarrow = width < _saveStateFromWidth;
+    // Too narrow for the whole page at actual size.
+    final isPageNarrow = width < Placement.pageWidth + 48;
     return ListenableBuilder(
       listenable: _draft,
       builder: (context, _) {
         final saveState = _saveState(context);
+        final canZoom =
+            _draft.layout.isScrapbook && isPageNarrow && _showsWholePage;
+        final zoomLabel = _scale == null ? 'Actual size' : 'Fit to screen';
+        final zoomIcon = _scale == null
+            ? Icons.zoom_in
+            : Icons.fit_screen_outlined;
+        void zoom() => setState(() => _scale = _scale == null ? 1 : null);
+        // A phone has no room for the zoom button too, so it is in the menu.
+        final zoomInMenu = canZoom && isNarrow;
         return PopScope(
           canPop: false,
           onPopInvokedWithResult: (didPop, _) {
@@ -268,17 +285,24 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
                     ? saveState
                     : Text(_draft.isNew ? 'New entry' : 'Edit entry'),
                 actions: [
-                  if (_draft.layout.isScrapbook &&
-                      width < Placement.pageWidth + 48)
+                  if (_draft.layout.isScrapbook && isPageNarrow)
                     IconButton(
-                      tooltip: _scale == null ? 'Actual size' : 'Fit to screen',
+                      tooltip: _showsWholePage ? 'Reading view' : 'Whole page',
                       icon: Icon(
-                        _scale == null
-                            ? Icons.zoom_in
-                            : Icons.fit_screen_outlined,
+                        _showsWholePage
+                            ? Icons.view_agenda_outlined
+                            : Icons.dashboard_outlined,
                       ),
-                      onPressed: () =>
-                          setState(() => _scale = _scale == null ? 1 : null),
+                      onPressed: () => setState(() {
+                        _showsWholePage = !_showsWholePage;
+                        _scale = null;
+                      }),
+                    ),
+                  if (canZoom && !zoomInMenu)
+                    IconButton(
+                      tooltip: zoomLabel,
+                      icon: Icon(zoomIcon),
+                      onPressed: zoom,
                     ),
                   IconButton(
                     tooltip: 'Add text box',
@@ -305,12 +329,24 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
                       label: const Text('Done'),
                     ),
                   ),
-                  if (_draft.isStored || _draft.needsSaving)
+                  if (_draft.isStored || _draft.needsSaving || zoomInMenu)
                     PopupMenuButton<String>(
                       tooltip: 'More',
-                      onSelected: (_) => unawaited(_trash()),
-                      itemBuilder: (_) => const [
-                        PopupMenuItem(
+                      onSelected: (value) =>
+                          value == 'zoom' ? zoom() : unawaited(_trash()),
+                      itemBuilder: (_) => [
+                        if (zoomInMenu)
+                          PopupMenuItem(
+                            value: 'zoom',
+                            child: Row(
+                              children: [
+                                Icon(zoomIcon, size: 20),
+                                const SizedBox(width: 12),
+                                Text(zoomLabel),
+                              ],
+                            ),
+                          ),
+                        const PopupMenuItem(
                           value: 'trash',
                           child: Row(
                             children: [
@@ -336,7 +372,11 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
                     // resized and the side tools come or go.
                     Expanded(
                       key: const ValueKey('page'),
-                      child: _page(context, hasSideTools: hasSideTools),
+                      child: _page(
+                        context,
+                        hasSideTools: hasSideTools,
+                        asColumn: isPageNarrow && !_showsWholePage,
+                      ),
                     ),
                     if (hasSideTools)
                       _side(width: 180, child: WritingTools(draft: _draft)),
@@ -373,8 +413,14 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
     ),
   );
 
-  Widget _page(BuildContext context, {required bool hasSideTools}) {
+  Widget _page(
+    BuildContext context, {
+    required bool hasSideTools,
+    required bool asColumn,
+  }) {
     final isScrapbook = _draft.layout.isScrapbook;
+    Widget writing(BoxStyle style) =>
+        _textField(context, minLines: _scrapbookLines, style: style);
     return SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
       physics: _isPinching ? const NeverScrollableScrollPhysics() : null,
@@ -389,15 +435,18 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
               if (!hasSideTools) _toolsButton(context),
               _titleField(context),
               const SizedBox(height: 16),
-              if (isScrapbook)
+              if (isScrapbook && asColumn)
+                ReadingColumn(
+                  key: _columnKey,
+                  draft: _draft,
+                  writing: writing,
+                  selected: _selected,
+                )
+              else if (isScrapbook)
                 ScrapbookPage(
                   key: _scrapbookKey,
                   draft: _draft,
-                  writing: (style) => _textField(
-                    context,
-                    minLines: _scrapbookLines,
-                    style: style,
-                  ),
+                  writing: writing,
                   scale: _scale,
                   onZoom: (scale) => setState(() => _scale = scale),
                   onPinch: (isPinching) =>

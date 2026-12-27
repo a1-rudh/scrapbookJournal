@@ -27,6 +27,13 @@ void main() {
   }
 
   Future<void> openNewEntry(WidgetTester tester) async {
+    // Wide enough for the whole page. Phones have a test of their own.
+    final view = tester.view;
+    if (view.physicalSize.width / view.devicePixelRatio >= 800) {
+      tester.view.physicalSize = const Size(1000, 700);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+    }
     await tester.pumpWidget(appWith(data));
     await tester.pumpAndSettle();
     await tapText(tester, 'Journal');
@@ -400,12 +407,19 @@ void main() {
     addTearDown(tester.view.reset);
     await openNewEntry(tester);
     await addPicture(tester);
-    expect(find.byTooltip('Actual size'), findsOneWidget);
+    await tester.tap(find.byTooltip('Whole page'));
+    await tester.pumpAndSettle();
     final fitted = tester.getRect(find.byTooltip('Move picture')).size;
 
-    await tester.tap(find.byTooltip('Actual size'));
+    // A phone has the zoom in the menu.
+    await tester.tap(find.byTooltip('More'));
     await tester.pumpAndSettle();
-    expect(find.byTooltip('Fit to screen'), findsOneWidget);
+    await tapText(tester, 'Actual size');
+    await tester.tap(find.byTooltip('More'));
+    await tester.pumpAndSettle();
+    expect(find.text('Fit to screen'), findsOneWidget);
+    await tester.tapAt(Offset.zero);
+    await tester.pumpAndSettle();
     // Handles stay the same size on the screen.
     expect(tester.getRect(find.byTooltip('Move picture')).size, fitted);
   });
@@ -416,6 +430,8 @@ void main() {
     addTearDown(tester.view.reset);
     await openNewEntry(tester);
     await addPicture(tester);
+    await tester.tap(find.byTooltip('Whole page'));
+    await tester.pumpAndSettle();
     double pageWidth() => tester.getSize(find.byType(FittedBox).last).width;
     final fitted = pageWidth();
     expect(fitted, lessThan(360));
@@ -437,12 +453,10 @@ void main() {
 
     await pinch(40, 120);
     expect(pageWidth(), closeTo(fitted * 3, 1));
-    expect(find.byTooltip('Fit to screen'), findsOneWidget);
 
     // Pinching in stops at the fitted size.
     await pinch(120, 10);
     expect(pageWidth(), closeTo(fitted, 0.5));
-    expect(find.byTooltip('Actual size'), findsOneWidget);
   });
 
   testWidgets('PN-PER-006 PN-PER-007 a picture is decoded at the size shown', (
@@ -453,6 +467,8 @@ void main() {
     addTearDown(tester.view.reset);
     await openNewEntry(tester);
     await addPicture(tester);
+    await tester.tap(find.byTooltip('Whole page'));
+    await tester.pumpAndSettle();
 
     // The picture is 400 pixels wide but shown less than 200 wide on this
     // narrow screen, so it is decoded at the next step of 256 pixels.

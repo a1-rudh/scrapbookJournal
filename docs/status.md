@@ -7,7 +7,7 @@ the next session, in any tool, can pick up without the previous chat.
 The project was set up in a claude.ai chat that can't be moved into VS Code.
 Everything that chat decided is recorded here and in `docs/`.
 
-_Last updated: 2026-12-27 (scrapbook step 1b)_
+_Last updated: 2026-12-28 (scrapbook step 2)_
 
 ## Current phase
 
@@ -16,8 +16,9 @@ _Last updated: 2026-12-27 (scrapbook step 1b)_
 - **P1 (application shell and dashboard): done.** Merged in PRs #3 to #6.
 - **P2 (saving): done.** Merged in PRs #7 to #11.
 - **Scrapbook pages stage:** step 1 (pictures) is done, merged in PR #12.
-  Step 1b (text boxes and rotation) is built on branch `s1b-text-boxes`. The
-  plan is in `docs/roadmap.md`.
+  Step 1b (text boxes and rotation) is done, merged in PR #13. Step 2
+  (reading view) is built on branch `s2-reading-view`. The plan is in
+  `docs/roadmap.md`.
 - **ADR-0002 (Flutter) is Accepted (provisional).** ADRs 0001, 0003 to
   0006 and 0008 are **Accepted**. ADR-0007 (passwords) is still **Proposed**, apart from how
   the key is kept until P6. ADR-0009 (pictures in the database) is
@@ -65,9 +66,33 @@ Owner's choices for P1:
 
 ## Next step
 
-**Scrapbook step 1b (text boxes and rotation)** is built on branch
-`s1b-text-boxes`, for the owner to try and then merge. Next is step 2, a
-reading view on the phone.
+**Scrapbook step 2 (reading view)** is under way on branch
+`s2-reading-view`, for the owner to try and then merge. Next is step 3,
+drawing anywhere on the page.
+
+How it works: the page remembers the order boxes and pictures were added
+(`PageLayout.order`, `readingOrder`), and storage keeps it in
+`reading_order`, giving a box put back with Undo a key between its
+neighbours. `ReadingColumn` shows it; `BoxControllers` and `PagePhoto` are
+shared with `ScrapbookPage`. On a phone the whole page's "Actual size" is in
+the ⋮ menu, as the top bar has no room for it. The phone is set to stay awake
+while plugged in by USB (`adb shell svc power stayon usb`, owner's request
+of 2026-12-28); `svc power stayon false` turns it off.
+
+The owner opens the PC app from a **MindScribe** shortcut on their desktop
+(made 2026-12-28). It points to `notebook.exe` in
+`apps/notebook/build/windows/x64/runner/Release`, so every release build
+there updates it. Rebuild the normal app there after a benchmark build.
+
+Step 2 (owner's choices of 2026-12-28):
+
+- Narrow screens (phones and narrow windows) open a scrapbook page as one
+  column; a "Whole page" button switches. Wide windows open the whole page.
+- In the column you can write in any box, but moving, resizing and turning
+  happen on the whole page.
+- The column shows the writing first, then boxes and pictures in the order
+  they were added.
+- The choice isn't remembered: each page opens as a column on a phone.
 
 Step 1b (owner's choices of 2026-12-27):
 
