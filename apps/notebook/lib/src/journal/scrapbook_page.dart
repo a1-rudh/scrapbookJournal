@@ -6,9 +6,9 @@ import 'package:flutter/rendering.dart' show RenderProxyBox;
 import 'package:material_ui/material_ui.dart';
 import 'package:notebook_core/notebook_core.dart';
 
-import '../pictures/picture_image.dart';
-import 'code_text_controller.dart';
+import 'box_controllers.dart';
 import 'entry_draft.dart';
+import 'page_photo.dart';
 import 'text_box_field.dart';
 
 /// An entry's page as a scrapbook: the writing and the pictures are boxes to
@@ -71,7 +71,7 @@ class ScrapbookPageState extends State<ScrapbookPage> {
   final _pageKey = GlobalKey();
 
   /// The text of each text box while it is written.
-  final _controllers = <EntityId, CodeTextController>{};
+  late final _controllers = BoxControllers(widget.draft);
   final _sideways = ScrollController();
 
   /// The last tap, to notice a double tap on an empty part of the page.
@@ -150,9 +150,7 @@ class ScrapbookPageState extends State<ScrapbookPage> {
   @override
   void dispose() {
     _sideways.dispose();
-    for (final controller in _controllers.values) {
-      controller.dispose();
-    }
+    _controllers.dispose();
     super.dispose();
   }
 
@@ -365,15 +363,7 @@ class ScrapbookPageState extends State<ScrapbookPage> {
       for (final piece in pictures) piece.id,
     };
     _keys.removeWhere((id, _) => !ids.contains(id));
-    final gone = [
-      for (final id in _controllers.keys)
-        if (!ids.contains(id)) id,
-    ];
-    for (final id in gone) {
-      final controller = _controllers.remove(id)!;
-      // Its text field goes away with this frame.
-      WidgetsBinding.instance.addPostFrameCallback((_) => controller.dispose());
-    }
+    _controllers.keepOnly(ids);
     return GestureDetector(
       behavior: HitTestBehavior.translucent,
       onTap: () => widget.onSelect(null),
@@ -526,16 +516,7 @@ class ScrapbookPageState extends State<ScrapbookPage> {
     final key = _keys.putIfAbsent(box.id, GlobalKey.new);
     TextBox current() =>
         _layout.boxes.firstWhere((b) => b.id == box.id, orElse: () => box);
-    final controller = _controllers.putIfAbsent(box.id, () {
-      final controller = CodeTextController(text: box.text);
-      controller.addListener(() {
-        final now = current();
-        if (!_draft.isDisposed && now.text != controller.text) {
-          _draft.layout = _layout.updateBox(now.withText(controller.text));
-        }
-      });
-      return controller;
-    });
+    final controller = _controllers.of(box);
     return KeyedSubtree(
       key: ValueKey(box.id),
       child: _writingFrame(
@@ -682,7 +663,7 @@ class ScrapbookPageState extends State<ScrapbookPage> {
               onPanStart: (_) => widget.onSelect(piece.id),
               onPanUpdate: (details) =>
                   move(details.delta.dx / scale, details.delta.dy / scale),
-              child: _Photo(
+              child: PagePhoto(
                 pages: _draft.data.pages,
                 piece: piece,
                 pixelsWide: placement.width * scale,
@@ -702,66 +683,6 @@ class ScrapbookPageState extends State<ScrapbookPage> {
     _undoable(
       'Picture removed from the page',
       () => _draft.layout.restorePiece(piece),
-    );
-  }
-}
-
-/// A picture, framed like a print, decoded only at the size it is shown.
-class _Photo extends StatelessWidget {
-  const _Photo({
-    required this.pages,
-    required this.piece,
-    required this.pixelsWide,
-  });
-
-  final PageRepository pages;
-  final PicturePiece piece;
-
-  /// How wide it is on the screen, in logical pixels.
-  final double pixelsWide;
-
-  /// Decoding again at every step of a resize would be slow, so sizes are
-  /// rounded up to steps of this many pixels.
-  static const _step = 256;
-
-  @override
-  Widget build(BuildContext context) {
-    final device = MediaQuery.devicePixelRatioOf(context);
-    final wanted = (pixelsWide * device / _step).ceil() * _step;
-    final colors = Theme.of(context).colorScheme;
-    return Container(
-      // A white edge, like a printed photo.
-      padding: const EdgeInsets.all(4),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        boxShadow: [
-          BoxShadow(
-            color: Color(0x33000000),
-            blurRadius: 4,
-            offset: Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Image(
-        image: ResizeImage(
-          PictureImage(pages, piece.pictureId),
-          width: max(_step, wanted),
-          policy: ResizeImagePolicy.fit,
-        ),
-        fit: BoxFit.fill,
-        gaplessPlayback: true,
-        semanticLabel: 'Picture',
-        errorBuilder: (context, _, _) => ColoredBox(
-          color: colors.surfaceContainerHighest,
-          child: Center(
-            child: Icon(
-              Icons.broken_image_outlined,
-              color: colors.onSurfaceVariant,
-              semanticLabel: 'Picture missing',
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

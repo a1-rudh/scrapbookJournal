@@ -38,8 +38,8 @@ resize and overlap.
 | Step | What you get |
 |---|---|
 | 1 | Pictures from files or the phone's gallery, placed anywhere. **Done** (PR #12, 2026-12-27). |
-| 1b | **Text boxes:** several writing boxes on a page, each moved and resized like pictures, so text is never hidden under a picture. Add one with a button or by double-tapping an empty spot. Each box has a look (lined paper, plain, code or sticky note) and an optional name at the top. Pictures can also be **rotated**. Also box colours and code coloured by language (see below). **In progress** on branch `s1b-text-boxes`. |
-| 2 | A reading view on the phone: the boxes in one readable column. A button shows the whole page, and you can zoom. |
+| 1b | **Text boxes:** several writing boxes on a page, each moved and resized like pictures, so text is never hidden under a picture. Add one with a button or by double-tapping an empty spot. Each box has a look (lined paper, plain, code or sticky note) and an optional name at the top. Pictures can also be **rotated**. Also box colours and code coloured by language (see below). **Done** (PR #13, 2026-12-28). |
+| 2 | A reading view on the phone: the boxes in one readable column. A button shows the whole page, and you can zoom. The column follows the order things were added, and you can write in it; arranging happens on the whole page. **In progress** on branch `s2-reading-view`. |
 | 3 | Drawing anywhere on the page, over or around the boxes, with pen colours, thickness and an eraser (owner's choice of 2026-12-27; it was a drawing box) |
 | 4 | Cover pictures for notebooks and journal tiles, from the device: a trip photo, or an equation or Newton's face for a calculus notebook (PN-UI-018) |
 
