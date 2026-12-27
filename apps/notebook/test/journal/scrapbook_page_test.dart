@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:notebook/src/data/app_data.dart';
 import 'package:notebook/src/journal/entry_draft.dart';
+import 'package:notebook/src/journal/code_text_controller.dart';
 import 'package:notebook/src/journal/scrapbook_page.dart';
 import 'package:notebook/src/pictures/picture_files.dart';
 import 'package:notebook/src/pictures/picture_import.dart';
@@ -266,6 +267,54 @@ void main() {
         const BoxStyle(look: BoxLook.code, label: 'Python'),
       );
       expect(layout.writingStyle.look, BoxLook.sticky);
+    });
+
+    testWidgets('PN-EDT-023 PN-EDT-024 a box gets a colour, and code a '
+        'language that colours it', (tester) async {
+      await openNewEntry(tester);
+      await tester.tap(find.byTooltip('Add text box'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, 'def f(): # hi');
+      // Only a code box offers a language.
+      await tester.tap(find.byTooltip('Text box options').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Choose language'), findsNothing);
+      await tapText(tester, 'Code');
+      await chooseFor(tester, 'Text box options', 'Choose language');
+      await tapText(tester, 'Python');
+      await chooseFor(tester, 'Text box options', 'Colour');
+      await tester.tap(find.byTooltip('Blue'));
+      await tester.pumpAndSettle();
+
+      final field = tester.widget<TextField>(find.byType(TextField).last);
+      final code = field.controller! as CodeTextController;
+      expect(code.language, CodeLanguage.python);
+      final span = code.buildTextSpan(
+        context: tester.element(find.byType(TextField).last),
+        withComposing: false,
+      );
+      expect(span.children!.map((s) => (s as TextSpan).text), [
+        'def',
+        ' f(): ',
+        '# hi',
+      ]);
+
+      // The menu now names the language, and plain text has no colours.
+      await tester.tap(find.byTooltip('Text box options').last);
+      await tester.pumpAndSettle();
+      expect(find.text('Language: Python'), findsOneWidget);
+      await tapText(tester, 'Plain');
+      expect(code.language, isNull);
+
+      await finishSaving(tester);
+      expect(
+        (await theLayout()).boxes.single.style,
+        const BoxStyle(
+          look: BoxLook.plain,
+          colour: BoxColour.blue,
+          language: CodeLanguage.python,
+        ),
+      );
     });
 
     testWidgets('removing a box can be undone', (tester) async {

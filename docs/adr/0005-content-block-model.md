@@ -89,7 +89,9 @@ Journal Entry or Document Page
   `{"text": "...", "look": "lined", "label": ""}`. The look is one of `lined`,
   `plain`, `code` or `sticky`, stored by name; an unknown look reads as
   `lined`. The entry's own `text` block gains the same `look` and `label`
-  keys, so it can be styled too. A block's `rotation` is in degrees, from 0 up
+  keys, so it can be styled too. Both may also have `colour` (one of nine
+  names, such as `blue`) and `language` (the language of a code box, such as
+  `python`); null or missing means none, and an unknown name reads as none. A block's `rotation` is in degrees, from 0 up
   to 360; pictures use it, text boxes don't yet.
 
 - **Proposed for P3:** JSON payloads in a versioned envelope,

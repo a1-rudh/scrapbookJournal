@@ -27,7 +27,7 @@
 7. Use the Acceptance Tests sheet to track end-to-end verification scenarios.
 8. Print the Requirements sheet in landscape orientation; it is configured to repeat the header row and fit to page width.
 
-Priority counts: MUST 273, SHOULD 64, FUTURE 5, BASELINE 4, DEFERRED 4, TBD 4, PROPOSED 4.
+Priority counts: MUST 273, SHOULD 66, FUTURE 5, BASELINE 4, DEFERRED 4, TBD 4, PROPOSED 4.
 
 ## Development phases
 
@@ -155,6 +155,8 @@ Priority counts: MUST 273, SHOULD 64, FUTURE 5, BASELINE 4, DEFERRED 4, TBD 4, P
 - **PN-EDT-020** [MUST] Users shall be able to add several text boxes to a page, and choose a look for each: lined paper, plain, code or sticky note. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-EDT-021** [SHOULD] Users should be able to give a text box an optional name, shown at the top of the box. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-EDT-022** [MUST] Users shall be able to draw anywhere on a page, not only inside a box.
+- **PN-EDT-023** [SHOULD] Users should be able to give a text box one of a few set colours, which tints it in a way that suits its look. _(Implementation: Tested; Verification: Not Verified)_
+- **PN-EDT-024** [SHOULD] Users should be able to choose the programming language of a code box, so that its keywords, literals and comments are coloured. _(Implementation: Tested; Verification: Not Verified)_
 
 ### Scrapbook
 
