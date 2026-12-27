@@ -43,10 +43,17 @@ void main() {
   Future<void> addPicture(WidgetTester tester, [Object? chosen]) async {
     pictures.next = chosen ?? (bytes: testPicture, mediaType: null);
     // Pictures are decoded by the engine, outside the test's clock.
-    await tester.runAsync(() async {
-      await tester.tap(find.byTooltip('Add picture'));
-      await Future<void>.delayed(const Duration(milliseconds: 300));
-    });
+    await tester.tap(find.byTooltip('Add'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Picture').last);
+    // The menu closes, then the picture is decoded by the engine, outside
+    // the test's clock.
+    for (var i = 0; i < 3; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+    }
     await tester.pumpAndSettle();
   }
 
@@ -228,7 +235,7 @@ void main() {
     testWidgets('a box is added below and keeps its writing', (tester) async {
       await openNewEntry(tester);
       await tester.enterText(find.byType(TextField).last, 'Main');
-      await tester.tap(find.byTooltip('Add text box'));
+      await addFromMenu(tester, 'Text box');
       await tester.pumpAndSettle();
       expect(find.byType(ScrapbookPage), findsOneWidget);
       expect(find.byTooltip('Move text box'), findsOneWidget);
@@ -247,7 +254,7 @@ void main() {
 
     testWidgets('a box alone is enough to keep an entry', (tester) async {
       await openNewEntry(tester);
-      await tester.tap(find.byTooltip('Add text box'));
+      await addFromMenu(tester, 'Text box');
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).last, 'Only here');
       await tapText(tester, 'Done');
@@ -256,7 +263,7 @@ void main() {
 
     testWidgets('a box gets a look and a name', (tester) async {
       await openNewEntry(tester);
-      await tester.tap(find.byTooltip('Add text box'));
+      await addFromMenu(tester, 'Text box');
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).last, 'print(1)');
       await chooseFor(tester, 'Text box options', 'Code');
@@ -279,7 +286,7 @@ void main() {
     testWidgets('PN-EDT-023 PN-EDT-024 a box gets a colour, and code a '
         'language that colours it', (tester) async {
       await openNewEntry(tester);
-      await tester.tap(find.byTooltip('Add text box'));
+      await addFromMenu(tester, 'Text box');
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).last, 'def f(): # hi');
       // Only a code box offers a language.
@@ -327,7 +334,7 @@ void main() {
     testWidgets('writing more lines moves the box below down', (tester) async {
       await openNewEntry(tester);
       await tester.enterText(find.byType(TextField).last, 'Main');
-      await tester.tap(find.byTooltip('Add text box'));
+      await addFromMenu(tester, 'Text box');
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).last, 'Below');
       await tester.pumpAndSettle();
@@ -349,7 +356,7 @@ void main() {
     testWidgets('removing a box can be undone', (tester) async {
       await openNewEntry(tester);
       await tester.enterText(find.byType(TextField).last, 'Main');
-      await tester.tap(find.byTooltip('Add text box'));
+      await addFromMenu(tester, 'Text box');
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).last, 'Keep me');
       await chooseFor(tester, 'Text box options', 'Remove box');

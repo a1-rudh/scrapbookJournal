@@ -7,6 +7,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:notebook_core/notebook_core.dart';
 
 import 'box_controllers.dart';
+import 'drawing_canvas.dart';
+import 'drawing_tools.dart';
 import 'entry_draft.dart';
 import 'page_photo.dart';
 import 'text_box_field.dart';
@@ -31,10 +33,14 @@ class ScrapbookPage extends StatefulWidget {
     required this.onPinch,
     required this.selected,
     required this.onSelect,
+    required this.tools,
     super.key,
   });
 
   final EntryDraft draft;
+
+  /// The pen, colours and Undo for drawing boxes.
+  final DrawingTools tools;
 
   /// The entry's own writing, in the given look.
   final Widget Function(BoxStyle style) writing;
@@ -291,14 +297,17 @@ class ScrapbookPageState extends State<ScrapbookPage> {
       _drawn(_writingKey, _layout.writing!),
       for (final box in _layout.boxes)
         if (_keys[box.id] case final key?) _drawn(key, box.placement),
-      for (final piece in _layout.pictures)
-        _drawn(_keys[piece.id] ?? GlobalKey(), piece.placement) ??
-            Rect.fromLTWH(
-              piece.placement.x,
-              piece.placement.y,
-              piece.placement.width,
-              piece.placement.height,
-            ),
+      for (final placement in [
+        for (final piece in _layout.pictures) piece.placement,
+        for (final drawing in _layout.drawings) drawing.placement,
+      ])
+        Rect.fromLTWH(
+          placement.x,
+          placement.y,
+          placement.width,
+          placement.height,
+          // The handles stick out this far.
+        ).inflate(_BoxFrame.marginAt(_scale)),
     ];
     if (taken.any((rect) => rect != null && rect.contains(point))) return;
     if (point.dx < 0 || point.dx > Placement.pageWidth || point.dy < 0) return;
@@ -349,18 +358,23 @@ class ScrapbookPageState extends State<ScrapbookPage> {
     final writing = _layout.writing!;
     final pictures = _layout.pictures;
     final textBoxes = _layout.boxes;
-    final lowest = pictures
-        .map((piece) => piece.placement.bottom)
-        .fold(0.0, max);
+    final drawings = _layout.drawings;
+    final lowest = [
+      for (final piece in pictures) piece.placement.bottom,
+      for (final drawing in drawings) drawing.placement.bottom,
+    ].fold(0.0, max);
     final boxes = <(int, Widget)>[
       (writing.z, _writingBox(writing, scale)),
       for (final box in textBoxes) (box.placement.z, _textBox(box, scale)),
       for (final piece in pictures)
         (piece.placement.z, _pictureBox(piece, scale)),
+      for (final drawing in drawings)
+        (drawing.placement.z, _drawingBox(drawing, scale)),
     ]..sort((a, b) => a.$1.compareTo(b.$1));
     final ids = {
       for (final box in textBoxes) box.id,
       for (final piece in pictures) piece.id,
+      for (final drawing in drawings) drawing.id,
     };
     _keys.removeWhere((id, _) => !ids.contains(id));
     _controllers.keepOnly(ids);
@@ -673,6 +687,85 @@ class ScrapbookPageState extends State<ScrapbookPage> {
         ),
       ),
     );
+  }
+
+  /// A box to draw in. A stylus draws in it; its handles move and resize it,
+  /// and making it bigger gives more room without changing the drawing.
+  Widget _drawingBox(DrawingBox drawing, double scale) {
+    final placement = drawing.placement;
+    final key = _keys.putIfAbsent(drawing.id, GlobalKey.new);
+    final margin = _BoxFrame.marginAt(scale);
+    DrawingBox current() => _layout.drawings.firstWhere(
+      (d) => d.id == drawing.id,
+      orElse: () => drawing,
+    );
+    final colors = Theme.of(context).colorScheme;
+    return Positioned(
+      key: ValueKey(drawing.id),
+      left: placement.x - margin,
+      top: placement.y - margin,
+      width: placement.width + 2 * margin,
+      height: placement.height + 2 * margin,
+      child: _BoxFrame(
+        key: key,
+        name: 'drawing',
+        scale: scale,
+        isSelected: widget.selected == drawing.id,
+        onMove: (dx, dy) {
+          final now = current();
+          _draft.layout = _layout.updateDrawing(
+            now.place(now.placement.moveBy(dx, dy)),
+          );
+        },
+        onResize: (delta) {
+          final now = current();
+          final (right, bottom) = labelsReach(now);
+          _draft.layout = _layout.updateDrawing(
+            now.resizeBy(
+              delta.dx,
+              delta.dy,
+              labelsRight: right,
+              labelsBottom: bottom,
+            ),
+          );
+        },
+        options: [
+          (
+            'Bring to front',
+            Icons.flip_to_front,
+            () => _draft.layout = _layout.bringToFront(drawing.id),
+          ),
+          (
+            'Send to back',
+            Icons.flip_to_back,
+            () => _draft.layout = _layout.sendToBack(drawing.id),
+          ),
+          (
+            'Remove drawing',
+            Icons.delete_outline,
+            () => _removeDrawing(current()),
+          ),
+        ],
+        child: DecoratedBox(
+          position: DecorationPosition.foreground,
+          decoration: BoxDecoration(
+            border: Border.all(color: colors.outlineVariant, width: 1 / scale),
+          ),
+          child: DrawingCanvas(
+            drawing: drawing,
+            tools: widget.tools,
+            onChosen: () => widget.onSelect(drawing.id),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Takes the drawing box off the page, with Undo.
+  void _removeDrawing(DrawingBox drawing) {
+    widget.onSelect(null);
+    _draft.layout = _layout.removeDrawing(drawing.id);
+    _undoable('Drawing removed', () => _draft.layout.restoreDrawing(drawing));
   }
 
   /// Takes the picture off the page, with Undo. The picture itself is kept

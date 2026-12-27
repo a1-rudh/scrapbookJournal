@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter_test/flutter_test.dart';
 import 'package:notebook/src/app.dart';
 import 'package:notebook/src/data/app_data.dart';
 import 'package:notebook/src/data/open_data.dart';
@@ -43,4 +44,12 @@ final class FakePictureFiles implements PictureFiles {
 
   /// Makes the next [choose] return [bytes].
   void willChoose(Uint8List bytes) => next = (bytes: bytes, mediaType: null);
+}
+
+/// Chooses [item] from the writing page's Add menu.
+Future<void> addFromMenu(WidgetTester tester, String item) async {
+  await tester.tap(find.byTooltip('Add'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(item).last);
+  await tester.pumpAndSettle();
 }

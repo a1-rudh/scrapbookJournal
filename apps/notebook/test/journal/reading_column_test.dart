@@ -37,15 +37,22 @@ void main() {
 
   Future<void> addPicture(WidgetTester tester) async {
     pictures.next = (bytes: testPicture, mediaType: null);
-    await tester.runAsync(() async {
-      await tester.tap(find.byTooltip('Add picture'));
-      await Future<void>.delayed(const Duration(milliseconds: 300));
-    });
+    await tester.tap(find.byTooltip('Add'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Picture').last);
+    // The menu closes, then the picture is decoded by the engine, outside
+    // the test's clock.
+    for (var i = 0; i < 3; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 100)),
+      );
+    }
     await tester.pumpAndSettle();
   }
 
   Future<void> addTextBox(WidgetTester tester, String text) async {
-    await tester.tap(find.byTooltip('Add text box'));
+    await addFromMenu(tester, 'Text box');
     await tester.pumpAndSettle();
     // A new box is ready for writing.
     await tester.enterText(find.byType(EditableText).last, text);
