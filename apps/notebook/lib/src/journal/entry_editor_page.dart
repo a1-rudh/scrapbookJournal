@@ -77,8 +77,12 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
   final _columnKey = GlobalKey<ReadingColumnState>();
 
   /// Whether a narrow screen shows the whole scrapbook page instead of one
-  /// column. It isn't remembered (owner's choice of 2026-12-28).
-  bool _showsWholePage = false;
+  /// column, once the owner has switched. It isn't remembered (owner's choice
+  /// of 2026-12-28).
+  bool? _wholePageChosen;
+
+  /// A screen whose shorter side is at least this is a tablet, not a phone.
+  static const _tabletFromSide = 600.0;
 
   /// How big a scrapbook page is shown; null fits it to the window.
   double? _scale;
@@ -258,12 +262,16 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
     final isNarrow = width < _saveStateFromWidth;
     // Too narrow for the whole page at actual size.
     final isPageNarrow = width < Placement.pageWidth + 48;
+    // A phone opens the column, a tablet the whole page (owner's choices of
+    // 2026-12-28).
+    final isTablet = MediaQuery.sizeOf(context).shortestSide >= _tabletFromSide;
+    final showsWholePage = _wholePageChosen ?? isTablet;
     return ListenableBuilder(
       listenable: _draft,
       builder: (context, _) {
         final saveState = _saveState(context);
         final canZoom =
-            _draft.layout.isScrapbook && isPageNarrow && _showsWholePage;
+            _draft.layout.isScrapbook && isPageNarrow && showsWholePage;
         final zoomLabel = _scale == null ? 'Actual size' : 'Fit to screen';
         final zoomIcon = _scale == null
             ? Icons.zoom_in
@@ -287,14 +295,14 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
                 actions: [
                   if (_draft.layout.isScrapbook && isPageNarrow)
                     IconButton(
-                      tooltip: _showsWholePage ? 'Reading view' : 'Whole page',
+                      tooltip: showsWholePage ? 'Reading view' : 'Whole page',
                       icon: Icon(
-                        _showsWholePage
+                        showsWholePage
                             ? Icons.view_agenda_outlined
                             : Icons.dashboard_outlined,
                       ),
                       onPressed: () => setState(() {
-                        _showsWholePage = !_showsWholePage;
+                        _wholePageChosen = !showsWholePage;
                         _scale = null;
                       }),
                     ),
@@ -375,7 +383,7 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
                       child: _page(
                         context,
                         hasSideTools: hasSideTools,
-                        asColumn: isPageNarrow && !_showsWholePage,
+                        asColumn: isPageNarrow && !showsWholePage,
                       ),
                     ),
                     if (hasSideTools)
