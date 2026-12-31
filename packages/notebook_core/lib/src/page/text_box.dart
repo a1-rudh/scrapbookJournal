@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import '../identity/entity_id.dart';
 import 'placement.dart';
 
@@ -15,7 +17,16 @@ enum BoxLook {
   code,
 
   /// A yellow note, like a PostIt.
-  sticky,
+  sticky;
+
+  /// About how tall a named box is with [lines] lines of writing, in page
+  /// units. An empty box has room for two.
+  double heightFor(int lines) => switch (this) {
+    code => 62 + 22.0 * max(2, lines),
+    lined => 112 + 28.0 * max(2, lines),
+    plain => 54 + 28.0 * max(2, lines),
+    sticky => 72 + 28.0 * max(2, lines),
+  };
 }
 
 /// A soft colour for a text box (owner's choice of 2026-12-27). Each look

@@ -1,5 +1,3 @@
-import 'dart:math';
-
 import '../identity/entity_id.dart';
 import '../journal/journal_entry.dart';
 import '../page/drawing.dart';
@@ -7,6 +5,7 @@ import '../page/page_layout.dart';
 import '../page/picture.dart';
 import '../page/placement.dart';
 import '../page/text_box.dart';
+import 'entry_template.dart';
 
 /// What a template is for. The app lists the templates under these.
 enum TemplateGroup { wellbeing, progress, learning, ideas, writing, leisure }
@@ -51,15 +50,7 @@ final class WritingPart extends TemplatePart {
       BoxStyle(look: look, label: label, colour: colour, prompt: prompt);
 
   @override
-  double get height => switch (look) {
-    BoxLook.code => 62 + 22.0 * _lines,
-    BoxLook.lined => 112 + 28.0 * _lines,
-    BoxLook.plain => 54 + 28.0 * _lines,
-    BoxLook.sticky => 72 + 28.0 * _lines,
-  };
-
-  /// An empty box has room for two lines.
-  int get _lines => max(2, '\n'.allMatches(text).length + 1);
+  double get height => look.heightFor('\n'.allMatches(text).length + 1);
 }
 
 /// A place that waits for a picture.
@@ -81,7 +72,7 @@ final class DrawingPart extends TemplatePart {
 /// A page to start an entry from, with boxes that say what to write
 /// (PN-UI-009). The entry is an ordinary one from then on: every box can be
 /// moved, renamed or removed.
-final class PageTemplate {
+final class PageTemplate implements EntryTemplate {
   const PageTemplate({
     required this.id,
     required this.name,
@@ -95,7 +86,7 @@ final class PageTemplate {
   /// A short name that never changes, such as `gratitude`.
   final String id;
 
-  /// Also the title a new entry starts with.
+  @override
   final String name;
 
   /// What it is for, in one line.
@@ -108,13 +99,17 @@ final class PageTemplate {
   /// What is below it. The parts of a row share its width.
   final List<List<TemplatePart>> rows;
 
-  /// Whether, and where, the entry asks for a mood.
+  @override
   final MoodSpot moodSpot;
+
+  /// [writing] can't have any text.
+  @override
+  String get startText => '';
 
   static const _side = 40.0, _top = 24.0, _gap = 48.0;
   static const _writingHeight = 220.0;
 
-  /// A new page like this one, with ids of its own.
+  @override
   PageLayout newPage() {
     const width = Placement.pageWidth - 2 * _side;
     final boxes = <TextBox>[];

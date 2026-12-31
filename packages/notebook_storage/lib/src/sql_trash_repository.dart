@@ -4,6 +4,7 @@ import 'package:sqlite3/sqlite3.dart';
 import 'sql_collection_repository.dart';
 import 'sql_journal_repository.dart';
 import 'sql_notebook_repository.dart';
+import 'sql_template_repository.dart';
 import 'store.dart';
 
 /// Keeps the trash in the database. Trash only changes an entity's state
@@ -13,13 +14,15 @@ final class SqlTrashRepository extends Store implements TrashRepository {
   SqlTrashRepository(super.database)
     : _notebooks = SqlNotebookRepository(database),
       _journal = SqlJournalRepository(database),
-      _collections = SqlCollectionRepository(database);
+      _collections = SqlCollectionRepository(database),
+      _templates = SqlTemplateRepository(database);
 
   final SqlNotebookRepository _notebooks;
   final SqlJournalRepository _journal;
   final SqlCollectionRepository _collections;
+  final SqlTemplateRepository _templates;
 
-  static const _kinds = "('notebook', 'entry', 'collection')";
+  static const _kinds = "('notebook', 'entry', 'collection', 'template')";
 
   static const _remindFact = 'trash_remind_at';
 
@@ -44,6 +47,12 @@ final class SqlTrashRepository extends Store implements TrashRepository {
       return collection == null
           ? null
           : TrashedItem.collection(collection, trashedAt: at);
+    }
+    if (row['type'] == 'template') {
+      final template = await _templates.findAny(id);
+      return template == null
+          ? null
+          : TrashedItem.template(template, trashedAt: at);
     }
     if (row['type'] == 'notebook') {
       final notebook = await _notebooks.find(id, includeTrashed: true);
@@ -88,6 +97,11 @@ final class SqlTrashRepository extends Store implements TrashRepository {
       change(() {
         _trash('$id', _at(now), null);
       });
+
+  @override
+  Future<void> trashTemplate(EntityId id, {DateTime? now}) async => change(() {
+    _trash('$id', _at(now), null);
+  });
 
   @override
   Future<void> restore(EntityId id) async => change(() {
@@ -182,6 +196,11 @@ final class SqlTrashRepository extends Store implements TrashRepository {
       write('DELETE FROM collection_items WHERE collection_id = ?', [id]);
       write('DELETE FROM collections WHERE id = ?', [id]);
       _markPurged(id);
+    } else if (type == 'template') {
+      deletePage(id);
+      write('DELETE FROM templates WHERE id = ?', [id]);
+      _markPurged(id);
+      _dropUnusedPictures();
     } else if (type == 'notebook') {
       _leaveCollections(id);
       _wentWith(id).forEach(_purgeEntry);
@@ -201,28 +220,10 @@ final class SqlTrashRepository extends Store implements TrashRepository {
 
   /// Deletes the entry with its page. Only its id is kept.
   void _purgeEntry(String id) {
-    final parts = [
-      for (final row in read(
-        'SELECT s.id FROM surfaces s WHERE s.owner_id = ? '
-        'UNION ALL SELECT b.id FROM blocks b '
-        'JOIN surfaces s ON s.id = b.surface_id WHERE s.owner_id = ?',
-        [id, id],
-      ))
-        row['id'] as String,
-    ];
-    write(
-      'DELETE FROM blocks WHERE surface_id IN '
-      '(SELECT id FROM surfaces WHERE owner_id = ?)',
-      [id],
-    );
-    write('DELETE FROM surfaces WHERE owner_id = ?', [id]);
+    deletePage(id);
     write('DELETE FROM entry_tags WHERE entry_id = ?', [id]);
     _leaveCollections(id);
     write('DELETE FROM entries WHERE id = ?', [id]);
-    for (final part in parts) {
-      write('DELETE FROM changes WHERE entity_id = ?', [part]);
-      write('DELETE FROM entities WHERE id = ?', [part]);
-    }
     _markPurged(id);
     _dropUnusedPictures();
   }

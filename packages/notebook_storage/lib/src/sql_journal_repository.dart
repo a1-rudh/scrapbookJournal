@@ -111,7 +111,7 @@ final class SqlJournalRepository extends Store implements JournalRepository {
     );
     if (_saveTags(id, entry.tagIds)) isChanged = true;
     if (isChanged) noteChange(id);
-    _saveText(id, entry.text);
+    saveText(id, entry.text);
   });
 
   /// True means the tags are different from before.
@@ -135,42 +135,6 @@ final class SqlJournalRepository extends Store implements JournalRepository {
     ))
       toId(row['tag_id'])!,
   };
-
-  void _saveText(String entryId, String text) {
-    final payload = jsonEncode({'text': text});
-    final block = read(
-      'SELECT b.id FROM surfaces s JOIN blocks b ON b.surface_id = s.id '
-      "WHERE s.owner_id = ? AND b.type = 'text'",
-      [entryId],
-    ).firstOrNull;
-    if (block != null) {
-      final id = block['id'] as String;
-      // Only the text: the page keeps the writing's look and name there too.
-      final isChanged = write(
-        "UPDATE blocks SET payload = json_set(payload, '\$.text', ?) "
-        "WHERE id = ? AND json_extract(payload, '\$.text') IS NOT ?",
-        [text, id, text],
-      );
-      if (isChanged) noteChange(id);
-      return;
-    }
-    final surfaceId = '${EntityId.generate()}';
-    final blockId = '${EntityId.generate()}';
-    register(surfaceId, 'surface');
-    write(
-      'INSERT INTO surfaces (id, owner_id, layout_mode) '
-      "VALUES (?, ?, 'paginated')",
-      [surfaceId, entryId],
-    );
-    noteChange(surfaceId);
-    register(blockId, 'block');
-    write(
-      'INSERT INTO blocks (id, surface_id, reading_order, type, '
-      "payload_version, payload) VALUES (?, ?, 'a', 'text', 1, ?)",
-      [blockId, surfaceId, payload],
-    );
-    noteChange(blockId);
-  }
 
   List<JournalEntry> _read(String entries, Map<String, Object?> values) {
     // Choosing the entries first lets SQLite use an index. Otherwise it goes

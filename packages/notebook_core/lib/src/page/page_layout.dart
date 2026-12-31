@@ -272,6 +272,120 @@ final class PageLayout {
     );
   }
 
+  /// The same page, with a new id for everything on it (PN-DAT-027). The
+  /// pictures themselves aren't copied: both pages show the same ones
+  /// (PN-DAT-022).
+  PageLayout copy() {
+    final ids = {
+      for (final id in readingOrder.nonNulls) id: EntityId.generate(),
+    };
+    return PageLayout(
+      writing: writing,
+      writingStyle: writingStyle,
+      boxes: [
+        for (final box in boxes)
+          TextBox(
+            id: ids[box.id]!,
+            placement: box.placement,
+            text: box.text,
+            style: box.style,
+          ),
+      ],
+      pictures: [
+        for (final piece in pictures)
+          PicturePiece(
+            id: ids[piece.id]!,
+            pictureId: piece.pictureId,
+            aspectRatio: piece.aspectRatio,
+            placement: piece.placement,
+          ),
+      ],
+      drawings: [
+        for (final drawing in drawings)
+          DrawingBox(
+            id: ids[drawing.id]!,
+            placement: drawing.placement,
+            strokes: drawing.strokes,
+            labels: [
+              for (final label in drawing.labels)
+                DrawingLabel(
+                  id: EntityId.generate(),
+                  x: label.x,
+                  y: label.y,
+                  text: label.text,
+                ),
+            ],
+          ),
+      ],
+      order: ids.values.toList(),
+    );
+  }
+
+  /// The page with nothing written, drawn or shown on it: boxes keep their
+  /// looks, names and widths, and a picture becomes a spot that waits for one.
+  ///
+  /// Empty boxes are shorter, so what was below long writing moves up.
+  PageLayout emptied() {
+    final writing = this.writing;
+    if (writing == null) return this;
+    Placement shorter(Placement old, BoxLook look, int lines) =>
+        old.withHeight(min(old.height, look.heightFor(lines)));
+    final small = <EntityId?, Placement>{
+      null: shorter(writing, writingStyle.look, 4),
+      for (final box in boxes)
+        box.id: shorter(box.placement, box.style.look, 2),
+      for (final piece in pictures) piece.id: piece.placement,
+      for (final drawing in drawings) drawing.id: drawing.placement,
+    };
+    final up = _closeGaps(small);
+    Placement place(EntityId? id) => small[id]!.moveBy(0, -up[id]!);
+    return _copy(
+      writing: place(null),
+      boxes: [
+        for (final box in boxes)
+          TextBox(id: box.id, placement: place(box.id), style: box.style),
+      ],
+      pictures: [
+        for (final piece in pictures)
+          PicturePiece.spot(id: piece.id, placement: place(piece.id)),
+      ],
+      drawings: [
+        for (final drawing in drawings)
+          DrawingBox(id: drawing.id, placement: place(drawing.id)),
+      ],
+    );
+  }
+
+  /// How far up everything can go now that it has become as short as in
+  /// [small].
+  ///
+  /// The page is cut into bands wherever nothing crosses from side to side.
+  /// Things in a band stay as they were to each other, and so do the gaps
+  /// between bands, so nothing can end up on top of something else.
+  Map<EntityId?, double> _closeGaps(Map<EntityId?, Placement> small) {
+    final old = <(EntityId?, Placement)>[
+      (null, writing!),
+      for (final box in boxes) (box.id, box.placement),
+      for (final piece in pictures) (piece.id, piece.placement),
+      for (final drawing in drawings) (drawing.id, drawing.placement),
+    ]..sort((a, b) => a.$2.y.compareTo(b.$2.y));
+    final up = <EntityId?, double>{};
+    var closed = 0.0;
+    var oldBottom = double.negativeInfinity;
+    var newBottom = double.negativeInfinity;
+    for (final (id, placement) in old) {
+      if (placement.y >= oldBottom && up.isNotEmpty) {
+        // A new band. What the last one lost, everything from here on gains.
+        closed += oldBottom - newBottom;
+        newBottom = double.negativeInfinity;
+      }
+      up[id] = closed;
+      oldBottom = max(oldBottom, placement.bottom);
+      newBottom = max(newBottom, small[id]!.bottom);
+    }
+    return up;
+  }
+
   /// Remembers how tall the box with [id] is, or the writing if it is null.
   PageLayout withHeight(EntityId? id, double height) {
     if (id == null) return placeWriting(writing!.withHeight(height));

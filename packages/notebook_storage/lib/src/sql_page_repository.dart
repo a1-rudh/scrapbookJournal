@@ -22,10 +22,13 @@ final class SqlPageRepository extends Store implements PageRepository {
   static const _payloadVersion = 1;
 
   @override
-  Future<PageLayout> layoutOf(EntityId entryId) async {
+  Future<PageLayout> layoutOf(EntityId entryId) async => readLayout('$entryId');
+
+  /// The layout of the page of the entry or template with [ownerId].
+  PageLayout readLayout(String ownerId) {
     final surface = read(
       'SELECT id, layout_mode FROM surfaces WHERE owner_id = ?',
-      ['$entryId'],
+      [ownerId],
     ).firstOrNull;
     if (surface == null || surface['layout_mode'] != 'canvas') {
       return PageLayout.plain;
@@ -76,12 +79,14 @@ final class SqlPageRepository extends Store implements PageRepository {
   }
 
   @override
-  Future<void> saveLayout(
-    EntityId entryId,
-    PageLayout layout,
-  ) async => change(() {
+  Future<void> saveLayout(EntityId entryId, PageLayout layout) async =>
+      change(() => writeLayout('$entryId', layout));
+
+  /// Stores [layout] for the entry or template with [ownerId]. Call it in
+  /// [change], after its text is saved.
+  void writeLayout(String ownerId, PageLayout layout) {
     final surface = read('SELECT id FROM surfaces WHERE owner_id = ?', [
-      '$entryId',
+      ownerId,
     ]).firstOrNull;
     if (surface == null) throw StateError('Save the entry first.');
     final surfaceId = surface['id'] as String;
@@ -154,7 +159,7 @@ final class SqlPageRepository extends Store implements PageRepository {
         else if (drawings[id] case final drawing?)
           ('$id', _inkType, _inkPayload(drawing), drawing.placement),
     ]);
-  });
+  }
 
   /// Makes the page's boxes and pictures exactly [blocks], given in reading
   /// order as (id, type, payload, place).

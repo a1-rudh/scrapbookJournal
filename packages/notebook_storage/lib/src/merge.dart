@@ -11,8 +11,9 @@ typedef MergeResult = ({
 /// Adds everything in the attached database `other` to [database].
 ///
 /// Things are the same if they have the same id (PN-DAT-001). The one that
-/// changed last is kept. An entry counts as one thing together with its page,
-/// so the writing of one copy never ends up under the title of the other.
+/// changed last is kept. An entry or a template counts as one thing
+/// together with its page, so the writing of one copy never ends up under the
+/// title of the other.
 ///
 /// Call it in a transaction.
 MergeResult mergeOther(Database database) {
@@ -24,7 +25,7 @@ MergeResult mergeOther(Database database) {
     ..execute('DROP TABLE IF EXISTS temp.incoming')
     ..execute('DROP TABLE IF EXISTS temp.incoming_parts')
     ..execute('DROP TABLE IF EXISTS temp.old_parts')
-    // The notebooks, tags and entries to take from the other database.
+    // The notebooks, tags, entries and so on to take from the other database.
     ..execute('''
       CREATE TEMP TABLE incoming AS
       SELECT theirs.id, theirs.type, ours.id IS NULL AS is_new
@@ -39,12 +40,14 @@ MergeResult mergeOther(Database database) {
     ..execute('''
       CREATE TEMP TABLE old_parts AS
       SELECT part FROM (${_parts('main')})
-      WHERE id IN (SELECT id FROM temp.incoming WHERE type = 'entry')''')
-    // Clear the older copies of entries.
+      WHERE id IN (SELECT id FROM temp.incoming
+                   WHERE type IN ('entry', 'template'))''')
+    // Clear the older copies of entries and templates.
     ..execute('DELETE FROM main.blocks WHERE id IN temp.old_parts')
     ..execute('DELETE FROM main.surfaces WHERE id IN temp.old_parts')
     ..execute('DELETE FROM main.entry_tags WHERE entry_id IN temp.old_parts')
     ..execute('DELETE FROM main.entries WHERE id IN temp.old_parts')
+    ..execute('DELETE FROM main.templates WHERE id IN temp.old_parts')
     ..execute('''
       DELETE FROM main.changes
       WHERE entity_id IN temp.old_parts OR entity_id IN temp.incoming_parts''')
@@ -86,7 +89,7 @@ MergeResult mergeOther(Database database) {
       INSERT INTO main.tags (id, name)
       SELECT id, name FROM other.tags WHERE id IN temp.incoming_parts
       ON CONFLICT DO UPDATE SET name = excluded.name''');
-  for (final table in ['entries', 'surfaces', 'blocks']) {
+  for (final table in ['entries', 'templates', 'surfaces', 'blocks']) {
     _copy(database, table, 'WHERE id IN temp.incoming_parts');
   }
   _addPictures(database);
@@ -195,6 +198,7 @@ const _noteTables = [
   'entry_tags',
   'collections',
   'collection_items',
+  'templates',
   'surfaces',
   'blocks',
   'changes',
@@ -229,8 +233,8 @@ void _findSameTags(Database database) {
   }
 }
 
-/// The notebooks, tags, entries and collections in [from], and when each
-/// last changed.
+/// The notebooks, tags, entries, collections and templates in [from], and
+/// when each last changed.
 String _things(String from) =>
     '''
   SELECT e.id, e.type, max(coalesce(c.changed_at, 0)) AS changed_at
@@ -248,8 +252,9 @@ String _parts(String from) =>
   UNION ALL SELECT id, id FROM $from.tags
   UNION ALL SELECT id, id FROM $from.entries
   UNION ALL SELECT id, id FROM $from.collections
+  UNION ALL SELECT id, id FROM $from.templates
   UNION ALL SELECT id, id FROM $from.entities
-  WHERE state = 'purged' AND type IN ('notebook', 'entry', 'collection')
+  WHERE state = 'purged' AND type IN ('notebook', 'entry', 'collection', 'template')
   UNION ALL SELECT owner_id, id FROM $from.surfaces
   UNION ALL SELECT s.owner_id, b.id
   FROM $from.surfaces s JOIN $from.blocks b ON b.surface_id = s.id''';

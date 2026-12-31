@@ -2,8 +2,9 @@ import '../collection/collection.dart';
 import '../identity/entity_id.dart';
 import '../journal/journal_entry.dart';
 import '../notebook/notebook.dart';
+import '../template/own_template.dart';
 
-/// A notebook, an entry or a collection in the trash (PN-UI-014). It can be
+/// A notebook, an entry, a collection or a template in the trash (PN-UI-014). It can be
 /// restored until the user deletes it for good (PN-HIS-012).
 final class TrashedItem {
   const TrashedItem.notebook(
@@ -11,11 +12,13 @@ final class TrashedItem {
     required this.trashedAt,
     this.entryCount = 0,
   }) : entry = null,
-       collection = null;
+       collection = null,
+       template = null;
 
   const TrashedItem.entry(JournalEntry this.entry, {required this.trashedAt})
     : notebook = null,
       collection = null,
+      template = null,
       entryCount = 0;
 
   const TrashedItem.collection(
@@ -23,6 +26,15 @@ final class TrashedItem {
     required this.trashedAt,
   }) : notebook = null,
        entry = null,
+       template = null,
+       entryCount = 0;
+
+  const TrashedItem.template(
+    OwnTemplate this.template, {
+    required this.trashedAt,
+  }) : notebook = null,
+       entry = null,
+       collection = null,
        entryCount = 0;
 
   /// Set for a notebook, otherwise null.
@@ -34,12 +46,16 @@ final class TrashedItem {
   /// Set for a collection, otherwise null. What it holds stays where it is.
   final Collection? collection;
 
+  /// Set for a template, otherwise null.
+  final OwnTemplate? template;
+
   final DateTime trashedAt;
 
   /// For a notebook: how many of its entries went to the trash with it.
   final int entryCount;
 
-  EntityId get id => notebook?.id ?? entry?.id ?? collection!.id;
+  EntityId get id =>
+      notebook?.id ?? entry?.id ?? collection?.id ?? template!.id;
 }
 
 /// How long something stays in the trash before the app suggests emptying it,
@@ -81,6 +97,10 @@ abstract interface class TrashRepository {
   /// Moves a collection to the trash. What it holds isn't touched
   /// (PN-DAT-010).
   Future<void> trashCollection(EntityId id, {DateTime? now});
+
+  /// Moves one of the owner's templates to the trash. Entries that started
+  /// from it aren't touched.
+  Future<void> trashTemplate(EntityId id, {DateTime? now});
 
   /// Brings something back from the trash. A notebook brings back the entries
   /// that went with it.
