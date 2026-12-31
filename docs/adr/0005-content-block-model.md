@@ -96,7 +96,15 @@ Journal Entry or Document Page
   `python`); null or missing means none, and an unknown name reads as none. A block's `rotation` is in degrees, from 0 up
   to 360; pictures use it, text boxes don't yet.
 
-- **Proposed for P3:** JSON payloads in a versioned envelope,
+- **Templates (P3 step 1, 2027-01-01):** a box may also have `prompt`, the
+  question an empty box from a template shows. A `picture` block whose
+  `picture` is null is a spot that waits for a picture. A text box's height is
+  how tall it was when last shown on the whole page, or 0 if not known; it
+  still grows with its text.
+- **The split into paragraphs moved to P4** (owner's choice, 2026-12-31),
+  together with the new editor, headings and lists. Where this ADR says P3
+  for that, read P4.
+- **Proposed:** JSON payloads in a versioned envelope,
   `{"t": type, "v": payloadVersion, "d": data}`. JSON is readable, easy to
   debug and maps directly onto the JSON export (PN-EXP-002).
 - **Revisit** with measurements in P3. If parsing cost or size on the slowest

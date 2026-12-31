@@ -7,7 +7,7 @@ the next session, in any tool, can pick up without the previous chat.
 The project was set up in a claude.ai chat that can't be moved into VS Code.
 Everything that chat decided is recorded here and in `docs/`.
 
-_Last updated: 2026-12-27 (scrapbook step 4)_
+_Last updated: 2027-01-01 (P3 step 1, templates)_
 
 ## Current phase
 
@@ -18,8 +18,11 @@ _Last updated: 2026-12-27 (scrapbook step 4)_
 - **Scrapbook pages stage:** step 1 (pictures) is done, merged in PR #12.
   Step 1b (text boxes and rotation) is done, merged in PR #13. Step 2
   (reading view) is done, merged in PRs #14 and #15. Step 3 (drawing boxes)
-  is done, merged in PR #16. Step 4 (cover pictures) is built on branch
-  `s4-covers`. The plan is in `docs/roadmap.md`.
+  is done, merged in PR #16. Step 4 (cover pictures) is done, merged in
+  PR #17. The stage is complete.
+- **P3 (templates, then documents):** planned on 2026-12-31; step 1 is built
+  on branch `p3-templates`. The plan is in `docs/roadmap.md`, under
+  Templates.
 - **ADR-0002 (Flutter) is Accepted (provisional).** ADRs 0001, 0003 to
   0006 and 0008 are **Accepted**. ADR-0007 (passwords) is still **Proposed**, apart from how
   the key is kept until P6. ADR-0009 (pictures in the database) is
@@ -67,9 +70,37 @@ Owner's choices for P1:
 
 ## Next step
 
-**Scrapbook step 4 (cover pictures)** is built on branch `s4-covers`, for the
-owner to try and then merge. It is the last step of the stage; P3 (documents,
-blocks and templates) comes next and starts with a planning session.
+**P3 step 1 (the first four templates)** is built on branch `p3-templates`,
+for the owner to try and then merge. Ask what they would change in the style
+before writing the others in step 2.
+
+P3 (owner's choices of 2026-12-31):
+
+- Templates first, then documents. The new editor (paragraphs stored
+  separately, headings, lists) moved to P4.
+- Gratitude and Weekly look-back matter most; guitar tabs least. The full list
+  is in `docs/roadmap.md`.
+- Documents show one page at a time.
+
+P3 step 1, how it works:
+
+- "Templates" is next to "New entry", in the journal and in a notebook.
+- `PageTemplate.newPage()` makes an ordinary scrapbook page. The templates are
+  in `built_in_templates.dart` (core); a new one also needs an icon in
+  `template_picker.dart`.
+- A box's question is `BoxStyle.prompt`, shown while the box is empty. It is
+  never part of the writing. An untouched template isn't saved.
+- `MoodSpot` on an entry says where it asks for a mood: on the page, in the
+  tools (the usual), or not at all. Schema version 7 adds it.
+- A `PicturePiece` without a picture is a spot that waits for one.
+- `Placement.height` of a text box now remembers how tall it was, so boxes
+  written in as a column on a phone make room when the whole page is opened.
+  Before, they could cover the box below. It is only noted while there is
+  something else to save. Boxes from before this version have no height noted
+  until they are next edited on the whole page.
+- Cards still show only the first box of a page, which matters more now.
+
+Scrapbook step 4 (cover pictures) is done, merged in PR #17.
 
 Step 4 (PN-UI-018, owner's choices of 2026-12-27):
 
@@ -274,10 +305,8 @@ Owner's choices for P2 (2026-12-13):
 
 Finding entries by tag can wait; the owner is in no hurry for it.
 
-Templates (PN-UI-009) come in P3, after a planning session (plan mode) with the
-owner on which ones to make. Mood belongs to the journal and to templates about
-wellbeing, not to goal setting or other notebooks. For now every entry still
-offers it.
+Mood belongs to the journal and to templates about
+wellbeing, not to goal setting or other notebooks (`MoodSpot`).
 
 Every page shares one `AppData`, which holds the repositories. Save through it
 so that all open pages refresh. `EntryDraft` holds an entry while it is being
