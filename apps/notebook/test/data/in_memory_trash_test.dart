@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:notebook/src/data/in_memory_collection_repository.dart';
 import 'package:notebook/src/data/in_memory_journal_repository.dart';
 import 'package:notebook/src/data/in_memory_notebook_repository.dart';
+import 'package:notebook/src/data/in_memory_template_repository.dart';
 import 'package:notebook/src/data/in_memory_trash_repository.dart';
 import 'package:notebook_core/notebook_core.dart';
 
@@ -9,15 +10,18 @@ import 'package:notebook_core/notebook_core.dart';
 void main() {
   late InMemoryNotebookRepository notebooks;
   late InMemoryJournalRepository journal;
+  late InMemoryTemplateRepository templates;
   late InMemoryTrashRepository trash;
 
   setUp(() {
     notebooks = InMemoryNotebookRepository();
     journal = InMemoryJournalRepository();
+    templates = InMemoryTemplateRepository();
     trash = InMemoryTrashRepository(
       notebooks,
       journal,
       InMemoryCollectionRepository(notebooks, journal),
+      templates,
     );
   });
 
@@ -75,6 +79,25 @@ void main() {
       expect(await notebooks.find(travel.id, includeTrashed: true), isNull);
       expect(await trash.list(), isEmpty);
     });
+  });
+
+  test('PN-HIS-010 a template is hidden until restored, or deleted', () async {
+    final template = OwnTemplate.fromPage(
+      name: 'Mine',
+      page: PageLayout.plain,
+      text: 'Hello',
+      keepContent: true,
+    );
+    await templates.save(template);
+    await trash.trashTemplate(template.id);
+    expect(await templates.list(), isEmpty);
+    expect((await trash.list()).single.template!.name, 'Mine');
+    await trash.restore(template.id);
+    expect(await templates.list(), hasLength(1));
+    await trash.trashTemplate(template.id);
+    await trash.deleteForever(template.id);
+    expect(await trash.list(), isEmpty);
+    expect(templates.findAny(template.id), isNull);
   });
 
   test('PN-TBD-011 the reminder waits three weeks', () async {

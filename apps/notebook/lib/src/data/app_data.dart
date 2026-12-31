@@ -16,6 +16,7 @@ class AppData extends ChangeNotifier {
     required this.collections,
     required this.trash,
     required this.pages,
+    required this.templates,
     required this.keepsNotes,
     this.backups,
     PictureFiles? pictureFiles,
@@ -29,6 +30,9 @@ class AppData extends ChangeNotifier {
 
   /// Scrapbook page layouts and the pictures on them.
   final PageRepository pages;
+
+  /// The templates the owner made (PN-UI-009).
+  final TemplateRepository templates;
 
   /// Null if pictures can't be chosen on this device yet.
   final PictureFiles? pictureFiles;
@@ -92,6 +96,14 @@ class AppData extends ChangeNotifier {
 
   Future<void> trashCollection(EntityId id) =>
       _changeTrash(trash.trashCollection(id));
+
+  Future<void> saveTemplate(OwnTemplate template) async {
+    await templates.save(template);
+    notifyListeners();
+  }
+
+  Future<void> trashTemplate(EntityId id) =>
+      _changeTrash(trash.trashTemplate(id));
 
   /// Every entry in the notebook [notebookId], newest first.
   Future<List<JournalEntry>> entriesIn(EntityId notebookId) async {

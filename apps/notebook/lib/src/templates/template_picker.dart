@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:notebook_core/notebook_core.dart';
 
+import '../dashboard/notebook_name_dialog.dart';
 import '../data/app_data.dart';
 import '../journal/entry_editor_page.dart';
 
@@ -11,9 +14,11 @@ Future<void> startFromTemplate(
   AppData data, {
   EntityId? notebookId,
 }) async {
-  final template = await showDialog<PageTemplate>(
+  final own = await data.templates.list();
+  if (!context.mounted) return;
+  final template = await showDialog<EntryTemplate>(
     context: context,
-    builder: (_) => const _TemplatePicker(),
+    builder: (_) => _TemplatePicker(data: data, own: own),
   );
   if (template == null || !context.mounted) return;
   await openEntryEditor(
@@ -53,8 +58,53 @@ class TemplateButton extends StatelessWidget {
   }
 }
 
-class _TemplatePicker extends StatelessWidget {
-  const _TemplatePicker();
+class _TemplatePicker extends StatefulWidget {
+  const _TemplatePicker({required this.data, required this.own});
+
+  final AppData data;
+
+  /// The templates the owner made.
+  final List<OwnTemplate> own;
+
+  @override
+  State<_TemplatePicker> createState() => _TemplatePickerState();
+}
+
+class _TemplatePickerState extends State<_TemplatePicker> {
+  late List<OwnTemplate> _own = widget.own;
+
+  /// The one just moved to the trash. A message at the bottom of the screen
+  /// would be behind this window, so Undo is in the list.
+  OwnTemplate? _deleted;
+
+  Future<void> _reload() async {
+    final own = await widget.data.templates.list();
+    if (mounted) setState(() => _own = own);
+  }
+
+  Future<void> _rename(OwnTemplate template) async {
+    final name = await askForNotebookName(
+      context,
+      title: 'Rename template',
+      action: 'Rename',
+      initialName: template.name,
+    );
+    if (name == null) return;
+    await widget.data.saveTemplate(template.rename(name));
+    await _reload();
+  }
+
+  Future<void> _delete(OwnTemplate template) async {
+    await widget.data.trashTemplate(template.id);
+    _deleted = template;
+    await _reload();
+  }
+
+  Future<void> _undoDelete(OwnTemplate template) async {
+    await widget.data.restoreFromTrash(template.id);
+    _deleted = null;
+    await _reload();
+  }
 
   @override
   Widget build(BuildContext context) => AlertDialog(
@@ -66,19 +116,26 @@ class _TemplatePicker extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            for (final (group, name) in _groups) ...[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
-                child: Semantics(
-                  header: true,
-                  child: Text(
-                    name,
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                  ),
+            _heading('My templates'),
+            if (_deleted case final deleted?)
+              ListTile(
+                leading: const Icon(Icons.delete_outline),
+                title: Text('"${deleted.name}" moved to the trash'),
+                trailing: TextButton(
+                  onPressed: () => _undoDelete(deleted),
+                  child: const Text('Undo'),
                 ),
               ),
+            for (final template in _own) _ownTile(template),
+            if (_own.isEmpty && _deleted == null)
+              const ListTile(
+                subtitle: Text(
+                  'To make one, open a page and choose '
+                  '"Save as template\u2026" in the menu at the top right.',
+                ),
+              ),
+            for (final (group, name) in _groups) ...[
+              _heading(name),
               for (final template in builtInTemplates)
                 if (template.group == group)
                   ListTile(
@@ -98,6 +155,39 @@ class _TemplatePicker extends StatelessWidget {
         child: const Text('Cancel'),
       ),
     ],
+  );
+
+  Widget _heading(String name) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+    child: Semantics(
+      header: true,
+      child: Text(
+        name,
+        style: Theme.of(context).textTheme.titleSmall
+            ?.copyWith(color: Theme.of(context).colorScheme.primary),
+      ),
+    ),
+  );
+
+  Widget _ownTile(OwnTemplate template) => ListTile(
+    key: ValueKey(template.id),
+    leading: const Icon(Icons.dashboard_customize_outlined),
+    title: Text(template.name, maxLines: 2, overflow: TextOverflow.ellipsis),
+    onTap: () => Navigator.pop(context, template),
+    trailing: PopupMenuButton<VoidCallback>(
+      tooltip: 'Options for ${template.name}',
+      onSelected: (action) => action(),
+      itemBuilder: (_) => [
+        PopupMenuItem(
+          value: () => unawaited(_rename(template)),
+          child: const Text('Rename'),
+        ),
+        PopupMenuItem(
+          value: () => unawaited(_delete(template)),
+          child: const Text('Move to trash'),
+        ),
+      ],
+    ),
   );
 
   static const _groups = [

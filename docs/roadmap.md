@@ -129,8 +129,8 @@ from then on. Similar uses share a template.
 | Step | What you get |
 |---|---|
 | 1 | Choosing a template, and the first four, which ask for a mood on the page: **Gratitude** and **Weekly look-back** (the owner's top priorities), How am I doing?, and Dear diary. Done, merged in PR #18. |
-| 2 | The others, without a mood: daily and weekly progress; goal; study notes, one template for lectures, textbooks, reference books and videos; notes on a non-fiction book; inventor's notebook; experiment journal; story, play and script writing for people who have never done it; trip journal; and guitar tabs last. Eleven templates. **In progress** on branch `p3-more-templates`. |
-| 3 | Saving your own page as a template |
+| 2 | The others, without a mood: daily and weekly progress; goal; study notes, one template for lectures, textbooks, reference books and videos; notes on a non-fiction book; inventor's notebook; experiment journal; story, play and script writing for people who have never done it; trip journal; and guitar tabs last. Eleven templates. Done, merged in PR #19. |
+| 3 | Saving your own page as a template, with or without what is on it. **In progress** on branch `p3-own-templates`. |
 | 4 | Documents: one long piece of writing with several pages, in a notebook next to its entries. One page shows at a time, like a book, with small page pictures to jump around. |
 
 Finance tracking waits for tables (P4).

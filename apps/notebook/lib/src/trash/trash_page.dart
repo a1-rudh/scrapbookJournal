@@ -8,7 +8,7 @@ import '../data/app_data.dart';
 import '../shell/empty_page.dart';
 import 'trash_messages.dart';
 
-/// The notebooks and entries in the trash, the latest first (PN-UI-014).
+/// The notebooks, entries, collections and templates in the trash, the latest first (PN-UI-014).
 /// Each can be restored or deleted for good.
 class TrashPage extends StatefulWidget {
   const TrashPage({required this.data, super.key});
@@ -48,7 +48,10 @@ class _TrashPageState extends State<TrashPage> {
   }
 
   static String _name(TrashedItem item) =>
-      item.notebook?.name ?? item.collection?.name ?? entryLabel(item.entry!);
+      item.notebook?.name ??
+      item.collection?.name ??
+      item.template?.name ??
+      entryLabel(item.entry!);
 
   Future<void> _restore(TrashedItem item) async {
     final messenger = ScaffoldMessenger.of(context);
@@ -69,6 +72,7 @@ class _TrashPageState extends State<TrashPage> {
               'will go too.',
         if (item.collection != null)
           'The notebooks and entries in it stay where they are.',
+        if (item.template != null) 'Entries that started from it stay.',
         "This can't be undone.",
       ].join(' '),
       action: 'Delete forever',
@@ -129,6 +133,8 @@ class _TrashPageState extends State<TrashPage> {
         ? (Icons.auto_stories_outlined, 'Notebook')
         : item.collection != null
         ? (Icons.collections_bookmark_outlined, 'Collection')
+        : item.template != null
+        ? (Icons.dashboard_customize_outlined, 'Template')
         : (Icons.description_outlined, 'Entry');
     return Card(
       key: ValueKey(item.id),
@@ -139,6 +145,7 @@ class _TrashPageState extends State<TrashPage> {
         subtitle: Text(
           [
             'Deleted $date',
+            if (item.template != null) 'Template',
             if (isNotebook && count > 0)
               'with ${count == 1 ? '1 entry' : '$count entries'}',
           ].join(' \u00b7 '),

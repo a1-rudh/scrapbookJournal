@@ -38,6 +38,7 @@ const _steps = [
   _version5,
   _version6,
   _version7,
+  _version8,
 ];
 
 const _version1 = '''
@@ -201,4 +202,15 @@ const _version7 = '''
 -- from (PN-UI-009). From this version on, a picture block can also have no
 -- picture yet: a spot on a template that waits for one.
 ALTER TABLE entries ADD COLUMN mood_spot TEXT NOT NULL DEFAULT 'tools';
+''';
+
+const _version8 = '''
+-- The owner's own templates (PN-UI-009). Each has a page like an entry has, in
+-- surfaces and blocks.
+CREATE TABLE templates (
+  id TEXT NOT NULL PRIMARY KEY REFERENCES entities (id),
+  name TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  mood_spot TEXT NOT NULL
+) WITHOUT ROWID, STRICT;
 ''';

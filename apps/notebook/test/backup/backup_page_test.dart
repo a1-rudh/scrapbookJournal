@@ -95,6 +95,7 @@ void main() {
       collections: memory.collections,
       trash: memory.trash,
       pages: memory.pages,
+      templates: memory.templates,
       keepsNotes: true,
       backups: service,
     );

@@ -3,19 +3,26 @@ import 'package:notebook_core/notebook_core.dart';
 import 'in_memory_collection_repository.dart';
 import 'in_memory_journal_repository.dart';
 import 'in_memory_notebook_repository.dart';
+import 'in_memory_template_repository.dart';
 
 /// Keeps the trash in memory, for tests and for devices that the app can't
-/// save on yet. It hides what it holds from [notebooks], [journal] and
-/// [collections].
+/// save on yet. It hides what it holds from [notebooks], [journal],
+/// [collections] and [templates].
 final class InMemoryTrashRepository implements TrashRepository {
-  InMemoryTrashRepository(this.notebooks, this.journal, this.collections) {
+  InMemoryTrashRepository(
+    this.notebooks,
+    this.journal,
+    this.collections,
+    this.templates,
+  ) {
     notebooks.isTrashed = journal.isTrashed = collections.isTrashed =
-        _trashed.containsKey;
+        templates.isTrashed = _trashed.containsKey;
   }
 
   final InMemoryNotebookRepository notebooks;
   final InMemoryJournalRepository journal;
   final InMemoryCollectionRepository collections;
+  final InMemoryTemplateRepository templates;
 
   /// When each thing went to the trash, and the notebook it went with.
   final Map<EntityId, ({DateTime at, EntityId? withNotebook})> _trashed = {};
@@ -30,7 +37,9 @@ final class InMemoryTrashRepository implements TrashRepository {
       final notebook = await notebooks.find(id, includeTrashed: true);
       final entry = await journal.find(id, includeTrashed: true);
       final collection = collections.findAny(id);
-      if (collection != null) {
+      if (templates.findAny(id) case final template?) {
+        items.add(TrashedItem.template(template, trashedAt: at));
+      } else if (collection != null) {
         items.add(TrashedItem.collection(collection, trashedAt: at));
       } else if (notebook != null) {
         items.add(
@@ -77,6 +86,12 @@ final class InMemoryTrashRepository implements TrashRepository {
   }
 
   @override
+  Future<void> trashTemplate(EntityId id, {DateTime? now}) async {
+    if (_trashed.containsKey(id) || await templates.find(id) == null) return;
+    _trashed[id] = (at: (now ?? DateTime.now()).toUtc(), withNotebook: null);
+  }
+
+  @override
   Future<void> restore(EntityId id) async {
     _wentWith(id).forEach(_trashed.remove);
     _trashed.remove(id);
@@ -85,6 +100,7 @@ final class InMemoryTrashRepository implements TrashRepository {
   @override
   Future<void> deleteForever(EntityId id) async {
     if (!_trashed.containsKey(id)) return;
+    templates.remove(id);
     if (collections.findAny(id) != null) {
       // What it held stays where it is (PN-DAT-010).
       _trashed.remove(id);

@@ -25,5 +25,8 @@ export 'src/page/text_box.dart';
 export 'src/tag/tag.dart';
 export 'src/tag/tag_repository.dart';
 export 'src/template/built_in_templates.dart';
+export 'src/template/entry_template.dart';
+export 'src/template/own_template.dart';
 export 'src/template/page_template.dart';
+export 'src/template/template_repository.dart';
 export 'src/trash/trash_repository.dart';

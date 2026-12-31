@@ -20,13 +20,14 @@ class EntryDraft extends ChangeNotifier {
     this._data, {
     JournalEntry? entry,
     EntityId? notebookId,
-    PageTemplate? template,
+    EntryTemplate? template,
   }) : isNew = entry == null,
        _startTitle = entry == null ? template?.name ?? '' : '',
+       _startText = entry == null ? template?.startText ?? '' : '',
        moodSpot = entry?.moodSpot ?? template?.moodSpot ?? MoodSpot.tools,
        _stored = entry,
        title = TextEditingController(text: entry?.title ?? template?.name),
-       text = CodeTextController(text: entry?.text),
+       text = CodeTextController(text: entry?.text ?? template?.startText),
        upTo = TextEditingController(text: entry?.upTo),
        _startDate = entry?.date ?? JournalDate.fromDateTime(DateTime.now()),
        _startNotebookId = entry?.notebookId ?? notebookId {
@@ -54,8 +55,9 @@ class EntryDraft extends ChangeNotifier {
   final JournalDate _startDate;
   final EntityId? _startNotebookId;
 
-  /// The title and page the template gave a new entry.
+  /// The title, writing and page the template gave a new entry.
   final String _startTitle;
+  final String _startText;
   PageLayout _startLayout = PageLayout.plain;
 
   /// Whether and where the entry asks for a mood.
@@ -105,17 +107,17 @@ class EntryDraft extends ChangeNotifier {
   JournalEntry? get stored => _stored;
 
   /// An entry with nothing in it: no title, no writing, no pictures, no
-  /// cover and no drawing.
+  /// cover and no drawing. What a template put there doesn't count.
   bool get isBlank =>
       (title.text.trim().isEmpty || title.text.trim() == _startTitle) &&
       // Where the page asks for a mood, an answer is worth keeping.
       (moodSpot != MoodSpot.page || _mood == null) &&
-      text.text.trim().isEmpty &&
+      (text.text.trim().isEmpty || text.text == _startText) &&
       _cover == null &&
-      _layout.pictures.every((piece) => piece.isSpot) &&
-      _layout.drawings.every(
-        (drawing) => drawing.strokes.isEmpty && drawing.labels.isEmpty,
+      _layout.pictures.every(
+        (piece) => piece.isSpot || piece.pictureId == _startPictureOf(piece.id),
       ) &&
+      _layout.drawings.every(_isAsStarted) &&
       _layout.boxes.every(
         (box) => box.text.trim().isEmpty || box.text == _startTextOf(box.id),
       );
@@ -124,10 +126,24 @@ class EntryDraft extends ChangeNotifier {
   String? _startTextOf(EntityId id) =>
       _startLayout.boxes.where((box) => box.id == id).firstOrNull?.text;
 
+  EntityId? _startPictureOf(EntityId id) => _startLayout.pictures
+      .where((piece) => piece.id == id)
+      .firstOrNull
+      ?.pictureId;
+
+  /// Whether there is nothing in [drawing] but what the template put there.
+  bool _isAsStarted(DrawingBox drawing) {
+    if (drawing.strokes.isEmpty && drawing.labels.isEmpty) return true;
+    final start = _startLayout.drawings
+        .where((box) => box.id == drawing.id)
+        .firstOrNull;
+    return start != null && start.place(drawing.placement) == drawing;
+  }
+
   /// Whether anything is different from what was last saved.
   bool get isChanged =>
       title.text.trim() != (_stored?.title ?? _startTitle) ||
-      text.text != (_stored?.text ?? '') ||
+      text.text != (_stored?.text ?? _startText) ||
       upTo.text.trim() != (_stored?.upTo ?? '') ||
       date != (_stored?.date ?? _startDate) ||
       notebookId !=
