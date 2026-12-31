@@ -1,0 +1,3 @@
+# Making and opening a backup is slow on purpose (PN-SEC-009), and GitHub's
+# computers can be much slower than a PC. The usual limit is 30 seconds.
+timeout: 2m
