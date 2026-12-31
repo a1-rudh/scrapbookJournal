@@ -84,7 +84,7 @@ Priority counts: MUST 274, SHOULD 70, FUTURE 5, BASELINE 4, DEFERRED 4, TBD 4, P
 - **PN-UI-006** [MUST] Users shall be able to create and manage collections. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-UI-007** [MUST] The application shall provide configurable navigation.
 - **PN-UI-008** [SHOULD] The dashboard should support configurable widgets and layouts.
-- **PN-UI-009** [SHOULD] The application should provide reusable customisable templates. _(Implementation: Implemented; Verification: Not Verified)_
+- **PN-UI-009** [SHOULD] The application should provide reusable customisable templates. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-UI-010** [MUST] The application shall provide a universal quick-capture mechanism. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-UI-011** [MUST] Quick capture shall allow users to record information before deciding where to organise it. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-UI-012** [SHOULD] The interface should use a notebook/scrapbook-inspired visual language. _(Implementation: Implemented; Verification: Not Verified)_

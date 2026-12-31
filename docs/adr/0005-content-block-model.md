@@ -102,6 +102,10 @@ Journal Entry or Document Page
   how tall it was when last shown on the whole page, or 0 if not known; it
   still grows with its text. A box may start with text of its own, such as
   empty guitar tab lines (step 2); that is ordinary text once saved.
+- **The owner's templates (P3 step 3, 2027-01-01):** a template is an entity
+  with a surface and blocks of its own, exactly like an entry. Saving a page
+  as a template, and starting an entry from one, copies the page with new ids
+  (PN-DAT-027). Pictures aren't copied; both pages point to the same one.
 - **The split into paragraphs moved to P4** (owner's choice, 2026-12-31),
   together with the new editor, headings and lists. Where this ADR says P3
   for that, read P4.

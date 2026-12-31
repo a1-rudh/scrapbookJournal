@@ -7,7 +7,7 @@ the next session, in any tool, can pick up without the previous chat.
 The project was set up in a claude.ai chat that can't be moved into VS Code.
 Everything that chat decided is recorded here and in `docs/`.
 
-_Last updated: 2027-01-01 (P3 step 2, more templates)_
+_Last updated: 2027-01-01 (P3 step 3, own templates)_
 
 ## Current phase
 
@@ -20,9 +20,9 @@ _Last updated: 2027-01-01 (P3 step 2, more templates)_
   (reading view) is done, merged in PRs #14 and #15. Step 3 (drawing boxes)
   is done, merged in PR #16. Step 4 (cover pictures) is done, merged in
   PR #17. The stage is complete.
-- **P3 (templates, then documents):** planned on 2026-12-31. Step 1 is done,
-  merged in PR #18; step 2 is built on branch `p3-more-templates`. The plan is
-  in `docs/roadmap.md`, under Templates.
+- **P3 (templates, then documents):** planned on 2026-12-31. Steps 1 and 2
+  are done, merged in PRs #18 and #19; step 3 is built on branch
+  `p3-own-templates`. The plan is in `docs/roadmap.md`, under Templates.
 - **ADR-0002 (Flutter) is Accepted (provisional).** ADRs 0001, 0003 to
   0006 and 0008 are **Accepted**. ADR-0007 (passwords) is still **Proposed**, apart from how
   the key is kept until P6. ADR-0009 (pictures in the database) is
@@ -70,9 +70,9 @@ Owner's choices for P1:
 
 ## Next step
 
-**P3 step 2 (the other eleven templates)** is built on branch
-`p3-more-templates`, for the owner to try and then merge. Then step 3: saving
-their own page as a template.
+**P3 step 3 (your own templates)** is built on branch `p3-own-templates`, for
+the owner to try and then merge. Then step 4: documents. The owner hasn't said
+yet what they would change in the templates that come with the app.
 
 P3 (owner's choices of 2026-12-31):
 
@@ -99,6 +99,25 @@ P3 step 1, how it works:
   something else to save. Boxes from before this version have no height noted
   until they are next edited on the whole page.
 - Cards still show only the first box of a page, which matters more now.
+
+P3 step 3, how it works:
+
+- "Save as template…" is in the writing page's ⋮ menu, also on a page with only
+  empty boxes. The window has a name and a switch, "Keep what's on the page",
+  off at first. Off, the boxes are emptied, pictures become spots, and gaps
+  left by long writing close (`PageLayout.emptied`). A plain page always keeps
+  its writing.
+- The owner's templates come first in the Templates window, under "My
+  templates", with Rename and Move to trash. A page saved under a name that
+  exists takes that template's place, after saying so.
+- What a template puts on a page doesn't count as writing, so a new page left
+  as it is isn't saved, also when the template kept its content.
+- `OwnTemplate` and the templates that come with the app are both an
+  `EntryTemplate`. Schema version 8 adds the `templates` table; pages are kept
+  as for entries. Backups and the trash include templates.
+- The agent chose these details; the owner may want them changed.
+- Not there yet: the owner can't set the question an empty box asks, only its
+  name.
 
 P3 step 2, how it works:
 
