@@ -100,7 +100,8 @@ Journal Entry or Document Page
   question an empty box from a template shows. A `picture` block whose
   `picture` is null is a spot that waits for a picture. A text box's height is
   how tall it was when last shown on the whole page, or 0 if not known; it
-  still grows with its text.
+  still grows with its text. A box may start with text of its own, such as
+  empty guitar tab lines (step 2); that is ordinary text once saved.
 - **The split into paragraphs moved to P4** (owner's choice, 2026-12-31),
   together with the new editor, headings and lists. Where this ADR says P3
   for that, read P4.

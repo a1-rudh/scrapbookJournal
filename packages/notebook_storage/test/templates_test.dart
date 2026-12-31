@@ -50,8 +50,9 @@ void main() {
     final empty = JournalEntry.create(title: 'Empty spot');
     await journal.save(entry);
     await journal.save(empty);
-    final page = builtInTemplates.last.newPage();
-    await pages.saveLayout(empty.id, builtInTemplates.last.newPage());
+    final template = builtInTemplates.firstWhere((t) => t.id == 'dear_diary');
+    final page = template.newPage();
+    await pages.saveLayout(empty.id, template.newPage());
     final picture = await pages.addPicture(
       Uint8List.fromList([1, 2, 3]),
       mediaType: 'image/png',

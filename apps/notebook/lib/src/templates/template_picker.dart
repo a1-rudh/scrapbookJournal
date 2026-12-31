@@ -62,17 +62,34 @@ class _TemplatePicker extends StatelessWidget {
     contentPadding: const EdgeInsets.fromLTRB(8, 16, 8, 0),
     content: SizedBox(
       width: 480,
-      child: ListView(
-        shrinkWrap: true,
-        children: [
-          for (final template in builtInTemplates)
-            ListTile(
-              leading: Icon(_iconOf(template)),
-              title: Text(template.name),
-              subtitle: Text(template.about),
-              onTap: () => Navigator.pop(context, template),
-            ),
-        ],
+      child: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            for (final (group, name) in _groups) ...[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    name,
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                  ),
+                ),
+              ),
+              for (final template in builtInTemplates)
+                if (template.group == group)
+                  ListTile(
+                    leading: Icon(_iconOf(template)),
+                    title: Text(template.name),
+                    subtitle: Text(template.about),
+                    onTap: () => Navigator.pop(context, template),
+                  ),
+            ],
+          ],
+        ),
       ),
     ),
     actions: [
@@ -83,11 +100,31 @@ class _TemplatePicker extends StatelessWidget {
     ],
   );
 
+  static const _groups = [
+    (TemplateGroup.wellbeing, 'Wellbeing'),
+    (TemplateGroup.progress, 'Goals and progress'),
+    (TemplateGroup.learning, 'Learning'),
+    (TemplateGroup.ideas, 'Ideas and experiments'),
+    (TemplateGroup.writing, 'Stories and scripts'),
+    (TemplateGroup.leisure, 'Trips and music'),
+  ];
+
   static IconData _iconOf(PageTemplate template) => switch (template.id) {
     'gratitude' => Icons.volunteer_activism_outlined,
     'weekly_look_back' => Icons.event_repeat_outlined,
     'how_am_i' => Icons.self_improvement_outlined,
     'dear_diary' => Icons.auto_stories_outlined,
+    'daily_progress' => Icons.task_alt_outlined,
+    'weekly_progress' => Icons.trending_up_outlined,
+    'goal' => Icons.flag_outlined,
+    'study_notes' => Icons.school_outlined,
+    'book_notes' => Icons.menu_book_outlined,
+    'inventors_notebook' => Icons.lightbulb_outlined,
+    'experiment' => Icons.science_outlined,
+    'story' => Icons.history_edu_outlined,
+    'script' => Icons.theater_comedy_outlined,
+    'trip_journal' => Icons.luggage_outlined,
+    'guitar_tabs' => Icons.music_note_outlined,
     _ => Icons.dashboard_customize_outlined,
   };
 }

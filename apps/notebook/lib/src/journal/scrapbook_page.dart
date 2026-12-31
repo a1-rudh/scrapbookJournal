@@ -140,7 +140,7 @@ class ScrapbookPageState extends State<ScrapbookPage> {
       oldBottom: placement.y + old,
       newBottom: placement.y + height,
     );
-    if (!identical(layout, _layout)) _draft.layout = layout;
+    if (!identical(layout, _layout)) _draft.makeRoom(layout);
   }
 
   @override

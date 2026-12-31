@@ -7,7 +7,7 @@ the next session, in any tool, can pick up without the previous chat.
 The project was set up in a claude.ai chat that can't be moved into VS Code.
 Everything that chat decided is recorded here and in `docs/`.
 
-_Last updated: 2027-01-01 (P3 step 1, templates)_
+_Last updated: 2027-01-01 (P3 step 2, more templates)_
 
 ## Current phase
 
@@ -20,9 +20,9 @@ _Last updated: 2027-01-01 (P3 step 1, templates)_
   (reading view) is done, merged in PRs #14 and #15. Step 3 (drawing boxes)
   is done, merged in PR #16. Step 4 (cover pictures) is done, merged in
   PR #17. The stage is complete.
-- **P3 (templates, then documents):** planned on 2026-12-31; step 1 is built
-  on branch `p3-templates`. The plan is in `docs/roadmap.md`, under
-  Templates.
+- **P3 (templates, then documents):** planned on 2026-12-31. Step 1 is done,
+  merged in PR #18; step 2 is built on branch `p3-more-templates`. The plan is
+  in `docs/roadmap.md`, under Templates.
 - **ADR-0002 (Flutter) is Accepted (provisional).** ADRs 0001, 0003 to
   0006 and 0008 are **Accepted**. ADR-0007 (passwords) is still **Proposed**, apart from how
   the key is kept until P6. ADR-0009 (pictures in the database) is
@@ -70,9 +70,9 @@ Owner's choices for P1:
 
 ## Next step
 
-**P3 step 1 (the first four templates)** is built on branch `p3-templates`,
-for the owner to try and then merge. Ask what they would change in the style
-before writing the others in step 2.
+**P3 step 2 (the other eleven templates)** is built on branch
+`p3-more-templates`, for the owner to try and then merge. Then step 3: saving
+their own page as a template.
 
 P3 (owner's choices of 2026-12-31):
 
@@ -99,6 +99,22 @@ P3 step 1, how it works:
   something else to save. Boxes from before this version have no height noted
   until they are next edited on the whole page.
 - Cards still show only the first box of a page, which matters more now.
+
+P3 step 2, how it works:
+
+- Eleven more templates, 15 in all, under six headings in the window
+  (`TemplateGroup`). Only those under Wellbeing ask for a mood.
+- Play or script and Story are for people who have never written one. Study
+  notes serve lectures, textbooks, reference books and videos.
+- A `DrawingPart` puts a drawing box on a page. Any empty drawing box now says
+  "Draw here".
+- `share` makes one part of a row wider than the others. `text` is what a box
+  starts with, such as empty guitar tab lines. An entry where that text is
+  still the only text isn't saved, but the word count does count it.
+- A tab line is 28 letters, so that it doesn't wrap on the owner's phone,
+  which is 346 units wide. Check phone screens at that width, not 392.
+- Boxes that move by themselves to make room on an untouched template no
+  longer count as the owner's change (`EntryDraft.makeRoom`).
 
 Scrapbook step 4 (cover pictures) is done, merged in PR #17.
 

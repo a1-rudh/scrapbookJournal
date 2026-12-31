@@ -4,8 +4,8 @@ import 'package:test/test.dart';
 void main() {
   group('PN-UI-009 the templates that come with the app', () {
     test('have different ids and names, and say what they are for', () {
-      expect({for (final t in builtInTemplates) t.id}, hasLength(4));
-      expect({for (final t in builtInTemplates) t.name}, hasLength(4));
+      expect({for (final t in builtInTemplates) t.id}, hasLength(15));
+      expect({for (final t in builtInTemplates) t.name}, hasLength(15));
       for (final template in builtInTemplates) {
         expect(template.about, isNotEmpty);
       }
@@ -19,6 +19,7 @@ void main() {
           page.writing!,
           for (final box in page.boxes) box.placement,
           for (final piece in page.pictures) piece.placement,
+          for (final drawing in page.drawings) drawing.placement,
         ];
         for (final (index, a) in places.indexed) {
           expect(a.x, greaterThanOrEqualTo(0));
@@ -39,11 +40,61 @@ void main() {
           expect(style.label, isNotEmpty);
           expect(style.prompt, isNotEmpty);
         }
-        for (final box in page.boxes) {
-          expect(box.text, isEmpty, reason: 'a prompt is not writing');
-        }
+        expect(template.writing.text, isEmpty, reason: 'it would be lost');
+        final ids = page.readingOrder.whereType<EntityId>();
+        expect(
+          ids,
+          hasLength(
+            page.boxes.length + page.pictures.length + page.drawings.length,
+          ),
+        );
       });
     }
+
+    test('PN-JRN-012 only those about wellbeing ask for a mood', () {
+      for (final template in builtInTemplates) {
+        expect(
+          template.moodSpot,
+          template.group == TemplateGroup.wellbeing
+              ? MoodSpot.page
+              : MoodSpot.none,
+          reason: template.name,
+        );
+      }
+    });
+
+    test('a guitar tab starts with six empty lines, all as long', () {
+      final page = builtInTemplates
+          .firstWhere((t) => t.id == 'guitar_tabs')
+          .newPage();
+      final tabs = page.boxes.where((b) => b.style.look == BoxLook.code);
+      expect(tabs, hasLength(3));
+      for (final tab in tabs) {
+        final lines = tab.text.split('\n');
+        expect([for (final line in lines) line[0]], 'eBGDAE'.split(''));
+        // A phone 346 wide has room for 31 letters of its code font.
+        expect({for (final line in lines) line.length}, {28});
+      }
+    });
+
+    test('parts share a row as asked, and boxes start empty', () {
+      const template = PageTemplate(
+        id: 'x',
+        name: 'x',
+        about: 'x',
+        group: TemplateGroup.learning,
+        writing: WritingPart('a', 'a'),
+        rows: [
+          [WritingPart('b', 'b', share: 2), DrawingPart()],
+        ],
+      );
+      final page = template.newPage();
+      final wide = page.boxes.single.placement;
+      final narrow = page.drawings.single.placement;
+      expect(wide.width, closeTo(narrow.width * 2, 0.001));
+      expect(narrow.x + narrow.width, closeTo(760, 0.001));
+      expect(page.boxes.single.text, isEmpty);
+    });
 
     test('PN-DAT-027 every new page has ids of its own', () {
       Set<EntityId?> ids(PageLayout page) =>
