@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'drawing_tools.dart';
 
 /// The tools for a chosen drawing box: pen, highlighter, eraser and labels,
-/// colours, three thicknesses, Undo and Redo (owner's choices of 2026-12-28).
+/// colours, three thicknesses, Undo and Redo (owner's choices of 2026-12-27).
 class DrawingToolbar extends StatelessWidget {
   const DrawingToolbar({required this.tools, required this.onDone, super.key});
 

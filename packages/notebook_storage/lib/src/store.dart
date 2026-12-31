@@ -86,3 +86,20 @@ DateTime fromMicros(Object? micros) =>
     DateTime.fromMicrosecondsSinceEpoch(micros! as int, isUtc: true);
 
 EntityId? toId(Object? id) => id == null ? null : EntityId.parse(id as String);
+
+/// The values for the columns `cover`, `cover_x` and `cover_y`.
+List<Object?> fromCover(Cover? cover) => [
+  cover?.pictureId.toString(),
+  cover?.x,
+  cover?.y,
+];
+
+/// The cover in [row], or null if there is none.
+Cover? toCover(Row row) => switch (toId(row['cover'])) {
+  null => null,
+  final id => Cover(
+    pictureId: id,
+    x: (row['cover_x'] as num?)?.toDouble() ?? 0,
+    y: (row['cover_y'] as num?)?.toDouble() ?? 0,
+  ),
+};

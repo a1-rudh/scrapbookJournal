@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:notebook_core/notebook_core.dart';
 
 import '../collections/collection_picker.dart';
+import '../covers/cover_dialog.dart';
+import '../covers/cover_picture.dart';
 import 'date_text.dart';
 import 'entry_draft.dart';
 import 'mood_look.dart';
@@ -47,9 +49,46 @@ class AboutEntryTools extends StatelessWidget {
         _Tags(draft: draft),
         const _Heading('Collections'),
         _collections(context),
+        if (canChangeCover(draft.data, draft.cover)) ...[
+          const _Heading('Cover picture'),
+          _cover(context),
+        ],
       ],
     ),
   );
+
+  /// The picture on the entry's card, and a button to change it (PN-UI-018).
+  Widget _cover(BuildContext context) {
+    final cover = draft.cover;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      spacing: 8,
+      children: [
+        if (cover != null)
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: SizedBox.square(
+              dimension: 96,
+              child: CoverPicture(pages: draft.data.pages, cover: cover),
+            ),
+          ),
+        OutlinedButton.icon(
+          onPressed: () => _chooseCover(context),
+          icon: const Icon(Icons.wallpaper_outlined),
+          label: Text(cover == null ? 'Add a cover' : 'Change cover'),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _chooseCover(BuildContext context) async {
+    final chosen = await askForEntryCover(
+      context,
+      draft.data,
+      current: draft.cover,
+    );
+    if (chosen != null && !draft.isDisposed) draft.cover = chosen.cover;
+  }
 
   /// The collections the entry is in, and a button to choose (PN-UI-006).
   Widget _collections(BuildContext context) {

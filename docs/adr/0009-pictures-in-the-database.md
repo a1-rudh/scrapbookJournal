@@ -29,8 +29,9 @@ database file (ADR-0008), and sync in P8 must carry attachments (PN-SYN-010).
   rounded up in steps of 256 pixels, and only when it is on the screen
   (PN-PER-006, PN-PER-007).
 - **Removing:** "Remove from page" takes only the block away, with Undo. The
-  picture itself is deleted only when no page uses it any more and the last
-  entry using it is deleted forever from the trash. A marker is kept, as for
+  picture itself is deleted only when no page and no cover (PN-UI-018) uses
+  it any more, the next time an entry or notebook is deleted forever from the
+  trash. A marker is kept, as for
   other things deleted forever, so a backup restore doesn't bring it back
   (PN-DAT-023, PN-DAT-024).
 - **Backups:** pictures are inside the backup file. A restore copies the

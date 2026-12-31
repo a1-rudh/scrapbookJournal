@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:notebook_core/notebook_core.dart';
 
 import '../collections/collection_picker.dart';
+import '../covers/cover_dialog.dart';
 import '../data/app_data.dart';
 import '../trash/trash_messages.dart';
 import '../trash/trash_notebook_dialog.dart';
@@ -38,6 +39,19 @@ Future<void> actOnNotebook(
         initialName: notebook.name,
       );
       if (name != null) await data.saveNotebook(notebook.rename(name));
+    case NotebookAction.cover:
+      final chosen = await askForCover(
+        context,
+        data,
+        shapes: [
+          // About the front of a card, without the spine.
+          (size: const Size(180, 250), over: NameOnCover(notebook.name)),
+        ],
+        current: notebook.cover,
+      );
+      if (chosen != null) {
+        await data.saveNotebook(notebook.withCover(chosen.cover));
+      }
     case NotebookAction.togglePin:
       await data.saveNotebook(
         notebook.isPinned ? notebook.unpin() : notebook.pin(),

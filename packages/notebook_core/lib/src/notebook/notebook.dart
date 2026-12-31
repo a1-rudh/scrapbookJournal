@@ -1,4 +1,5 @@
 import '../identity/entity_id.dart';
+import '../page/cover.dart';
 
 /// A notebook the user files journal entries in.
 ///
@@ -17,6 +18,7 @@ final class Notebook {
     this.isPinned = false,
     this.isArchived = false,
     this.position,
+    this.cover,
   });
 
   /// Makes a new notebook with a new [id].
@@ -37,6 +39,9 @@ final class Notebook {
   /// Where the owner put the card (PN-UI-004). Null until they move it.
   final double? position;
 
+  /// The picture on the card, or null for a plain coloured cover (PN-UI-018).
+  final Cover? cover;
+
   /// Where the card goes: smaller comes first. Until the owner moves it, the
   /// newest notebook comes first.
   double get place => position ?? -createdAt.microsecondsSinceEpoch.toDouble();
@@ -44,13 +49,17 @@ final class Notebook {
   /// Throws an [ArgumentError] if [newName] is blank.
   Notebook rename(String newName) => _copy(name: _checkedName(newName));
 
-  Notebook placeAt(double position) => Notebook(
+  Notebook placeAt(double position) => _copy(position: position);
+
+  /// Sets the cover picture, or removes it if [newCover] is null.
+  Notebook withCover(Cover? newCover) => Notebook(
     id: id,
     name: name,
     createdAt: createdAt,
     isPinned: isPinned,
     isArchived: isArchived,
     position: position,
+    cover: newCover,
   );
 
   /// Moves the card at [from] in [shelf] to [to], counted as if it had
@@ -100,13 +109,19 @@ final class Notebook {
     return byPlace != 0 ? byPlace : a.id.compareTo(b.id);
   }
 
-  Notebook _copy({String? name, bool? isPinned, bool? isArchived}) => Notebook(
+  Notebook _copy({
+    String? name,
+    bool? isPinned,
+    bool? isArchived,
+    double? position,
+  }) => Notebook(
     id: id,
     name: name ?? this.name,
     createdAt: createdAt,
     isPinned: isPinned ?? this.isPinned,
     isArchived: isArchived ?? this.isArchived,
-    position: position,
+    position: position ?? this.position,
+    cover: cover,
   );
 
   static String _checkedName(String name) {

@@ -8,7 +8,7 @@ import 'entry_draft.dart';
 enum DrawTool { pen, highlighter, eraser, label }
 
 /// The drawing tools of an open entry: which tool, colour and thickness, and
-/// what Undo and Redo do (owner's choices of 2026-12-28).
+/// what Undo and Redo do (owner's choices of 2026-12-27).
 ///
 /// Only a stylus draws, unless [fingerDraws] is on, for trying drawing out on
 /// a device without one. It is off each time an entry opens.

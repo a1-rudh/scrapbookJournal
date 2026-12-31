@@ -6,6 +6,7 @@ import 'package:notebook_core/notebook_core.dart';
 import '../collections/collection_page.dart';
 import '../collections/collection_picker.dart';
 import '../collections/collections_page.dart';
+import '../covers/cover_dialog.dart';
 import '../data/app_data.dart';
 import '../journal/entry_editor_page.dart';
 import '../shell/empty_page.dart';
@@ -194,14 +195,20 @@ class _DashboardPageState extends State<DashboardPage> {
         ),
         _padded(
           ShelfRow(
-            height: 150,
+            height: entries.any((entry) => entry.cover != null)
+                ? EntryTile.heightWithCovers
+                : EntryTile.height,
             children: [
               for (final entry in entries)
                 EntryTile(
                   key: ValueKey(entry.id),
                   entry: entry,
+                  pages: widget.data.pages,
                   onTap: () =>
                       openEntryEditor(context, widget.data, entry: entry),
+                  onCover: canChangeCover(widget.data, entry.cover)
+                      ? () => changeEntryCover(context, widget.data, entry)
+                      : null,
                   onCollections: () => chooseCollectionsFor(
                     context,
                     widget.data,
@@ -286,6 +293,7 @@ class _DashboardPageState extends State<DashboardPage> {
             final place = group.indexWhere((n) => n.id == notebook.id);
             final card = NotebookCard(
               notebook: notebook,
+              data: widget.data,
               onOpen: () => openNotebook(context, widget.data, notebook),
               onAction: (action) => _act(notebook, action),
               canMoveEarlier: canDrag && place > 0,

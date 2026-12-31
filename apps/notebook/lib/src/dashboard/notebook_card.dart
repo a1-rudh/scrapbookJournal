@@ -1,8 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:notebook_core/notebook_core.dart';
 
+import '../covers/cover_dialog.dart';
+import '../covers/cover_picture.dart';
+import '../data/app_data.dart';
+
 enum NotebookAction {
   rename,
+  cover,
   togglePin,
   moveEarlier,
   moveLater,
@@ -13,10 +18,12 @@ enum NotebookAction {
 }
 
 /// A notebook drawn as a small book: a coloured cover, a darker spine and a
-/// paper label with the name.
+/// paper label with the name. A cover picture fills the front instead of the
+/// colour (PN-UI-018).
 class NotebookCard extends StatelessWidget {
   const NotebookCard({
     required this.notebook,
+    required this.data,
     required this.onOpen,
     required this.onAction,
     this.canMoveEarlier = false,
@@ -25,6 +32,9 @@ class NotebookCard extends StatelessWidget {
   });
 
   final Notebook notebook;
+
+  /// Where the cover picture is kept.
+  final AppData data;
   final VoidCallback onOpen;
   final ValueChanged<NotebookAction> onAction;
 
@@ -64,41 +74,55 @@ class NotebookCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const SizedBox(width: 14, child: ColoredBox(color: Colors.black26)),
-          Expanded(
-            child: Column(
-              children: [
-                SizedBox(
-                  height: 48,
-                  child: Row(
-                    children: [
-                      if (notebook.isPinned)
-                        const Padding(
-                          padding: EdgeInsets.only(left: 12),
-                          child: Icon(
-                            Icons.push_pin,
-                            size: 20,
-                            color: Colors.white,
-                            semanticLabel: 'Pinned',
-                          ),
-                        ),
-                      const Spacer(),
-                      _menu(),
-                    ],
-                  ),
-                ),
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 28),
-                    child: Center(child: _NameLabel(notebook.name)),
-                  ),
-                ),
-              ],
-            ),
-          ),
+          Expanded(child: _front()),
         ],
       ),
     ),
   );
+
+  Widget _front() {
+    final cover = notebook.cover;
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        if (cover != null) ...[
+          CoverPicture(pages: data.pages, cover: cover),
+          const _Shade(),
+        ],
+        Column(
+          children: [
+            SizedBox(
+              height: 48,
+              child: Row(
+                children: [
+                  if (notebook.isPinned)
+                    const Padding(
+                      padding: EdgeInsets.only(left: 12),
+                      child: Icon(
+                        Icons.push_pin,
+                        size: 20,
+                        color: Colors.white,
+                        semanticLabel: 'Pinned',
+                      ),
+                    ),
+                  const Spacer(),
+                  _menu(),
+                ],
+              ),
+            ),
+            Expanded(
+              child: cover == null
+                  ? Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 0, 12, 28),
+                      child: Center(child: NotebookNameLabel(notebook.name)),
+                    )
+                  : NameOnCover(notebook.name),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
 
   Widget _menu() => PopupMenuButton<NotebookAction>(
     tooltip: 'Options for ${notebook.name}',
@@ -109,6 +133,12 @@ class NotebookCard extends StatelessWidget {
         _item(NotebookAction.restore, Icons.unarchive_outlined, 'Restore')
       else ...[
         _item(NotebookAction.rename, Icons.edit_outlined, 'Rename'),
+        if (canChangeCover(data, notebook.cover))
+          _item(
+            NotebookAction.cover,
+            Icons.wallpaper_outlined,
+            'Cover picture…',
+          ),
         _item(
           NotebookAction.togglePin,
           notebook.isPinned ? Icons.push_pin : Icons.push_pin_outlined,
@@ -146,9 +176,43 @@ class NotebookCard extends StatelessWidget {
   );
 }
 
+/// Darkens the top of a cover picture, so that the white pin and menu can be
+/// seen on any picture.
+class _Shade extends StatelessWidget {
+  const _Shade();
+
+  @override
+  Widget build(BuildContext context) => const DecoratedBox(
+    decoration: BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [Color(0x80000000), Color(0x00000000)],
+        stops: [0, 0.3],
+      ),
+    ),
+  );
+}
+
+/// The name near the bottom of a cover picture, so that more of it shows.
+class NameOnCover extends StatelessWidget {
+  const NameOnCover(this.name, {super.key});
+
+  final String name;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.all(12),
+    child: Align(
+      alignment: Alignment.bottomCenter,
+      child: NotebookNameLabel(name),
+    ),
+  );
+}
+
 /// The paper label on the cover. Cream in light and dark mode alike.
-class _NameLabel extends StatelessWidget {
-  const _NameLabel(this.name);
+class NotebookNameLabel extends StatelessWidget {
+  const NotebookNameLabel(this.name, {super.key});
 
   final String name;
 

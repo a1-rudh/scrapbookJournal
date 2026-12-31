@@ -93,7 +93,7 @@ Priority counts: MUST 274, SHOULD 70, FUTURE 5, BASELINE 4, DEFERRED 4, TBD 4, P
 - **PN-UI-015** [SHOULD] The application should provide recent-content and relevant activity views. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-UI-016** [SHOULD] Quick captures should stay recognisable in entry lists and carry a numbered default name until the user gives them a title. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-UI-017** [MUST] The home dashboard shall show three shelves: the newest journal entries that are in no notebook and no collection, the most recently opened or changed collections, and the notebooks in no collection together with every pinned notebook. _(Implementation: Tested; Verification: Not Verified)_
-- **PN-UI-018** [MUST] Users shall be able to give a notebook or a journal entry a cover picture taken from the device, shown on its card or tile.
+- **PN-UI-018** [MUST] Users shall be able to give a notebook or a journal entry a cover picture taken from the device, shown on its card or tile. _(Implementation: Tested; Verification: Not Verified)_
 
 ### Journal
 

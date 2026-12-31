@@ -7,7 +7,7 @@ the next session, in any tool, can pick up without the previous chat.
 The project was set up in a claude.ai chat that can't be moved into VS Code.
 Everything that chat decided is recorded here and in `docs/`.
 
-_Last updated: 2026-12-28 (scrapbook step 3)_
+_Last updated: 2026-12-27 (scrapbook step 4)_
 
 ## Current phase
 
@@ -18,8 +18,8 @@ _Last updated: 2026-12-28 (scrapbook step 3)_
 - **Scrapbook pages stage:** step 1 (pictures) is done, merged in PR #12.
   Step 1b (text boxes and rotation) is done, merged in PR #13. Step 2
   (reading view) is done, merged in PRs #14 and #15. Step 3 (drawing boxes)
-  is built on branch `s3-drawing`. The plan is in
-  `docs/roadmap.md`.
+  is done, merged in PR #16. Step 4 (cover pictures) is built on branch
+  `s4-covers`. The plan is in `docs/roadmap.md`.
 - **ADR-0002 (Flutter) is Accepted (provisional).** ADRs 0001, 0003 to
   0006 and 0008 are **Accepted**. ADR-0007 (passwords) is still **Proposed**, apart from how
   the key is kept until P6. ADR-0009 (pictures in the database) is
@@ -67,10 +67,34 @@ Owner's choices for P1:
 
 ## Next step
 
-**Scrapbook step 3 (drawing boxes)** is built on branch `s3-drawing`, for the
-owner to try and then merge. Next is step 4, cover pictures.
+**Scrapbook step 4 (cover pictures)** is built on branch `s4-covers`, for the
+owner to try and then merge. It is the last step of the stage; P3 (documents,
+blocks and templates) comes next and starts with a planning session.
 
-Step 3 (owner's choices of 2026-12-28):
+Step 4 (PN-UI-018, owner's choices of 2026-12-27):
+
+- A notebook's cover fills the front of its card. The spine stays, and the
+  name label sits near the bottom.
+- An entry's cover is a square beside the text on its card, and goes across
+  the top of its tile on the home page. That shelf is taller while any tile
+  has a cover.
+- Choose it with "Cover picture…" in a card's menu, or on the writing page
+  under "Cover picture" in the tools. "Use as cover" in a picture's menu uses
+  one that is already on the page. Nothing gets a cover by itself.
+- A window lets the owner drag the picture to choose the part that shows. The
+  picture is kept whole; `Cover` holds its id and the position, from -1 to 1.
+- An entry with only a cover is kept.
+- Schema version 6 adds the cover columns to `notebooks` and `entries`. The
+  real notes are upgraded the first time the new app opens them. After that,
+  an older build can't open them.
+- Deleting a picture for good now also checks covers.
+- Positioning needs a mouse or finger; there is no keyboard way yet.
+- Code: `cover.dart` (core), and `lib/src/covers/` in the app.
+
+Still open from step 3: ADR-0010 is Proposed, saving a large drawing hasn't
+been measured, and no real stylus has been tried.
+
+Step 3 (owner's choices of 2026-12-27):
 
 - Drawings live only in drawing boxes (PN-EDT-025). This replaces drawing
   anywhere on the page (PN-EDT-022, now Deferred).
@@ -99,19 +123,19 @@ neighbours. `ReadingColumn` shows it; `BoxControllers` and `PagePhoto` are
 shared with `ScrapbookPage`. On a phone the whole page's "Actual size" is in
 the ⋮ menu, as the top bar has no room for it. The phone is set to stay awake
 while plugged in by USB (`adb shell svc power stayon usb`, owner's request
-of 2026-12-28); `svc power stayon false` turns it off.
+of 2026-12-27); `svc power stayon false` turns it off.
 
 The owner opens the PC app from a **MindScribe** shortcut on their desktop
-(made 2026-12-28). It points to `notebook.exe` in
+(made 2026-12-27). It points to `notebook.exe` in
 `apps/notebook/build/windows/x64/runner/Release`, so every release build
 there updates it. Rebuild the normal app there after a benchmark build.
 
-Step 2 (owner's choices of 2026-12-28):
+Step 2 (owner's choices of 2026-12-27):
 
 - Phones (and windows narrower than 600 on their short side) open a
   scrapbook page as one column; a "Whole page" button switches. Tablets
   open the whole page first, with a "Reading view" button (owner's review
-  of 2026-12-28). Windows wide enough for the page show only the page.
+  of 2026-12-27). Windows wide enough for the page show only the page.
 - In the column you can write in any box, but moving, resizing and turning
   happen on the whole page.
 - The column shows the writing first, then boxes and pictures in the order
@@ -145,7 +169,7 @@ Step 1b (owner's choices of 2026-12-27):
   covers the next. Boxes added below sit 48 apart, so their handles don't
   touch.
 - Scope added during the stage is listed in `docs/roadmap.md` (owner's
-  request of 2026-12-28, for project planning).
+  request of 2026-12-27, for project planning).
 - Never type into the practice app while the owner is using the PC: the
   keystrokes can land in their window.
 
@@ -198,7 +222,7 @@ Step 5 (owner's choices of 2026-12-25):
   later. Pinned cards stay first.
 - When a collection was last opened is kept on the device only, so it doesn't
   trigger the backup reminder.
-- Custom covers for notebooks and journal tiles (PN-UI-018) come after
+- Custom covers for notebooks and journal tiles (PN-UI-018) came after
   pictures, as step 4 of the scrapbook pages stage.
 
 Steps 1 to 4 are done. Notes are saved in an encrypted database, and entries
@@ -243,7 +267,7 @@ Owner's choices for P2 (2026-12-13):
 - Notes are encrypted from the first save. The device keeps the key until the
   password screen in P6.
 - Pictures go anywhere on the page, as in a scrapbook. Drawings go in a box
-  (changed on 2026-12-27 to anywhere on the page, and back on 2026-12-28).
+  (changed on 2026-12-27 to anywhere on the page, and back later that day).
 - Restoring a backup adds to the notes, and the copy changed last wins. The app
   suggests a backup after a week with changes.
 - The memory use measured in P1 is acceptable for now. Measure again in step 6.

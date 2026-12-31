@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:notebook_core/notebook_core.dart';
 
+import '../covers/cover_picture.dart';
 import '../journal/date_text.dart';
 import '../journal/entry_card.dart';
 import '../journal/post_it.dart';
@@ -86,18 +87,28 @@ class ShelfRow extends StatelessWidget {
 class EntryTile extends StatelessWidget {
   const EntryTile({
     required this.entry,
+    required this.pages,
     required this.onTap,
     this.onCollections,
     this.onTrash,
+    this.onCover,
     super.key,
   });
 
   static const width = 220.0;
+  static const _coverHeight = 84.0;
+
+  /// How tall the shelf is, and how tall if any tile has a cover.
+  static const height = 150.0, heightWithCovers = 210.0;
 
   final JournalEntry entry;
+
+  /// Where the cover picture is kept.
+  final PageRepository pages;
   final VoidCallback onTap;
   final VoidCallback? onCollections;
   final VoidCallback? onTrash;
+  final VoidCallback? onCover;
 
   @override
   Widget build(BuildContext context) {
@@ -123,61 +134,76 @@ class EntryTile extends StatelessWidget {
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 4,
-              children: [
-                Row(
-                  spacing: 6,
-                  children: [
-                    if (isPostIt)
-                      Icon(
-                        Icons.bolt,
-                        size: 18,
-                        color: colors.primary,
-                        semanticLabel: 'Quick capture',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (entry.cover case final cover?)
+                SizedBox(
+                  height: MediaQuery.textScalerOf(context).scale(_coverHeight),
+                  child: CoverPicture(pages: pages, cover: cover),
+                ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    spacing: 4,
+                    children: [
+                      Row(
+                        spacing: 6,
+                        children: [
+                          if (isPostIt)
+                            Icon(
+                              Icons.bolt,
+                              size: 18,
+                              color: colors.primary,
+                              semanticLabel: 'Quick capture',
+                            ),
+                          Expanded(
+                            child: Text(
+                              title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.titleMedium,
+                            ),
+                          ),
+                          if (onCollections != null ||
+                              onTrash != null ||
+                              onCover != null)
+                            SizedBox.square(
+                              dimension: 24,
+                              child: EntryMenu(
+                                onCover: onCover,
+                                onCollections: onCollections,
+                                onTrash: onTrash,
+                                compact: true,
+                                tooltip: 'Options for $title',
+                              ),
+                            ),
+                        ],
                       ),
-                    Expanded(
-                      child: Text(
-                        title,
+                      Expanded(
+                        child: text.isEmpty || text == title
+                            ? const SizedBox.shrink()
+                            : Text(
+                                text,
+                                overflow: TextOverflow.fade,
+                                style: theme.textTheme.bodyMedium,
+                              ),
+                      ),
+                      Text(
+                        dateText(context, entry.date),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.titleMedium,
-                      ),
-                    ),
-                    if (onCollections != null || onTrash != null)
-                      SizedBox.square(
-                        dimension: 24,
-                        child: EntryMenu(
-                          onCollections: onCollections,
-                          onTrash: onTrash,
-                          compact: true,
-                          tooltip: 'Options for $title',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: colors.onSurfaceVariant,
                         ),
                       ),
-                  ],
-                ),
-                Expanded(
-                  child: text.isEmpty || text == title
-                      ? const SizedBox.shrink()
-                      : Text(
-                          text,
-                          overflow: TextOverflow.fade,
-                          style: theme.textTheme.bodyMedium,
-                        ),
-                ),
-                Text(
-                  dateText(context, entry.date),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colors.onSurfaceVariant,
+                    ],
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),

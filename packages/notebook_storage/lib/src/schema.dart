@@ -30,7 +30,14 @@ void updateSchema(Database database, {int? upTo}) {
   }
 }
 
-const _steps = [_version1, _version2, _version3, _version4, _version5];
+const _steps = [
+  _version1,
+  _version2,
+  _version3,
+  _version4,
+  _version5,
+  _version6,
+];
 
 const _version1 = '''
 -- Everything that has a permanent id (PN-DAT-001, PN-DAT-004). References
@@ -173,4 +180,17 @@ CREATE TABLE attachments (
   added_at INTEGER NOT NULL,
   bytes BLOB NOT NULL
 ) STRICT;
+''';
+
+const _version6 = '''
+-- The cover picture of a notebook or an entry, and which part of it shows,
+-- from -1 (left or top) to 1 (PN-UI-018). Like a picture block, it names an
+-- attachment without a foreign key: a restored note can have a picture that
+-- was deleted for good here (PN-DAT-036).
+ALTER TABLE notebooks ADD COLUMN cover TEXT;
+ALTER TABLE notebooks ADD COLUMN cover_x REAL;
+ALTER TABLE notebooks ADD COLUMN cover_y REAL;
+ALTER TABLE entries ADD COLUMN cover TEXT;
+ALTER TABLE entries ADD COLUMN cover_x REAL;
+ALTER TABLE entries ADD COLUMN cover_y REAL;
 ''';

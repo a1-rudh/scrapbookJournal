@@ -52,6 +52,7 @@ class EntryDraft extends ChangeNotifier {
   late JournalDate _date = _startDate;
   late EntityId? _notebookId = _startNotebookId;
   late Mood? _mood = _stored?.mood;
+  late Cover? _cover = _stored?.cover;
   late final Set<EntityId> _tagIds = {...?_stored?.tagIds};
 
   List<Notebook> _notebooks = const [];
@@ -85,11 +86,12 @@ class EntryDraft extends ChangeNotifier {
   /// The entry as it was last saved, or null if it never was.
   JournalEntry? get stored => _stored;
 
-  /// An entry with nothing in it: no title, no writing, no pictures and no
-  /// drawing.
+  /// An entry with nothing in it: no title, no writing, no pictures, no
+  /// cover and no drawing.
   bool get isBlank =>
       title.text.trim().isEmpty &&
       text.text.trim().isEmpty &&
+      _cover == null &&
       _layout.pictures.isEmpty &&
       _layout.drawings.every(
         (drawing) => drawing.strokes.isEmpty && drawing.labels.isEmpty,
@@ -105,6 +107,7 @@ class EntryDraft extends ChangeNotifier {
       notebookId !=
           (_stored == null ? _startNotebookId : _stored?.notebookId) ||
       mood != _stored?.mood ||
+      cover != _stored?.cover ||
       !setEquals(_tagIds, _stored?.tagIds ?? const {}) ||
       !setEquals(_collectionIds, _storedCollectionIds) ||
       _layout != _storedLayout;
@@ -130,6 +133,13 @@ class EntryDraft extends ChangeNotifier {
   Mood? get mood => _mood;
   set mood(Mood? value) {
     _mood = value;
+    _changed();
+  }
+
+  /// The picture on the entry's card (PN-UI-018).
+  Cover? get cover => _cover;
+  set cover(Cover? value) {
+    _cover = value;
     _changed();
   }
 
@@ -297,6 +307,7 @@ class EntryDraft extends ChangeNotifier {
         )
         .moveTo(_notebookId)
         .withMood(_mood)
+        .withCover(_cover)
         .withTags(_tagIds);
     final layout = _layout;
     try {

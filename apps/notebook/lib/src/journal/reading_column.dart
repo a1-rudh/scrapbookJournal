@@ -14,7 +14,7 @@ import 'text_box_field.dart';
 /// A scrapbook page as one column, for a narrow screen (PN-EDT-019).
 ///
 /// The entry's own writing comes first, then the boxes and pictures in the
-/// order they were added (owner's choices of 2026-12-28). Every box can be
+/// order they were added (owner's choices of 2026-12-27). Every box can be
 /// written or drawn in, but nothing is moved, resized or turned here: that
 /// happens on the whole page. A drawing box is shrunk to fit the column.
 class ReadingColumn extends StatefulWidget {

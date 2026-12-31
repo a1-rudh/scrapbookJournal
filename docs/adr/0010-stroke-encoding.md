@@ -1,7 +1,7 @@
 # ADR-0010: Drawings are stored as strokes inside an `ink` block
 
 - **Status:** Proposed
-- **Date:** 2026-12-28
+- **Date:** 2026-12-27
 - **Open decision:** PN-TBD-007 (exact vector stroke encoding)
 - **Requirements:** PN-EDT-010, PN-EDT-011, PN-EDT-012, PN-EDT-013,
   PN-EDT-025, PN-EDT-029, PN-SEC-003
