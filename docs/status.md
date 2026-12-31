@@ -7,7 +7,7 @@ the next session, in any tool, can pick up without the previous chat.
 The project was set up in a claude.ai chat that can't be moved into VS Code.
 Everything that chat decided is recorded here and in `docs/`.
 
-_Last updated: 2027-01-01 (P3 step 3, own templates)_
+_Last updated: 2027-01-01 (P3 step 4, documents, planned)_
 
 ## Current phase
 
@@ -20,9 +20,9 @@ _Last updated: 2027-01-01 (P3 step 3, own templates)_
   (reading view) is done, merged in PRs #14 and #15. Step 3 (drawing boxes)
   is done, merged in PR #16. Step 4 (cover pictures) is done, merged in
   PR #17. The stage is complete.
-- **P3 (templates, then documents):** planned on 2026-12-31. Steps 1 and 2
-  are done, merged in PRs #18 and #19; step 3 is built on branch
-  `p3-own-templates`. The plan is in `docs/roadmap.md`, under Templates.
+- **P3 (templates, then documents):** planned on 2026-12-31. Steps 1 to 3
+  are done, merged in PRs #18 to #20. Step 4 (documents) has started on
+  branch `p3-documents`. The plan is in `docs/roadmap.md`, under Templates.
 - **ADR-0002 (Flutter) is Accepted (provisional).** ADRs 0001, 0003 to
   0006 and 0008 are **Accepted**. ADR-0007 (passwords) is still **Proposed**, apart from how
   the key is kept until P6. ADR-0009 (pictures in the database) is
@@ -70,8 +70,8 @@ Owner's choices for P1:
 
 ## Next step
 
-**P3 step 3 (your own templates)** is built on branch `p3-own-templates`, for
-the owner to try and then merge. Then step 4: documents. The owner hasn't said
+**P3 step 4 (documents)** on branch `p3-documents`. The owner's choices are
+below; no document code is written yet. The owner hasn't said
 yet what they would change in the templates that come with the app.
 
 P3 (owner's choices of 2026-12-31):
@@ -99,6 +99,24 @@ P3 step 1, how it works:
   something else to save. Boxes from before this version have no height noted
   until they are next edited on the whole page.
 - Cards still show only the first box of a page, which matters more now.
+
+P3 step 4 (owner's choices of 2027-01-01):
+
+- A document's page grows as you write, like a scrapbook page: text boxes,
+  pictures and drawings anywhere. The owner decides when to start a new page.
+- One page shows at a time, with a list of small page pictures to jump around.
+- In a notebook, documents have their own row of cards at the top, above the
+  dated entries.
+- A document can be in no notebook. It then shows on a shelf of its own on the
+  home page, where one can also be started, and can be moved into a notebook
+  later.
+- It needs schema version 9 with an upgrade test from version 8. The new tables
+  must also go in `merge.dart` and the trash. Ask the owner to make backups on
+  the PC and the phone before installing it.
+
+The Windows check of `f8d0252` failed once in the storage tests. Both later
+runs of the same code passed. A slow GitHub computer is the likely cause, not
+proven, so the storage tests now have 2 minutes each (`dart_test.yaml`).
 
 P3 step 3, how it works:
 
