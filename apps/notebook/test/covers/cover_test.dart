@@ -300,6 +300,7 @@ void main() {
       collections: data.collections,
       trash: data.trash,
       pages: data.pages,
+      templates: data.templates,
       keepsNotes: true,
     );
     await tester.pumpWidget(appWith(without));

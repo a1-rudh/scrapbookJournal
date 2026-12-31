@@ -181,6 +181,13 @@ class ScrapbookPageState extends State<ScrapbookPage> {
     super.dispose();
   }
 
+  /// The page with every box as tall as it is drawn now. The stored heights can
+  /// be missing or old.
+  PageLayout measuredLayout() => _heights.entries.fold(
+    _layout,
+    (layout, measured) => layout.withHeight(measured.key, measured.value),
+  );
+
   /// How far down the lowest writing reaches, in page units, so that
   /// something new can go below it.
   double textBottom() {

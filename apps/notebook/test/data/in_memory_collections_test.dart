@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:notebook/src/data/in_memory_collection_repository.dart';
 import 'package:notebook/src/data/in_memory_journal_repository.dart';
 import 'package:notebook/src/data/in_memory_notebook_repository.dart';
+import 'package:notebook/src/data/in_memory_template_repository.dart';
 import 'package:notebook/src/data/in_memory_trash_repository.dart';
 import 'package:notebook_core/notebook_core.dart';
 
@@ -20,7 +21,12 @@ void main() {
     notebooks = InMemoryNotebookRepository();
     journal = InMemoryJournalRepository();
     collections = InMemoryCollectionRepository(notebooks, journal);
-    trash = InMemoryTrashRepository(notebooks, journal, collections);
+    trash = InMemoryTrashRepository(
+      notebooks,
+      journal,
+      collections,
+      InMemoryTemplateRepository(),
+    );
     calculus = Collection.create(name: 'Calculus');
     trips = Collection.create(name: 'Trips');
     notes = Notebook.create(name: 'Notes');

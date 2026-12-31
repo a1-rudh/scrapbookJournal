@@ -10,6 +10,7 @@ import '../data/app_data.dart';
 import '../pictures/picture_import.dart';
 import '../shell/confirm_leaving.dart';
 import '../shell/save_shortcut.dart';
+import '../templates/save_template_dialog.dart';
 import '../trash/trash_messages.dart';
 import 'date_text.dart';
 import 'drawing_toolbar.dart';
@@ -31,7 +32,7 @@ Future<void> openEntryEditor(
   AppData data, {
   JournalEntry? entry,
   EntityId? notebookId,
-  PageTemplate? template,
+  EntryTemplate? template,
 }) => Navigator.push(
   context,
   MaterialPageRoute<void>(
@@ -61,7 +62,7 @@ class EntryEditorPage extends StatefulWidget {
   final AppData data;
   final JournalEntry? entry;
   final EntityId? notebookId;
-  final PageTemplate? template;
+  final EntryTemplate? template;
 
   @override
   State<EntryEditorPage> createState() => _EntryEditorPageState();
@@ -165,6 +166,40 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
     }
     if (mounted) Navigator.pop(context);
     _isLeaving = false;
+  }
+
+  /// Saves the page as one of the owner's templates (PN-UI-009). The entry
+  /// itself doesn't change.
+  Future<void> _saveAsTemplate() async {
+    final data = widget.data;
+    final messenger = ScaffoldMessenger.of(context);
+    void tell(String message) => messenger
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+    final existing = await data.templates.list();
+    if (!mounted) return;
+    final choice = await askHowToSaveTemplate(
+      context,
+      name: _draft.title.text.trim(),
+      isScrapbook: _draft.layout.isScrapbook,
+      existing: existing,
+    );
+    if (choice == null || _draft.isDisposed) return;
+    try {
+      await data.saveTemplate(
+        OwnTemplate.fromPage(
+          name: choice.name,
+          page: _scrapbookKey.currentState?.measuredLayout() ?? _draft.layout,
+          text: _draft.text.text,
+          moodSpot: _draft.moodSpot,
+          keepContent: choice.keepContent,
+          replacing: choice.replacing,
+        ),
+      );
+      tell('"${choice.name}" is now under Templates');
+    } on Exception {
+      tell("The template couldn't be saved. Try again.");
+    }
   }
 
   /// What the user should know on leaving, or null if there is nothing.
@@ -301,6 +336,7 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
         void zoom() => setState(() => _scale = _scale == null ? 1 : null);
         // A phone has no room for the zoom button too, so it is in the menu.
         final zoomInMenu = canZoom && isNarrow;
+        final hasSomething = _draft.isStored || _draft.needsSaving;
         return PopScope(
           canPop: false,
           onPopInvokedWithResult: (didPop, _) {
@@ -365,33 +401,30 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
                       label: const Text('Done'),
                     ),
                   ),
-                  if (_draft.isStored || _draft.needsSaving || zoomInMenu)
+                  // Also for a page with only empty boxes, which can become a
+                  // template but isn't kept as an entry.
+                  if (hasSomething || _draft.layout.isScrapbook)
                     PopupMenuButton<String>(
                       tooltip: 'More',
-                      onSelected: (value) =>
-                          value == 'zoom' ? zoom() : unawaited(_trash()),
+                      enabled: _draft.hasLoadedLayout,
+                      onSelected: (value) => switch (value) {
+                        'zoom' => zoom(),
+                        'template' => unawaited(_saveAsTemplate()),
+                        _ => unawaited(_trash()),
+                      },
                       itemBuilder: (_) => [
-                        if (zoomInMenu)
-                          PopupMenuItem(
-                            value: 'zoom',
-                            child: Row(
-                              children: [
-                                Icon(zoomIcon, size: 20),
-                                const SizedBox(width: 12),
-                                Text(zoomLabel),
-                              ],
-                            ),
-                          ),
-                        const PopupMenuItem(
-                          value: 'trash',
-                          child: Row(
-                            children: [
-                              Icon(Icons.delete_outline, size: 20),
-                              SizedBox(width: 12),
-                              Text('Move to trash'),
-                            ],
-                          ),
+                        if (zoomInMenu) _moreItem('zoom', zoomLabel, zoomIcon),
+                        _moreItem(
+                          'template',
+                          'Save as template\u2026',
+                          Icons.dashboard_customize_outlined,
                         ),
+                        if (hasSomething)
+                          _moreItem(
+                            'trash',
+                            'Move to trash',
+                            Icons.delete_outline,
+                          ),
                       ],
                     )
                   else
@@ -434,6 +467,22 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
 
   bool get _isDrawingChosen =>
       _draft.layout.drawings.any((drawing) => drawing.id == _selected);
+
+  static PopupMenuItem<String> _moreItem(
+    String value,
+    String name,
+    IconData icon,
+  ) => PopupMenuItem(
+    value: value,
+    child: Row(
+      children: [
+        Icon(icon, size: 20),
+        const SizedBox(width: 12),
+        // Large text goes on a second line, as a menu has a widest size.
+        Flexible(child: Text(name)),
+      ],
+    ),
+  );
 
   static PopupMenuItem<VoidCallback> _addItem(
     String name,
