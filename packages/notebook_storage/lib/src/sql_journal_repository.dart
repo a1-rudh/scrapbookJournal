@@ -85,8 +85,8 @@ final class SqlJournalRepository extends Store implements JournalRepository {
     register(id, 'entry');
     var isChanged = write(
       'INSERT INTO entries (id, title, date, created_at, notebook_id, mood, '
-      'up_to, post_it_number, cover, cover_x, cover_y) '
-      'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) '
+      'up_to, post_it_number, cover, cover_x, cover_y, mood_spot) '
+      'VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) '
       'ON CONFLICT DO UPDATE SET title = excluded.title, '
       'date = excluded.date, notebook_id = excluded.notebook_id, '
       'mood = excluded.mood, up_to = excluded.up_to, '
@@ -106,6 +106,7 @@ final class SqlJournalRepository extends Store implements JournalRepository {
         entry.upTo,
         entry.postItNumber,
         ...fromCover(entry.cover),
+        entry.moodSpot.name,
       ],
     );
     if (_saveTags(id, entry.tagIds)) isChanged = true;
@@ -212,6 +213,7 @@ final class SqlJournalRepository extends Store implements JournalRepository {
       tagIds: Set.unmodifiable(tagIds),
       postItNumber: row['post_it_number'] as int?,
       cover: toCover(row),
+      moodSpot: MoodSpot.values.asNameMap()[row['mood_spot']] ?? MoodSpot.tools,
     );
   }
 

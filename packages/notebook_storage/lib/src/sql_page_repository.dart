@@ -76,79 +76,85 @@ final class SqlPageRepository extends Store implements PageRepository {
   }
 
   @override
-  Future<void> saveLayout(EntityId entryId, PageLayout layout) async =>
-      change(() {
-        final surface = read('SELECT id FROM surfaces WHERE owner_id = ?', [
-          '$entryId',
-        ]).firstOrNull;
-        if (surface == null) throw StateError('Save the entry first.');
-        final surfaceId = surface['id'] as String;
-        final writing = layout.writing;
-        if (writing == null) return;
+  Future<void> saveLayout(
+    EntityId entryId,
+    PageLayout layout,
+  ) async => change(() {
+    final surface = read('SELECT id FROM surfaces WHERE owner_id = ?', [
+      '$entryId',
+    ]).firstOrNull;
+    if (surface == null) throw StateError('Save the entry first.');
+    final surfaceId = surface['id'] as String;
+    final writing = layout.writing;
+    if (writing == null) return;
 
-        if (write(
-          "UPDATE surfaces SET layout_mode = 'canvas', width = ? "
-          "WHERE id = ? AND (layout_mode, width) IS NOT ('canvas', ?)",
-          [Placement.pageWidth, surfaceId, Placement.pageWidth],
-        )) {
-          noteChange(surfaceId);
-        }
-        final text = read(
-          "SELECT id FROM blocks WHERE surface_id = ? AND type = 'text'",
-          [surfaceId],
-        ).firstOrNull;
-        if (text != null) {
-          final id = text['id'] as String;
-          final style = layout.writingStyle;
-          final values = [
-            style.look.name,
-            style.label,
-            style.colour?.name,
-            style.language?.name,
-          ];
-          final isStyled = write(
-            "UPDATE blocks SET payload = json_set(payload, '\$.look', ?, "
-            "'\$.label', ?, '\$.colour', ?, '\$.language', ?) WHERE id = ? "
-            "AND (json_extract(payload, '\$.look'), "
-            "json_extract(payload, '\$.label'), "
-            "json_extract(payload, '\$.colour'), "
-            "json_extract(payload, '\$.language')) IS NOT (?, ?, ?, ?)",
-            [...values, id, ...values],
-          );
-          if (_place(id, writing) || isStyled) noteChange(id);
-        }
+    if (write(
+      "UPDATE surfaces SET layout_mode = 'canvas', width = ? "
+      "WHERE id = ? AND (layout_mode, width) IS NOT ('canvas', ?)",
+      [Placement.pageWidth, surfaceId, Placement.pageWidth],
+    )) {
+      noteChange(surfaceId);
+    }
+    final text = read(
+      "SELECT id FROM blocks WHERE surface_id = ? AND type = 'text'",
+      [surfaceId],
+    ).firstOrNull;
+    if (text != null) {
+      final id = text['id'] as String;
+      final style = layout.writingStyle;
+      final values = [
+        style.look.name,
+        style.label,
+        style.colour?.name,
+        style.language?.name,
+        // Only a box from a template has one.
+        style.prompt.isEmpty ? null : style.prompt,
+      ];
+      final isStyled = write(
+        "UPDATE blocks SET payload = json_set(payload, '\$.look', ?, "
+        "'\$.label', ?, '\$.colour', ?, '\$.language', ?, '\$.prompt', ?) WHERE id = ? "
+        "AND (json_extract(payload, '\$.look'), "
+        "json_extract(payload, '\$.label'), "
+        "json_extract(payload, '\$.colour'), "
+        "json_extract(payload, '\$.language'), "
+        "json_extract(payload, '\$.prompt')) IS NOT (?, ?, ?, ?, ?)",
+        [...values, id, ...values],
+      );
+      if (_place(id, writing) || isStyled) noteChange(id);
+    }
 
-        final boxes = {for (final box in layout.boxes) box.id: box};
-        final pictures = {for (final piece in layout.pictures) piece.id: piece};
-        final drawings = {
-          for (final drawing in layout.drawings) drawing.id: drawing,
-        };
-        _keep(surfaceId, [
-          for (final id in layout.readingOrder)
-            if (boxes[id] case final box?)
-              (
-                '$id',
-                _boxType,
-                jsonEncode({
-                  'text': box.text,
-                  'look': box.style.look.name,
-                  'label': box.style.label,
-                  'colour': box.style.colour?.name,
-                  'language': box.style.language?.name,
-                }),
-                box.placement,
-              )
-            else if (pictures[id] case final piece?)
-              (
-                '$id',
-                _pictureType,
-                jsonEncode({'picture': '${piece.pictureId}'}),
-                piece.placement,
-              )
-            else if (drawings[id] case final drawing?)
-              ('$id', _inkType, _inkPayload(drawing), drawing.placement),
-        ]);
-      });
+    final boxes = {for (final box in layout.boxes) box.id: box};
+    final pictures = {for (final piece in layout.pictures) piece.id: piece};
+    final drawings = {
+      for (final drawing in layout.drawings) drawing.id: drawing,
+    };
+    _keep(surfaceId, [
+      for (final id in layout.readingOrder)
+        if (boxes[id] case final box?)
+          (
+            '$id',
+            _boxType,
+            jsonEncode({
+              'text': box.text,
+              'look': box.style.look.name,
+              'label': box.style.label,
+              'colour': box.style.colour?.name,
+              'language': box.style.language?.name,
+              if (box.style.prompt.isNotEmpty) 'prompt': box.style.prompt,
+            }),
+            box.placement,
+          )
+        else if (pictures[id] case final piece?)
+          (
+            '$id',
+            _pictureType,
+            jsonEncode({'picture': piece.pictureId?.toString()}),
+            piece.placement,
+          )
+        else if (drawings[id] case final drawing?)
+          ('$id', _inkType, _inkPayload(drawing), drawing.placement),
+    ]);
+  });
 
   /// Makes the page's boxes and pictures exactly [blocks], given in reading
   /// order as (id, type, payload, place).
@@ -288,6 +294,7 @@ final class SqlPageRepository extends Store implements PageRepository {
     label: payload['label'] as String? ?? '',
     colour: BoxColour.values.asNameMap()[payload['colour']],
     language: CodeLanguage.values.asNameMap()[payload['language']],
+    prompt: payload['prompt'] as String? ?? '',
   );
 
   static TextBox _box(Row row) {
@@ -348,7 +355,8 @@ final class SqlPageRepository extends Store implements PageRepository {
     final high = row['pixels_high'] as int?;
     return PicturePiece(
       id: toId(row['id'])!,
-      pictureId: EntityId.parse(payload['picture']! as String),
+      // None yet for a spot on a template.
+      pictureId: toId(payload['picture']),
       // A picture that is missing still keeps the shape of its box.
       aspectRatio: wide != null && high != null && high > 0
           ? wide / high

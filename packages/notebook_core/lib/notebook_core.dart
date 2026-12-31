@@ -24,4 +24,6 @@ export 'src/page/placement.dart';
 export 'src/page/text_box.dart';
 export 'src/tag/tag.dart';
 export 'src/tag/tag_repository.dart';
+export 'src/template/built_in_templates.dart';
+export 'src/template/page_template.dart';
 export 'src/trash/trash_repository.dart';

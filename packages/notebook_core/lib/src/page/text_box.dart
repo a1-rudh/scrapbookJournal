@@ -58,6 +58,7 @@ final class BoxStyle {
     this.label = '',
     this.colour,
     this.language,
+    this.prompt = '',
   });
 
   final BoxLook look;
@@ -72,21 +73,36 @@ final class BoxStyle {
   /// changes, but only a code box uses it.
   final CodeLanguage? language;
 
+  /// What an empty box asks, from a template, or empty for the usual hint.
+  /// It isn't part of the writing.
+  final String prompt;
+
   BoxStyle withLook(BoxLook value) => _copy(look: value);
 
   BoxStyle withLabel(String value) => _copy(label: value.trim());
 
-  BoxStyle withColour(BoxColour? value) =>
-      BoxStyle(look: look, label: label, colour: value, language: language);
+  BoxStyle withColour(BoxColour? value) => BoxStyle(
+    look: look,
+    label: label,
+    colour: value,
+    language: language,
+    prompt: prompt,
+  );
 
-  BoxStyle withLanguage(CodeLanguage? value) =>
-      BoxStyle(look: look, label: label, colour: colour, language: value);
+  BoxStyle withLanguage(CodeLanguage? value) => BoxStyle(
+    look: look,
+    label: label,
+    colour: colour,
+    language: value,
+    prompt: prompt,
+  );
 
   BoxStyle _copy({BoxLook? look, String? label}) => BoxStyle(
     look: look ?? this.look,
     label: label ?? this.label,
     colour: colour,
     language: language,
+    prompt: prompt,
   );
 
   @override
@@ -95,16 +111,17 @@ final class BoxStyle {
       other.look == look &&
       other.label == label &&
       other.colour == colour &&
-      other.language == language;
+      other.language == language &&
+      other.prompt == prompt;
 
   @override
-  int get hashCode => Object.hash(look, label, colour, language);
+  int get hashCode => Object.hash(look, label, colour, language, prompt);
 }
 
 /// A box of writing on a scrapbook page, besides the entry's own writing.
 ///
-/// Its height is not stored: the box grows with its text, so
-/// [Placement.height] is 0.
+/// The box grows with its text, so [Placement.height] is only how tall it was
+/// when last shown on the whole page, or 0 if that isn't known.
 final class TextBox {
   const TextBox({
     required this.id,

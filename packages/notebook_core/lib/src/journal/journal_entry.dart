@@ -3,6 +3,21 @@ import '../page/cover.dart';
 import 'journal_date.dart';
 import 'mood.dart';
 
+/// Whether and where an entry asks for a mood. Mood belongs to the journal and
+/// to templates about wellbeing, not to goals or study notes (owner's choice).
+///
+/// The names are stored, so they must never change.
+enum MoodSpot {
+  /// Not at all.
+  none,
+
+  /// In the tools beside the page.
+  tools,
+
+  /// On the page as well, above the writing.
+  page,
+}
+
 /// One journal entry. Any number of entries can share a [date] (PN-JRN-002).
 ///
 /// Like a notebook, an entry never changes in place. Methods such as
@@ -22,6 +37,7 @@ final class JournalEntry {
     this.tagIds = const {},
     this.postItNumber,
     this.cover,
+    this.moodSpot = MoodSpot.tools,
   });
 
   /// Makes a new entry with a new [id].
@@ -34,6 +50,7 @@ final class JournalEntry {
     JournalDate? date,
     EntityId? notebookId,
     int? postItNumber,
+    MoodSpot moodSpot = MoodSpot.tools,
     DateTime? now,
   }) {
     final moment = now ?? DateTime.now();
@@ -45,6 +62,7 @@ final class JournalEntry {
       createdAt: moment.toUtc(),
       notebookId: notebookId,
       postItNumber: postItNumber,
+      moodSpot: moodSpot,
     );
   }
 
@@ -77,6 +95,9 @@ final class JournalEntry {
 
   /// The picture on the entry's card, or null if it has none (PN-UI-018).
   final Cover? cover;
+
+  /// Set by the template the entry started from. It never changes.
+  final MoodSpot moodSpot;
 
   /// Changes the parts that are given and keeps the rest.
   JournalEntry edit({
@@ -138,6 +159,7 @@ final class JournalEntry {
     tagIds: tagIds ?? this.tagIds,
     postItNumber: postItNumber,
     cover: cover,
+    moodSpot: moodSpot,
   );
 
   /// Journal order: latest [date] first, then the newest entry first.

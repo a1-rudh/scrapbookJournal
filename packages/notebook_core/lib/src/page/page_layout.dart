@@ -272,6 +272,17 @@ final class PageLayout {
     );
   }
 
+  /// Remembers how tall the box with [id] is, or the writing if it is null.
+  PageLayout withHeight(EntityId? id, double height) {
+    if (id == null) return placeWriting(writing!.withHeight(height));
+    return _copy(
+      boxes: [
+        for (final box in boxes)
+          box.id == id ? box.place(box.placement.withHeight(height)) : box,
+      ],
+    );
+  }
+
   /// Moves or resizes the writing box.
   PageLayout placeWriting(Placement placement) => _copy(writing: placement);
 
