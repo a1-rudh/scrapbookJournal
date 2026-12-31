@@ -50,6 +50,8 @@ class TextBoxField extends StatelessWidget {
             ],
             fontSize: 14,
             height: 22 / 14,
+            // So that guitar tabs and other wide lines fit on a phone.
+            letterSpacing: 0,
             color: _codeText,
           )
         : base;
@@ -127,7 +129,11 @@ class TextBoxField extends StatelessWidget {
         child: field,
       ),
       BoxLook.plain => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+        // With a name or a colour it needs more room, or the handle in its
+        // corner covers the first letters.
+        padding: colour == null && style.label.isEmpty
+            ? const EdgeInsets.all(8)
+            : const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
         decoration: BoxDecoration(
           color: colour == null ? null : boxColour(colour, theme.brightness),
           borderRadius: BorderRadius.circular(6),

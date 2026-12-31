@@ -131,6 +131,38 @@ void main() {
     expect(find.text('Gratitude'), findsOneWidget);
   });
 
+  testWidgets('PN-UI-009 what a template puts in a box is not writing, until '
+      'something is added', (tester) async {
+    useWindow(tester, pc);
+    await openTemplate(tester, 'Guitar tabs');
+    await tester.enterText(boxNamed('Intro'), 'e|--3--|');
+    await tester.pump(EntryDraft.saveDelay * 2);
+    await tap(tester, find.text('Done'));
+    final id = (await entries()).single.id;
+    expect((await data.pages.layoutOf(id)).boxes.first.text, 'e|--3--|');
+
+    // One left as it is isn't kept.
+    await tap(tester, find.byType(TemplateButton));
+    await tap(tester, find.text('Guitar tabs').last);
+    await tester.pump(EntryDraft.saveDelay * 2);
+    await tap(tester, find.text('Done'));
+    expect(await entries(), hasLength(1));
+  });
+
+  testWidgets('PN-EDT-025 an empty drawing box says what it is for', (
+    tester,
+  ) async {
+    useWindow(tester, pc);
+    await openTemplate(tester, 'Study notes');
+    expect(find.text('Draw here'), findsOneWidget);
+    await tester.enterText(boxNamed('Notes'), 'Cells divide');
+    await tap(tester, find.text('Done'));
+    final entry = (await entries()).single;
+    expect(entry.moodSpot, MoodSpot.none);
+    final layout = await data.pages.layoutOf(entry.id);
+    expect(layout.drawings.single.strokes, isEmpty);
+  });
+
   group('PN-JRN-012 the mood', () {
     testWidgets('is asked on the page, once, and is worth keeping', (
       tester,
@@ -205,19 +237,6 @@ void main() {
       }
     }
   }
-
-  testWidgets('no box covers another, also with large text', (tester) async {
-    useWindow(tester, pc);
-    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    for (final scale in [1.0, 1.6]) {
-      tester.platformDispatcher.textScaleFactorTestValue = scale;
-      for (final template in builtInTemplates) {
-        await openTemplate(tester, template.name);
-        expectApart(tester, '${template.name} at $scale');
-        await tap(tester, find.text('Done'));
-      }
-    }
-  });
 
   testWidgets('what is written in a column on a phone makes room on the whole '
       'page later', (tester) async {

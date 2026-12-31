@@ -120,6 +120,10 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
                 color: DrawingCanvas.paper,
                 child: Stack(
                   children: [
+                    if (drawing.strokes.isEmpty &&
+                        drawing.labels.isEmpty &&
+                        live == null)
+                      const Positioned.fill(child: _EmptyHint()),
                     // Kept apart from the line being drawn, so that a full
                     // drawing isn't painted again at every movement.
                     Positioned.fill(
@@ -340,6 +344,30 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
       ]),
     );
   }
+}
+
+/// Says what an empty box is for. It isn't part of the drawing.
+class _EmptyHint extends StatelessWidget {
+  const _EmptyHint();
+
+  @override
+  Widget build(BuildContext context) => const Center(
+    // Shrinks rather than overflows when the box is made small.
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 8,
+        children: [
+          Icon(Icons.draw_outlined, color: _colour, size: 28),
+          Text('Draw here', style: TextStyle(color: _colour, fontSize: 24)),
+        ],
+      ),
+    ),
+  );
+
+  // Large, because a phone shrinks the whole box. The paper is light in dark mode too.
+  static const _colour = Color(0xFF6B6B6B);
 }
 
 /// Asks for a label's text. Returns the new text, empty to remove the label,

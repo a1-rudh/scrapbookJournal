@@ -116,7 +116,13 @@ class EntryDraft extends ChangeNotifier {
       _layout.drawings.every(
         (drawing) => drawing.strokes.isEmpty && drawing.labels.isEmpty,
       ) &&
-      _layout.boxes.every((box) => box.text.trim().isEmpty);
+      _layout.boxes.every(
+        (box) => box.text.trim().isEmpty || box.text == _startTextOf(box.id),
+      );
+
+  /// What the template put in the box with [id], if anything.
+  String? _startTextOf(EntityId id) =>
+      _startLayout.boxes.where((box) => box.id == id).firstOrNull?.text;
 
   /// Whether anything is different from what was last saved.
   bool get isChanged =>
@@ -223,6 +229,13 @@ class EntryDraft extends ChangeNotifier {
 
   /// Whether the layout has been read, so that the page can be shown.
   bool get hasLoadedLayout => _hasLoadedLayout || _stored == null;
+
+  /// Takes a [value] in which boxes moved by themselves, to make room. On a
+  /// page still as its template gave it, that isn't the owner's change.
+  void makeRoom(PageLayout value) {
+    if (_stored == null && _layout == _startLayout) _startLayout = value;
+    layout = value;
+  }
 
   /// Puts [picture] on the page, below everything else, and returns its
   /// piece. [textBottom] is how far down the writing reaches now, in page
