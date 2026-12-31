@@ -29,7 +29,7 @@ The owner approved this plan on 2026-12-13.
 | 5 | Collections, a home page of three shelves, and dragging notebook cards into your own order | Done |
 | 6 | Speed and memory tests again, and a fix for the freeze when jumping to the newest entry | Done |
 
-## After P2: scrapbook pages (now)
+## After P2: scrapbook pages (done)
 
 An entry starts as plain writing. Adding a picture or a drawing turns it into a
 scrapbook page, where the writing, pictures and drawings are boxes to drag,
@@ -41,7 +41,7 @@ resize and overlap.
 | 1b | **Text boxes:** several writing boxes on a page, each moved and resized like pictures, so text is never hidden under a picture. Add one with a button or by double-tapping an empty spot. Each box has a look (lined paper, plain, code or sticky note) and an optional name at the top. Pictures can also be **rotated**. Also box colours and code coloured by language (see below). **Done** (PR #13, 2026-12-27). |
 | 2 | A reading view on the phone: the boxes in one readable column. A button shows the whole page, and you can zoom. The column follows the order things were added, and you can write in it; arranging happens on the whole page. **Done** (PR #14, 2026-12-27); tablets open the whole page first. |
 | 3 | **Drawing boxes** for a stylus: pen, highlighter, eraser, any colour, three thicknesses, pressure, Undo and Redo, and text labels in the drawing. **Done** (PR #16, 2026-12-27). |
-| 4 | Cover pictures for notebooks and journal tiles, from the device: a trip photo, or an equation or Newton's face for a calculus notebook (PN-UI-018). Also from a picture on the entry's page, and you choose which part shows. **In progress** on branch `s4-covers`. |
+| 4 | Cover pictures for notebooks and journal tiles, from the device: a trip photo, or an equation or Newton's face for a calculus notebook (PN-UI-018). Also from a picture on the entry's page, and you choose which part shows. **Done** (PR #17). |
 
 ### Scope added during the stage
 
@@ -69,8 +69,8 @@ belongs now or in a later phase.
 
 | Phase | What you get |
 |---|---|
-| P3 | Longer documents with pages, the block system, and **templates** |
-| P4 | Headings, lists and tables; an endless canvas; **diagrams** whose lines stay joined when you move things (PN-EDT-018). May run into P5. |
+| P3 (now) | **Templates**, then longer documents with pages (plan below) |
+| P4 | The new editor, which stores each paragraph separately (moved from P3 on 2026-12-31) and should end the stutter in long entries; headings, lists and tables; an endless canvas; **diagrams** whose lines stay joined when you move things (PN-EDT-018). May run into P5. |
 | P5 | Goals, activities, ideas, learning, projects and people |
 | P6 | Password, encryption and recovery |
 | P7 | Search and older versions of entries. Backups came early, in P2. |
@@ -122,12 +122,18 @@ owner's devices and in their backup files. The phase covers the rest:
 
 ## Templates (P3)
 
-Before building them, hold a planning session with the owner to choose the
-templates and what each contains (PN-UI-009). Ideas so far:
+Planned with the owner on 2026-12-31 (PN-UI-009). A template is a page that
+opens with named boxes, each asking something. The entry is an ordinary one
+from then on. Similar uses share a template.
 
-- **About wellbeing, with a mood:** Gratitude, and "How am I doing?".
-- **Without a mood:** goal setting or a goal journal, finance tracking, and an
-  inventor's notebook.
+| Step | What you get |
+|---|---|
+| 1 | Choosing a template, and the first four, which ask for a mood on the page: **Gratitude** and **Weekly look-back** (the owner's top priorities), How am I doing?, and Dear diary. **In progress** on branch `p3-templates`. |
+| 2 | The others, without a mood: daily and weekly progress; goal; study notes, one template for lectures, textbooks, reference books and videos; notes on a non-fiction book; inventor's notebook; experiment journal; story, play and script writing for people who have never done it; trip journal; and guitar tabs last. |
+| 3 | Saving your own page as a template |
+| 4 | Documents: one long piece of writing with several pages, in a notebook next to its entries. One page shows at a time, like a book, with small page pictures to jump around. |
+
+Finance tracking waits for tables (P4).
 
 ## Ideas without a place yet
 

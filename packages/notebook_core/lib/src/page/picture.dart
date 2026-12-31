@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import '../identity/entity_id.dart';
 import 'placement.dart';
 
@@ -26,7 +28,8 @@ final class Picture {
   double get aspectRatio => width / height;
 }
 
-/// One picture on a page: a box that can be moved, resized and stacked.
+/// One picture on a page: a box that can be moved, resized and stacked. On a
+/// page from a template it can also be a spot that waits for a picture.
 final class PicturePiece {
   const PicturePiece({
     required this.id,
@@ -35,10 +38,19 @@ final class PicturePiece {
     required this.placement,
   });
 
+  /// A place for a picture that isn't chosen yet.
+  PicturePiece.spot({required this.id, required this.placement})
+    : pictureId = null,
+      aspectRatio = placement.width / placement.height;
+
   /// The piece's own id. The same picture on another page is another piece
   /// with another id (PN-DAT-025, PN-DAT-027).
   final EntityId id;
-  final EntityId pictureId;
+
+  /// Null for a spot that waits for a picture.
+  final EntityId? pictureId;
+
+  bool get isSpot => pictureId == null;
 
   /// Width over height, so that resizing keeps the picture's shape.
   final double aspectRatio;
@@ -50,6 +62,29 @@ final class PicturePiece {
     aspectRatio: aspectRatio,
     placement: newPlacement,
   );
+
+  /// Puts [picture] in this spot, as large as fits, in its middle.
+  PicturePiece fill(Picture picture) {
+    final spot = placement;
+    var width = spot.width;
+    if (width / picture.aspectRatio > spot.height) {
+      width = max(Placement.minSize, spot.height * picture.aspectRatio);
+    }
+    final height = width / picture.aspectRatio;
+    return PicturePiece(
+      id: id,
+      pictureId: picture.id,
+      aspectRatio: picture.aspectRatio,
+      placement: Placement(
+        x: spot.x + (spot.width - width) / 2,
+        y: spot.y + max(0, (spot.height - height) / 2),
+        width: width,
+        height: height,
+        rotation: spot.rotation,
+        z: spot.z,
+      ),
+    );
+  }
 
   @override
   bool operator ==(Object other) =>

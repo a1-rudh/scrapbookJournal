@@ -37,6 +37,7 @@ const _steps = [
   _version4,
   _version5,
   _version6,
+  _version7,
 ];
 
 const _version1 = '''
@@ -193,4 +194,11 @@ ALTER TABLE notebooks ADD COLUMN cover_y REAL;
 ALTER TABLE entries ADD COLUMN cover TEXT;
 ALTER TABLE entries ADD COLUMN cover_x REAL;
 ALTER TABLE entries ADD COLUMN cover_y REAL;
+''';
+
+const _version7 = '''
+-- Whether and where an entry asks for a mood, from the template it started
+-- from (PN-UI-009). From this version on, a picture block can also have no
+-- picture yet: a spot on a template that waits for one.
+ALTER TABLE entries ADD COLUMN mood_spot TEXT NOT NULL DEFAULT 'tools';
 ''';

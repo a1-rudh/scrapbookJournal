@@ -14,14 +14,25 @@ import 'post_it.dart';
 /// The page and the tools beside it share one draft, so a change in one shows
 /// up in the other.
 class EntryDraft extends ChangeNotifier {
-  EntryDraft(this._data, {JournalEntry? entry, EntityId? notebookId})
-    : isNew = entry == null,
-      _stored = entry,
-      title = TextEditingController(text: entry?.title),
-      text = CodeTextController(text: entry?.text),
-      upTo = TextEditingController(text: entry?.upTo),
-      _startDate = entry?.date ?? JournalDate.fromDateTime(DateTime.now()),
-      _startNotebookId = entry?.notebookId ?? notebookId {
+  /// A new entry can start from a [template]. Until something is written in
+  /// it, it counts as blank.
+  EntryDraft(
+    this._data, {
+    JournalEntry? entry,
+    EntityId? notebookId,
+    PageTemplate? template,
+  }) : isNew = entry == null,
+       _startTitle = entry == null ? template?.name ?? '' : '',
+       moodSpot = entry?.moodSpot ?? template?.moodSpot ?? MoodSpot.tools,
+       _stored = entry,
+       title = TextEditingController(text: entry?.title ?? template?.name),
+       text = CodeTextController(text: entry?.text),
+       upTo = TextEditingController(text: entry?.upTo),
+       _startDate = entry?.date ?? JournalDate.fromDateTime(DateTime.now()),
+       _startNotebookId = entry?.notebookId ?? notebookId {
+    if (entry == null && template != null) {
+      _layout = _startLayout = template.newPage();
+    }
     title.addListener(_changed);
     text.addListener(_changed);
     upTo.addListener(_changed);
@@ -42,6 +53,13 @@ class EntryDraft extends ChangeNotifier {
   JournalEntry? _stored;
   final JournalDate _startDate;
   final EntityId? _startNotebookId;
+
+  /// The title and page the template gave a new entry.
+  final String _startTitle;
+  PageLayout _startLayout = PageLayout.plain;
+
+  /// Whether and where the entry asks for a mood.
+  final MoodSpot moodSpot;
 
   final TextEditingController title;
   final CodeTextController text;
@@ -89,10 +107,12 @@ class EntryDraft extends ChangeNotifier {
   /// An entry with nothing in it: no title, no writing, no pictures, no
   /// cover and no drawing.
   bool get isBlank =>
-      title.text.trim().isEmpty &&
+      (title.text.trim().isEmpty || title.text.trim() == _startTitle) &&
+      // Where the page asks for a mood, an answer is worth keeping.
+      (moodSpot != MoodSpot.page || _mood == null) &&
       text.text.trim().isEmpty &&
       _cover == null &&
-      _layout.pictures.isEmpty &&
+      _layout.pictures.every((piece) => piece.isSpot) &&
       _layout.drawings.every(
         (drawing) => drawing.strokes.isEmpty && drawing.labels.isEmpty,
       ) &&
@@ -100,7 +120,7 @@ class EntryDraft extends ChangeNotifier {
 
   /// Whether anything is different from what was last saved.
   bool get isChanged =>
-      title.text.trim() != (_stored?.title ?? '') ||
+      title.text.trim() != (_stored?.title ?? _startTitle) ||
       text.text != (_stored?.text ?? '') ||
       upTo.text.trim() != (_stored?.upTo ?? '') ||
       date != (_stored?.date ?? _startDate) ||
@@ -110,7 +130,7 @@ class EntryDraft extends ChangeNotifier {
       cover != _stored?.cover ||
       !setEquals(_tagIds, _stored?.tagIds ?? const {}) ||
       !setEquals(_collectionIds, _storedCollectionIds) ||
-      _layout != _storedLayout;
+      _layout != (_stored == null ? _startLayout : _storedLayout);
 
   /// An entry needs a title or some writing before it is saved.
   bool get needsSaving => isChanged && !isBlank;
@@ -212,6 +232,21 @@ class EntryDraft extends ChangeNotifier {
     return _layout.pictures.last;
   }
 
+  /// Puts [picture] in the spot with [spotId] that waited for one.
+  void fillSpot(EntityId spotId, Picture picture) {
+    final spot = _layout.pictures
+        .where((piece) => piece.id == spotId && piece.isSpot)
+        .firstOrNull;
+    if (spot != null) layout = _layout.updatePiece(spot.fill(picture));
+  }
+
+  /// Remembers how tall the box with [id] is, or the writing if it is null,
+  /// but only while there is something to save anyway: opening a page on
+  /// another device must not count as a change.
+  void noteHeight(EntityId? id, double height) {
+    if (needsSaving) layout = _layout.withHeight(id, height);
+  }
+
   /// Puts an empty text box on the page, below everything else, and returns
   /// it.
   TextBox addTextBox({required double textBottom}) {
@@ -298,7 +333,7 @@ class EntryDraft extends ChangeNotifier {
   }
 
   Future<void> _store() async {
-    final entry = (_stored ?? JournalEntry.create())
+    final entry = (_stored ?? JournalEntry.create(moodSpot: moodSpot))
         .edit(
           title: title.text.trim(),
           text: text.text,

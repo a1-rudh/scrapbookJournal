@@ -5,7 +5,8 @@ import 'package:notebook_core/notebook_core.dart';
 
 import '../pictures/picture_image.dart';
 
-/// A picture, framed like a print, decoded only at the size it is shown.
+/// A picture, framed like a print, decoded only at the size it is shown. A
+/// spot that waits for a picture asks for one.
 class PagePhoto extends StatelessWidget {
   const PagePhoto({
     required this.pages,
@@ -26,6 +27,8 @@ class PagePhoto extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final pictureId = piece.pictureId;
+    if (pictureId == null) return const _Spot();
     final device = MediaQuery.devicePixelRatioOf(context);
     final wanted = (pixelsWide * device / _step).ceil() * _step;
     final colors = Theme.of(context).colorScheme;
@@ -44,7 +47,7 @@ class PagePhoto extends StatelessWidget {
       ),
       child: Image(
         image: ResizeImage(
-          PictureImage(pages, piece.pictureId),
+          PictureImage(pages, pictureId),
           width: max(_step, wanted),
           policy: ResizeImagePolicy.fit,
         ),
@@ -58,6 +61,51 @@ class PagePhoto extends StatelessWidget {
               Icons.broken_image_outlined,
               color: colors.onSurfaceVariant,
               semanticLabel: 'Picture missing',
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A place on a template that waits for a picture.
+class _Spot extends StatelessWidget {
+  const _Spot();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Semantics(
+      button: true,
+      child: Container(
+        decoration: BoxDecoration(
+          color: colors.surfaceContainerLowest.withValues(alpha: 0.6),
+          border: Border.all(color: colors.outlineVariant, width: 2),
+          borderRadius: BorderRadius.circular(6),
+        ),
+        alignment: Alignment.center,
+        // Shrinks rather than overflows when the spot is made small.
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              spacing: 8,
+              children: [
+                Icon(
+                  Icons.add_photo_alternate_outlined,
+                  size: 32,
+                  color: colors.onSurfaceVariant,
+                ),
+                Text(
+                  'Add a picture',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+              ],
             ),
           ),
         ),

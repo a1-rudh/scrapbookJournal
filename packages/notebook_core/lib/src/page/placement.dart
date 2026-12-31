@@ -25,7 +25,9 @@ final class Placement {
   final double y;
   final double width;
 
-  /// For the writing, 0 means as tall as the writing needs.
+  /// Writing is always as tall as it needs to be. For writing, this is how
+  /// tall it was when last shown on the whole page, so that one that has grown
+  /// since can make room below it, or 0 if that isn't known.
   final double height;
 
   /// In degrees, clockwise, from 0 up to 360. The box turns around its
@@ -69,6 +71,8 @@ final class Placement {
   );
 
   Placement withZ(int value) => _copy(z: value);
+
+  Placement withHeight(double value) => _copy(height: value);
 
   /// How close to a quarter turn a rotation snaps to it.
   static const snapDegrees = 5.0;

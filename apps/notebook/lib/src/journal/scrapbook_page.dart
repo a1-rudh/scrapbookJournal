@@ -35,10 +35,14 @@ class ScrapbookPage extends StatefulWidget {
     required this.selected,
     required this.onSelect,
     required this.tools,
+    required this.onFillSpot,
     super.key,
   });
 
   final EntryDraft draft;
+
+  /// Chooses the picture for a spot that waits for one.
+  final ValueChanged<EntityId> onFillSpot;
 
   /// The pen, colours and Undo for drawing boxes.
   final DrawingTools tools;
@@ -106,13 +110,29 @@ class ScrapbookPageState extends State<ScrapbookPage> {
   final _heights = <EntityId?, double>{};
 
   void _laidOut(EntityId? id, double height) {
-    final old = _heights[id];
-    _heights[id] = height;
-    if (old == null || height <= old || _draft.isDisposed) return;
+    if (_draft.isDisposed) return;
     final placement = id == null
         ? _layout.writing
         : _layout.boxes.where((box) => box.id == id).firstOrNull?.placement;
     if (placement == null) return;
+    var old = _heights[id];
+    _heights[id] = height;
+    if (old == null && placement.height > 0) {
+      // Shown for the first time since it was opened. It may have been written
+      // in as a column on a phone meanwhile, where nothing makes room. Fonts
+      // differ a little between devices, so less than a line is no reason to
+      // move anything.
+      final grown = height - placement.height;
+      old = grown < _oneLine ? height : placement.height;
+    }
+    if (old != null && height > old) _makeRoom(placement, old, height);
+    if (height != placement.height) _draft.noteHeight(id, height);
+  }
+
+  /// Less than the height of a line of writing in any look.
+  static const _oneLine = 20.0;
+
+  void _makeRoom(Placement placement, double old, double height) {
     final layout = _layout.makeRoomBelow(
       left: placement.x,
       right: placement.x + placement.width,
@@ -667,16 +687,27 @@ class ScrapbookPageState extends State<ScrapbookPage> {
               Icons.flip_to_back,
               () => _draft.layout = _layout.sendToBack(piece.id),
             ),
-            (
-              'Use as cover',
-              Icons.wallpaper_outlined,
-              () => unawaited(_useAsCover(piece)),
-            ),
+            if (piece.pictureId case final pictureId?)
+              (
+                'Use as cover',
+                Icons.wallpaper_outlined,
+                () => unawaited(_useAsCover(pictureId)),
+              )
+            else
+              (
+                'Choose a picture',
+                Icons.add_photo_alternate_outlined,
+                () => widget.onFillSpot(piece.id),
+              ),
             ('Remove from page', Icons.delete_outline, () => _remove(piece)),
           ],
-          // Any touch or click chooses the picture and shows its handles.
+          // Any touch or click chooses the picture and shows its handles. On an
+          // empty spot it also asks for the picture.
           child: GestureDetector(
-            onTap: () => widget.onSelect(piece.id),
+            onTap: () {
+              widget.onSelect(piece.id);
+              if (piece.isSpot) widget.onFillSpot(piece.id);
+            },
             child: GestureDetector(
               // A finger drags the page instead, so that it can scroll.
               supportedDevices: const {PointerDeviceKind.mouse},
@@ -696,12 +727,12 @@ class ScrapbookPageState extends State<ScrapbookPage> {
   }
 
   /// Puts a picture on the entry's card, after it is positioned (PN-UI-018).
-  Future<void> _useAsCover(PicturePiece piece) async {
+  Future<void> _useAsCover(EntityId pictureId) async {
     final chosen = await askForEntryCover(
       context,
       _draft.data,
       current: _draft.cover,
-      picture: piece.pictureId,
+      picture: pictureId,
     );
     if (chosen != null && !_draft.isDisposed) _draft.cover = chosen.cover;
   }
