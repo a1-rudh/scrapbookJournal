@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/app_data.dart';
 import '../shell/empty_page.dart';
 import '../shell/page_header.dart';
+import '../templates/template_picker.dart';
 import 'entry_editor_page.dart';
 import 'entry_list.dart';
 
@@ -32,6 +33,7 @@ class _JournalPageState extends State<JournalPage> {
           selected: _showAll,
           onSelected: (showAll) => setState(() => _showAll = showAll),
         ),
+        TemplateButton(data: widget.data),
         FilledButton.icon(
           onPressed: () => openEntryEditor(context, widget.data),
           icon: const Icon(Icons.add),

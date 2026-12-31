@@ -88,7 +88,7 @@ void main() {
       final piece = layout.pictures.single;
       expect(piece.aspectRatio, 2);
       expect(
-        await data.pages.pictureBytes(piece.pictureId),
+        await data.pages.pictureBytes(piece.pictureId!),
         testPicture,
         reason: 'the picture is kept exactly as it was (PN-DAT-020)',
       );

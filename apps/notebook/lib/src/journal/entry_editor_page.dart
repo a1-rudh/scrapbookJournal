@@ -17,23 +17,30 @@ import 'drawing_tools.dart';
 import 'entry_draft.dart';
 import 'entry_tools.dart';
 import 'mood_look.dart';
+import 'mood_picker.dart';
 import 'reading_column.dart';
 import 'scrapbook_page.dart';
 import 'text_box_field.dart';
 
 /// Opens [entry] for editing, or a new entry if [entry] is null.
 ///
-/// A new entry starts in the notebook with [notebookId], if one is given.
+/// A new entry starts in the notebook with [notebookId] and looks like
+/// [template], if they are given.
 Future<void> openEntryEditor(
   BuildContext context,
   AppData data, {
   JournalEntry? entry,
   EntityId? notebookId,
+  PageTemplate? template,
 }) => Navigator.push(
   context,
   MaterialPageRoute<void>(
-    builder: (_) =>
-        EntryEditorPage(data: data, entry: entry, notebookId: notebookId),
+    builder: (_) => EntryEditorPage(
+      data: data,
+      entry: entry,
+      notebookId: notebookId,
+      template: template,
+    ),
   ),
 );
 
@@ -47,12 +54,14 @@ class EntryEditorPage extends StatefulWidget {
     required this.data,
     this.entry,
     this.notebookId,
+    this.template,
     super.key,
   });
 
   final AppData data;
   final JournalEntry? entry;
   final EntityId? notebookId;
+  final PageTemplate? template;
 
   @override
   State<EntryEditorPage> createState() => _EntryEditorPageState();
@@ -66,6 +75,7 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
     widget.data,
     entry: widget.entry,
     notebookId: widget.notebookId,
+    template: widget.template,
   );
 
   /// The pen, colours and Undo for drawing boxes.
@@ -176,8 +186,8 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
   }
 
   /// Lets the user choose a picture and puts it on the page, below
-  /// everything else.
-  Future<void> _addPicture() async {
+  /// everything else, or in the spot with [spotId] that waits for one.
+  Future<void> _addPicture({EntityId? spotId}) async {
     final files = widget.data.pictureFiles;
     if (files == null) return;
     final messenger = ScaffoldMessenger.of(context);
@@ -189,6 +199,10 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
       if (chosen == null || !mounted) return;
       final picture = await keepPicture(widget.data.pages, chosen);
       if (!mounted || _draft.isDisposed) return;
+      if (spotId != null) {
+        _draft.fillSpot(spotId, picture);
+        return;
+      }
       final piece = _draft.addPicture(picture, textBottom: _textBottom());
       setState(() => _selected = piece.id);
     } on Exception catch (error) {
@@ -477,6 +491,14 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
               if (!hasSideTools) _toolsButton(context),
               _titleField(context),
               const SizedBox(height: 16),
+              if (_draft.moodSpot == MoodSpot.page) ...[
+                Text(
+                  'How do I feel?',
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                MoodPicker(draft: _draft),
+                const SizedBox(height: 16),
+              ],
               if (isScrapbook && asColumn)
                 ReadingColumn(
                   key: _columnKey,
@@ -485,6 +507,7 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
                   selected: _selected,
                   onSelect: (id) => setState(() => _selected = id),
                   tools: _tools,
+                  onFillSpot: (id) => unawaited(_addPicture(spotId: id)),
                 )
               else if (isScrapbook)
                 ScrapbookPage(
@@ -498,6 +521,7 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
                   selected: _selected,
                   onSelect: (id) => setState(() => _selected = id),
                   tools: _tools,
+                  onFillSpot: (id) => unawaited(_addPicture(spotId: id)),
                 )
               else
                 _textField(context),
@@ -550,7 +574,8 @@ class _EntryEditorPageState extends State<EntryEditorPage> {
     key: _writingKey,
     controller: _draft.text,
     style: style,
-    autofocus: _draft.isNew,
+    // On a template, the keyboard would hide what there is to fill in.
+    autofocus: _draft.isNew && widget.template == null,
     minLines: minLines,
   );
 }

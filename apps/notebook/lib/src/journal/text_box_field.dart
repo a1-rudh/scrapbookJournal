@@ -78,7 +78,9 @@ class TextBoxField extends StatelessWidget {
       enableSuggestions: !isCode,
       cursorColor: isCode ? _codeText : null,
       decoration: InputDecoration.collapsed(
-        hintText: isCode ? 'Code here...' : 'Write here...',
+        hintText: style.prompt.isNotEmpty
+            ? style.prompt
+            : (isCode ? 'Code here...' : 'Write here...'),
         hintStyle: isCode
             ? textStyle.copyWith(color: _codeText.withValues(alpha: 0.4))
             : null,

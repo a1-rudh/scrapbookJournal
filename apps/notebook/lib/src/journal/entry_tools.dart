@@ -6,7 +6,7 @@ import '../covers/cover_dialog.dart';
 import '../covers/cover_picture.dart';
 import 'date_text.dart';
 import 'entry_draft.dart';
-import 'mood_look.dart';
+import 'mood_picker.dart';
 
 /// What the entry is about: its date, notebook, mood, tags and what the user
 /// was up to.
@@ -41,8 +41,11 @@ class AboutEntryTools extends StatelessWidget {
         ),
         const _Heading('Notebook'),
         _notebookList(),
-        const _Heading('Mood'),
-        _moods(context),
+        // Some templates ask on the page itself, and some not at all.
+        if (draft.moodSpot == MoodSpot.tools) ...[
+          const _Heading('Mood'),
+          MoodPicker(draft: draft),
+        ],
         const _Heading('Up to'),
         _upTo(context),
         const _Heading('Tags'),
@@ -166,43 +169,6 @@ class AboutEntryTools extends StatelessWidget {
       helperMaxLines: 2,
     ),
   );
-
-  /// One emoji for each mood. Pressing the chosen one again removes it.
-  Widget _moods(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Wrap(
-          children: [
-            for (final mood in Mood.values)
-              IconButton(
-                isSelected: draft.mood == mood,
-                tooltip: mood.label,
-                // The tooltip already says which mood it is.
-                icon: ExcludeSemantics(
-                  child: Text(mood.emoji, style: const TextStyle(fontSize: 22)),
-                ),
-                style: draft.mood == mood
-                    ? IconButton.styleFrom(
-                        backgroundColor: colors.primaryContainer,
-                        foregroundColor: colors.onPrimaryContainer,
-                      )
-                    : null,
-                onPressed: () => draft.mood = draft.mood == mood ? null : mood,
-              ),
-          ],
-        ),
-        Text(
-          draft.mood?.label ?? 'Optional',
-          style: theme.textTheme.bodySmall?.copyWith(
-            color: colors.onSurfaceVariant,
-          ),
-        ),
-      ],
-    );
-  }
 }
 
 /// The entry's tags, and a place to add more.

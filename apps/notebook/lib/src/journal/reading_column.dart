@@ -24,10 +24,14 @@ class ReadingColumn extends StatefulWidget {
     required this.selected,
     required this.onSelect,
     required this.tools,
+    required this.onFillSpot,
     super.key,
   });
 
   final ValueChanged<EntityId?> onSelect;
+
+  /// Chooses the picture for a spot that waits for one.
+  final ValueChanged<EntityId> onFillSpot;
 
   /// The pen, colours and Undo for drawing boxes.
   final DrawingTools tools;
@@ -212,10 +216,13 @@ class ReadingColumnState extends State<ReadingColumn> {
             child: SizedBox(
               width: width,
               height: placement.height * scale,
-              child: PagePhoto(
-                pages: widget.draft.data.pages,
-                piece: piece,
-                pixelsWide: width,
+              child: GestureDetector(
+                onTap: piece.isSpot ? () => widget.onFillSpot(piece.id) : null,
+                child: PagePhoto(
+                  pages: widget.draft.data.pages,
+                  piece: piece,
+                  pixelsWide: width,
+                ),
               ),
             ),
           ),

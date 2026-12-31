@@ -6,6 +6,7 @@ import '../journal/entry_editor_page.dart';
 import '../journal/entry_list.dart';
 import '../shell/empty_page.dart';
 import '../shell/page_header.dart';
+import '../templates/template_picker.dart';
 
 /// An open notebook: the journal entries in it.
 class NotebookPage extends StatelessWidget {
@@ -26,13 +27,15 @@ class NotebookPage extends StatelessWidget {
           title: notebook.name,
           actions: [
             // An archived notebook can be read, but not added to.
-            if (!notebook.isArchived)
+            if (!notebook.isArchived) ...[
+              TemplateButton(data: data, notebookId: notebook.id),
               FilledButton.icon(
                 onPressed: () =>
                     openEntryEditor(context, data, notebookId: notebook.id),
                 icon: const Icon(Icons.add),
                 label: const Text('New entry'),
               ),
+            ],
           ],
         ),
         empty: EmptyPage(
