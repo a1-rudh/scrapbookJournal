@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:notebook/src/data/in_memory_collection_repository.dart';
+import 'package:notebook/src/data/in_memory_document_repository.dart';
 import 'package:notebook/src/data/in_memory_journal_repository.dart';
 import 'package:notebook/src/data/in_memory_notebook_repository.dart';
 import 'package:notebook/src/data/in_memory_template_repository.dart';
@@ -24,6 +25,7 @@ void main() {
     trash = InMemoryTrashRepository(
       notebooks,
       journal,
+      InMemoryDocumentRepository(),
       collections,
       InMemoryTemplateRepository(),
     );

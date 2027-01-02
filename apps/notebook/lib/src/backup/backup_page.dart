@@ -177,10 +177,11 @@ class _BackupPageState extends State<BackupPage> {
           scrollable: true,
           content: Text(
             'The backup is complete. It holds '
-            '${_count(contents.entries, 'entry', 'entries')} and '
-            '${_count(contents.notebooks, 'notebook', 'notebooks')}.\n\n'
-            'Everything on this device stays. If an entry is in both, the '
-            'one changed last is kept.',
+            '${_count(contents.entries, 'entry', 'entries')}'
+            '${contents.documents == 0 ? '' : ', ${_count(contents.documents, 'document', 'documents')}'}'
+            ' and ${_count(contents.notebooks, 'notebook', 'notebooks')}.\n\n'
+            'Everything on this device stays. If an entry or a page is in '
+            'both, the one changed last is kept.',
           ),
           actions: [
             TextButton(
@@ -204,6 +205,8 @@ class _BackupPageState extends State<BackupPage> {
         '${_count(result.updatedEntries, 'entry', 'entries')} updated',
       if (result.addedNotebooks > 0)
         '${_count(result.addedNotebooks, 'notebook', 'notebooks')} added',
+      if (result.addedDocuments > 0)
+        '${_count(result.addedDocuments, 'document', 'documents')} added',
     ];
     return parts.isEmpty
         ? 'Your notes already had every entry in this backup.'

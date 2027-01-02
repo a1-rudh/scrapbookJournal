@@ -73,6 +73,7 @@ Future<AppData> _openData() async {
   return AppData(
     notebooks: SqlNotebookRepository(vault.database),
     journal: SqlJournalRepository(vault.database),
+    documents: SqlDocumentRepository(vault.database),
     tags: SqlTagRepository(vault.database),
     collections: SqlCollectionRepository(vault.database),
     trash: SqlTrashRepository(vault.database),

@@ -8,6 +8,8 @@ import '../collections/collection_picker.dart';
 import '../collections/collections_page.dart';
 import '../covers/cover_dialog.dart';
 import '../data/app_data.dart';
+import '../documents/document_actions.dart';
+import '../documents/document_shelf.dart';
 import '../journal/entry_editor_page.dart';
 import '../shell/empty_page.dart';
 import '../shell/page_header.dart';
@@ -21,9 +23,10 @@ import 'notebook_card.dart';
 import 'notebook_name_dialog.dart';
 import 'shelves.dart';
 
-/// The home page, as three shelves (PN-UI-001, owner's choice of
-/// 2026-12-25): the newest journal entries in no notebook or collection, the
-/// recent collections, and the notebooks. Or the archived notebooks.
+/// The home page, as shelves (PN-UI-001, owner's choices of 2026-12-25 and
+/// 2027-01-01): the newest journal entries in no notebook or collection, the
+/// documents in no notebook, the recent collections, and the notebooks. Or the
+/// archived notebooks.
 class DashboardPage extends StatefulWidget {
   const DashboardPage({required this.data, this.onSeeJournal, super.key});
 
@@ -159,14 +162,17 @@ class _DashboardPageState extends State<DashboardPage> {
 
   List<Widget> _shelves() {
     final entries = _controller.looseEntries;
+    final documents = _controller.looseDocuments;
     final collections = _controller.recentCollections;
     final notebooks = _controller.shelf;
     if (_controller.isLoaded &&
         entries.isEmpty &&
+        documents.isEmpty &&
         collections.isEmpty &&
         _controller.active.isEmpty) {
       return [
         _padded(TrashReminder(data: widget.data)),
+        _padded(_documentsHeading()),
         _padded(_collectionsHeading(hasAny: false)),
         const SliverFillRemaining(
           hasScrollBody: false,
@@ -221,6 +227,9 @@ class _DashboardPageState extends State<DashboardPage> {
           ),
         ),
       ],
+      _padded(_documentsHeading()),
+      if (documents.isNotEmpty)
+        _padded(DocumentShelf(data: widget.data, documents: documents)),
       _padded(_collectionsHeading(hasAny: collections.isNotEmpty)),
       if (collections.isNotEmpty)
         _padded(
@@ -254,6 +263,17 @@ class _DashboardPageState extends State<DashboardPage> {
       const SliverToBoxAdapter(child: SizedBox(height: 96)),
     ];
   }
+
+  Widget _documentsHeading() => ShelfHeading(
+    title: 'Documents',
+    actions: [
+      TextButton.icon(
+        onPressed: () => unawaited(startDocument(context, widget.data)),
+        icon: const Icon(Icons.add),
+        label: const Text('New document'),
+      ),
+    ],
+  );
 
   Widget _collectionsHeading({required bool hasAny}) => ShelfHeading(
     title: 'Recent collections',

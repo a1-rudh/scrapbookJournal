@@ -7,7 +7,7 @@ the next session, in any tool, can pick up without the previous chat.
 The project was set up in a claude.ai chat that can't be moved into VS Code.
 Everything that chat decided is recorded here and in `docs/`.
 
-_Last updated: 2027-01-01 (P3 step 3, own templates)_
+_Last updated: 2027-01-02 (P3 step 4, documents, built)_
 
 ## Current phase
 
@@ -20,9 +20,9 @@ _Last updated: 2027-01-01 (P3 step 3, own templates)_
   (reading view) is done, merged in PRs #14 and #15. Step 3 (drawing boxes)
   is done, merged in PR #16. Step 4 (cover pictures) is done, merged in
   PR #17. The stage is complete.
-- **P3 (templates, then documents):** planned on 2026-12-31. Steps 1 and 2
-  are done, merged in PRs #18 and #19; step 3 is built on branch
-  `p3-own-templates`. The plan is in `docs/roadmap.md`, under Templates.
+- **P3 (templates, then documents):** planned on 2026-12-31. Steps 1 to 3
+  are done, merged in PRs #18 to #20. Step 4 (documents) is built on
+  branch `p3-documents`. The plan is in `docs/roadmap.md`, under Templates.
 - **ADR-0002 (Flutter) is Accepted (provisional).** ADRs 0001, 0003 to
   0006 and 0008 are **Accepted**. ADR-0007 (passwords) is still **Proposed**, apart from how
   the key is kept until P6. ADR-0009 (pictures in the database) is
@@ -70,9 +70,10 @@ Owner's choices for P1:
 
 ## Next step
 
-**P3 step 3 (your own templates)** is built on branch `p3-own-templates`, for
-the owner to try and then merge. Then step 4: documents. The owner hasn't said
-yet what they would change in the templates that come with the app.
+**P3 step 4 (documents)** is built on branch `p3-documents`; the owner hasn't
+tried it yet. It is the last step of P3. After it is merged, plan P4 with the
+owner. They haven't said yet what they would change in the templates that come
+with the app.
 
 P3 (owner's choices of 2026-12-31):
 
@@ -99,6 +100,50 @@ P3 step 1, how it works:
   something else to save. Boxes from before this version have no height noted
   until they are next edited on the whole page.
 - Cards still show only the first box of a page, which matters more now.
+
+P3 step 4 (owner's choices of 2027-01-01):
+
+- A document's page grows as you write, like a scrapbook page: text boxes,
+  pictures and drawings anywhere. The owner decides when to start a new page.
+- One page shows at a time, with a list of small page pictures to jump around.
+- In a notebook, documents have their own row of cards at the top, above the
+  dated entries.
+- A document can be in no notebook. It then shows on a shelf of its own on the
+  home page, where one can also be started, and can be moved into a notebook
+  later.
+
+How it works:
+
+- "New document" is on the home page's Documents shelf and in a notebook, next
+  to "New entry". A document's ⋮ menu renames it, moves it to a notebook or to
+  the trash.
+- Wide windows show the small page pictures on the left. Elsewhere a bar at the
+  bottom turns the pages and opens the pictures. Ctrl+Page Up and Ctrl+Page
+  Down turn pages too. Pages are dragged into another order (with a finger,
+  hold first), or moved with Move earlier and Move later.
+- "Add page" puts an empty page after the open one. Unlike a new entry, an
+  empty page is kept.
+- A page can go to the trash on its own, or to another document, where it
+  becomes the last page. It keeps its id.
+- Deleting a notebook asks about its documents too.
+- Code: `document/` in core, `sql_document_repository.dart`, and
+  `lib/src/documents/` in the app. `PageDraft` and `PageEditing`
+  (`lib/src/journal/`) hold what the page of an entry and of a document share:
+  add a new kind of box there, not in the entry editor.
+- Schema version 9 adds `documents` and `document_pages`. In a backup, each page
+  is a thing of its own, so pages written on two devices are both kept. If a
+  document was deleted for good on one device and a page of it was written in
+  later on the other, the document stays with that page.
+- The agent chose these details; the owner may want them changed.
+- Not there yet: documents in collections (PN-DAT-008), a page saved as a
+  template or started from one, a cover for a document, and opening at the page
+  that was open last.
+- Opening a very large document hasn't been measured (PN-PER-005).
+
+The Windows check of `f8d0252` failed once in the storage tests. Both later
+runs of the same code passed. A slow GitHub computer is the likely cause, not
+proven, so the storage tests now have 2 minutes each (`dart_test.yaml`).
+The checks have passed since.
 
 P3 step 3, how it works:
 
@@ -278,7 +323,7 @@ once it is done. The exit plan and a pendrive kit with setup programs are in
 
 Step 5 (owner's choices of 2026-12-25):
 
-- The home page has three shelves (PN-UI-017): the 10 newest journal entries
+- The home page has shelves (PN-UI-017; documents came on 2027-01-01): the 10 newest journal entries
   in no notebook and no collection ("See all" opens the Journal), the
   collections opened or changed most recently, and the notebooks. A notebook
   in a collection leaves the bottom shelf unless it is pinned.
@@ -345,7 +390,8 @@ wellbeing, not to goal setting or other notebooks (`MoodSpot`).
 
 Every page shares one `AppData`, which holds the repositories. Save through it
 so that all open pages refresh. `EntryDraft` holds an entry while it is being
-written, and the page and its side tools share it. New tools for the writing
+written, and the page and its side tools share it. It is a `PageDraft`, like
+the `DocumentPageDraft` of a document's page. New tools for the writing
 page go in `entry_tools.dart`.
 
 The five mood names (Great, Good, Okay, Low, Rough) are stored, so they can't

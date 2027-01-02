@@ -73,7 +73,7 @@ abstract base class Store {
     );
   }
 
-  /// Keeps [text] as the writing on the page of the entry or template with
+  /// Keeps [text] as the writing on the page of the entry or other thing with
   /// [ownerId], and makes the page if there is none. Call it in [change].
   void saveText(String ownerId, String text) {
     final payload = jsonEncode({'text': text});
@@ -111,7 +111,7 @@ abstract base class Store {
     noteChange(blockId);
   }
 
-  /// Deletes the page of the entry or template with [ownerId], with all that
+  /// Deletes the page of the entry or other thing with [ownerId], with all that
   /// is on it. Call it in [change].
   void deletePage(String ownerId) {
     final parts = [

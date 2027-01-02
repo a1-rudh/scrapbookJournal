@@ -24,6 +24,7 @@ void main() {
     final data = AppData(
       notebooks: memory.notebooks,
       journal: memory.journal,
+      documents: memory.documents,
       tags: memory.tags,
       collections: memory.collections,
       trash: memory.trash,
@@ -57,6 +58,12 @@ void main() {
 
     await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
+    // The shelves above it fill a screen this small.
+    await tester.scrollUntilVisible(
+      find.text('Your notebooks will appear here'),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Your notebooks will appear here'), findsOneWidget);
   });
 

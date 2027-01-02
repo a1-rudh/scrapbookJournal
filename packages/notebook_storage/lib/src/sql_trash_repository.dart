@@ -2,6 +2,7 @@ import 'package:notebook_core/notebook_core.dart';
 import 'package:sqlite3/sqlite3.dart';
 
 import 'sql_collection_repository.dart';
+import 'sql_document_repository.dart';
 import 'sql_journal_repository.dart';
 import 'sql_notebook_repository.dart';
 import 'sql_template_repository.dart';
@@ -14,15 +15,19 @@ final class SqlTrashRepository extends Store implements TrashRepository {
   SqlTrashRepository(super.database)
     : _notebooks = SqlNotebookRepository(database),
       _journal = SqlJournalRepository(database),
+      _documents = SqlDocumentRepository(database),
       _collections = SqlCollectionRepository(database),
       _templates = SqlTemplateRepository(database);
 
   final SqlNotebookRepository _notebooks;
   final SqlJournalRepository _journal;
+  final SqlDocumentRepository _documents;
   final SqlCollectionRepository _collections;
   final SqlTemplateRepository _templates;
 
-  static const _kinds = "('notebook', 'entry', 'collection', 'template')";
+  static const _kinds =
+      "('notebook', 'entry', 'document', 'document_page', 'collection', "
+      "'template')";
 
   static const _remindFact = 'trash_remind_at';
 
@@ -30,11 +35,18 @@ final class SqlTrashRepository extends Store implements TrashRepository {
   Future<List<TrashedItem>> list() async {
     final rows = read('''
       SELECT e.id, e.type, e.trashed_at,
-        (SELECT count(*) FROM entities w
-         WHERE w.trashed_with = e.id AND w.state = 'trashed') AS with_count
+        (SELECT count(*) FROM entities w WHERE w.trashed_with = e.id
+         AND w.state = 'trashed' AND w.type = 'entry') AS entry_count,
+        (SELECT count(*) FROM entities w WHERE w.trashed_with = e.id
+         AND w.state = 'trashed' AND w.type = 'document') AS document_count,
+        (SELECT count(*) FROM document_pages p JOIN entities x ON x.id = p.id
+         WHERE p.document_id = e.id AND x.state = 'active') AS page_count
       FROM entities e
       WHERE e.state = 'trashed' AND e.trashed_with IS NULL
         AND e.type IN $_kinds
+        AND NOT EXISTS (SELECT 1 FROM document_pages p
+          JOIN entities d ON d.id = p.document_id
+          WHERE p.id = e.id AND d.state <> 'active')
       ORDER BY e.trashed_at DESC, e.id''');
     return [for (final row in rows) ?await _item(row)];
   }
@@ -54,6 +66,24 @@ final class SqlTrashRepository extends Store implements TrashRepository {
           ? null
           : TrashedItem.template(template, trashedAt: at);
     }
+    if (row['type'] == 'document') {
+      final document = await _documents.find(id, includeTrashed: true);
+      return document == null
+          ? null
+          : TrashedItem.document(
+              document,
+              trashedAt: at,
+              pageCount: row['page_count'] as int,
+            );
+    }
+    if (row['type'] == 'document_page') {
+      final page = await _documents.findPage(id, includeTrashed: true);
+      if (page == null) return null;
+      final document = await _documents.find(page.documentId);
+      return document == null
+          ? null
+          : TrashedItem.page(page, document: document, trashedAt: at);
+    }
     if (row['type'] == 'notebook') {
       final notebook = await _notebooks.find(id, includeTrashed: true);
       return notebook == null
@@ -61,7 +91,8 @@ final class SqlTrashRepository extends Store implements TrashRepository {
           : TrashedItem.notebook(
               notebook,
               trashedAt: at,
-              entryCount: row['with_count'] as int,
+              entryCount: row['entry_count'] as int,
+              documentCount: row['document_count'] as int,
             );
     }
     final entry = await _journal.find(id, includeTrashed: true);
@@ -74,21 +105,39 @@ final class SqlTrashRepository extends Store implements TrashRepository {
   });
 
   @override
+  Future<void> trashDocument(EntityId id, {DateTime? now}) async => change(() {
+    // Its pages are only reached through it, so they go with it as they are
+    // (PN-DOC-013).
+    _trash('$id', _at(now), null);
+  });
+
+  @override
+  Future<void> trashPage(EntityId id, {DateTime? now}) async => change(() {
+    _trash('$id', _at(now), null);
+  });
+
+  @override
   Future<void> trashNotebook(
     EntityId id, {
     Set<EntityId> entries = const {},
+    Set<EntityId> documents = const {},
     DateTime? now,
   }) async => change(() {
     final notebook = '$id';
     final at = _at(now);
     if (!_trash(notebook, at, null)) return;
-    for (final entry in entries) {
-      // Only entries that are really in this notebook go with it.
-      final isInside = read(
-        'SELECT 1 FROM entries WHERE id = ? AND notebook_id = ?',
-        ['$entry', notebook],
-      ).isNotEmpty;
-      if (isInside) _trash('$entry', at, notebook);
+    for (final (table, ids) in [
+      ('entries', entries),
+      ('documents', documents),
+    ]) {
+      for (final each in ids) {
+        // Only what is really in this notebook goes with it.
+        final isInside = read(
+          'SELECT 1 FROM $table WHERE id = ? AND notebook_id = ?',
+          ['$each', notebook],
+        ).isNotEmpty;
+        if (isInside) _trash('$each', at, notebook);
+      }
     }
   });
 
@@ -123,7 +172,7 @@ final class SqlTrashRepository extends Store implements TrashRepository {
 
   @override
   Future<void> empty() async => change(() {
-    // Notebooks first, so that the entries that went with them go too.
+    // Notebooks first, so that what went with them goes too.
     final ids = read(
       "SELECT id FROM entities WHERE state = 'trashed' "
       "ORDER BY type = 'notebook' DESC, id",
@@ -191,6 +240,10 @@ final class SqlTrashRepository extends Store implements TrashRepository {
     ).firstOrNull?['type'];
     if (type == 'entry') {
       _purgeEntry(id);
+    } else if (type == 'document') {
+      _purgeDocument(id);
+    } else if (type == 'document_page') {
+      _purgePage(id);
     } else if (type == 'collection') {
       // What it held stays where it is (PN-DAT-010).
       write('DELETE FROM collection_items WHERE collection_id = ?', [id]);
@@ -203,14 +256,16 @@ final class SqlTrashRepository extends Store implements TrashRepository {
       _dropUnusedPictures();
     } else if (type == 'notebook') {
       _leaveCollections(id);
-      _wentWith(id).forEach(_purgeEntry);
-      // Its other entries stay, in no notebook.
-      final kept = read('SELECT id FROM entries WHERE notebook_id = ?', [id]);
-      write('UPDATE entries SET notebook_id = NULL WHERE notebook_id = ?', [
-        id,
-      ]);
-      for (final row in kept) {
-        noteChange(row['id'] as String);
+      _wentWith(id).forEach(_deleteForever);
+      // The other things in it stay, in no notebook.
+      for (final table in ['entries', 'documents']) {
+        final kept = read('SELECT id FROM $table WHERE notebook_id = ?', [id]);
+        write('UPDATE $table SET notebook_id = NULL WHERE notebook_id = ?', [
+          id,
+        ]);
+        for (final row in kept) {
+          noteChange(row['id'] as String);
+        }
       }
       write('DELETE FROM notebooks WHERE id = ?', [id]);
       _markPurged(id);
@@ -224,6 +279,27 @@ final class SqlTrashRepository extends Store implements TrashRepository {
     write('DELETE FROM entry_tags WHERE entry_id = ?', [id]);
     _leaveCollections(id);
     write('DELETE FROM entries WHERE id = ?', [id]);
+    _markPurged(id);
+    _dropUnusedPictures();
+  }
+
+  /// Deletes the document with all its pages, also those that were in the trash
+  /// on their own. Only their ids are kept.
+  void _purgeDocument(String id) {
+    for (final row in read(
+      'SELECT id FROM document_pages WHERE document_id = ?',
+      [id],
+    )) {
+      _purgePage(row['id'] as String);
+    }
+    write('DELETE FROM documents WHERE id = ?', [id]);
+    _markPurged(id);
+  }
+
+  /// Deletes a page of a document with all that is on it. Only its id is kept.
+  void _purgePage(String id) {
+    deletePage(id);
+    write('DELETE FROM document_pages WHERE id = ?', [id]);
     _markPurged(id);
     _dropUnusedPictures();
   }

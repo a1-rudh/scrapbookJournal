@@ -7,7 +7,7 @@ import 'package:notebook_core/notebook_core.dart';
 import 'box_controllers.dart';
 import 'drawing_canvas.dart';
 import 'drawing_tools.dart';
-import 'entry_draft.dart';
+import 'page_draft.dart';
 import 'page_photo.dart';
 import 'text_box_field.dart';
 
@@ -36,7 +36,7 @@ class ReadingColumn extends StatefulWidget {
   /// The pen, colours and Undo for drawing boxes.
   final DrawingTools tools;
 
-  final EntryDraft draft;
+  final PageDraft draft;
 
   /// The entry's own writing, in the given look.
   final Widget Function(BoxStyle style) writing;

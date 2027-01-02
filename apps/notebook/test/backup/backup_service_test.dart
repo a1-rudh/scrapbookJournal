@@ -73,7 +73,11 @@ void main() {
     expectNoCopiesLeft();
 
     expect(await service.choose(), isTrue);
-    expect(await service.check(password), (entries: 1, notebooks: 0));
+    expect(await service.check(password), (
+      entries: 1,
+      notebooks: 0,
+      documents: 0,
+    ));
     expect((await service.restore(password)).addedEntries, 0);
     await service.done();
     expectNoCopiesLeft();

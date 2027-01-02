@@ -8,12 +8,16 @@ class EmptyPage extends StatelessWidget {
     required this.icon,
     required this.title,
     required this.message,
+    this.action,
     super.key,
   });
 
   final IconData icon;
   final String title;
   final String message;
+
+  /// A button to put something there.
+  final Widget? action;
 
   @override
   Widget build(BuildContext context) {
@@ -44,6 +48,10 @@ class EmptyPage extends StatelessWidget {
                     color: colors.onSurfaceVariant,
                   ),
                 ),
+                if (action case final action?) ...[
+                  const SizedBox(height: 20),
+                  action,
+                ],
               ],
             ),
           ),

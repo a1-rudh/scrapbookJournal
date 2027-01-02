@@ -8,7 +8,7 @@ import 'package:notebook/src/dashboard/notebook_card.dart';
 import 'package:notebook/src/dashboard/shelves.dart';
 import 'package:notebook/src/data/app_data.dart';
 import 'package:notebook/src/journal/entry_card.dart';
-import 'package:notebook/src/journal/entry_draft.dart';
+import 'package:notebook/src/journal/page_draft.dart';
 import 'package:notebook/src/pictures/picture_files.dart';
 import 'package:notebook_core/notebook_core.dart';
 
@@ -249,7 +249,7 @@ void main() {
       await tapText(tester, 'Add a cover');
       await tapText(tester, 'Save');
       expect(find.text('Change cover'), findsOneWidget);
-      await tester.pump(EntryDraft.saveDelay);
+      await tester.pump(PageDraft.saveDelay);
       await settle(tester);
       final cover = (await saved()).cover;
       expect(cover, isNotNull);
@@ -296,6 +296,7 @@ void main() {
     final without = AppData(
       notebooks: data.notebooks,
       journal: data.journal,
+      documents: data.documents,
       tags: data.tags,
       collections: data.collections,
       trash: data.trash,

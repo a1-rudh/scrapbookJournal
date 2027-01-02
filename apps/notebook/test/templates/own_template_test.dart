@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:notebook/src/data/app_data.dart';
-import 'package:notebook/src/journal/entry_draft.dart';
+import 'package:notebook/src/journal/page_draft.dart';
 import 'package:notebook/src/journal/entry_editor_page.dart';
 import 'package:notebook/src/journal/text_box_field.dart';
 import 'package:notebook/src/templates/template_picker.dart';
@@ -118,7 +118,7 @@ void main() {
       await tap(tester, find.text('My day'));
       expect(find.text('Main writing'), findsOneWidget);
       expect(find.text('Box writing'), findsOneWidget);
-      await tester.pump(EntryDraft.saveDelay * 2);
+      await tester.pump(PageDraft.saveDelay * 2);
       await tap(tester, find.text('Done'));
       expect(await entries(), hasLength(1), reason: 'nothing was added');
 

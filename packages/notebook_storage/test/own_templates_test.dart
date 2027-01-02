@@ -215,12 +215,16 @@ void main() {
       await templates().save(next);
       await bring();
       expectSame((await templates(phone).list()).single, next);
+    });
 
-      // An older copy changes nothing.
-      final last = next.rename('Newest');
-      await templates(phone).save(last);
+    test('changes nothing with an older copy', () async {
+      final (template, _) = await full();
+      await templates().save(template);
       await bring();
-      expectSame((await templates(phone).list()).single, last);
+      final newer = template.rename('Newer');
+      await templates(phone).save(newer);
+      await bring();
+      expectSame((await templates(phone).list()).single, newer);
     });
 
     test('PN-DAT-036 passes on that one was deleted for good', () async {

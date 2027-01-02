@@ -87,22 +87,31 @@ Future<void> actOnNotebook(
   }
 }
 
-/// Asks which entries go with the notebook, then moves them to the trash
-/// (PN-DAT-009).
+/// Asks which entries and documents go with the notebook, then moves them to
+/// the trash (PN-DAT-009).
 Future<void> _trash(
   BuildContext context,
   AppData data,
   Notebook notebook,
 ) async {
   final entries = await data.entriesIn(notebook.id);
+  final documents = [
+    for (final summary in await data.documents.list(notebookId: notebook.id))
+      summary.document,
+  ];
   if (!context.mounted) return;
   final ticked = await askWhatToTrash(
     context,
     notebook: notebook,
     entries: entries,
+    documents: documents,
   );
   if (ticked == null || !context.mounted) return;
   final messenger = ScaffoldMessenger.of(context);
-  await data.trashNotebook(notebook.id, entries: ticked);
+  await data.trashNotebook(
+    notebook.id,
+    entries: ticked.entries,
+    documents: ticked.documents,
+  );
   showMovedToTrash(messenger, data, id: notebook.id, what: notebook.name);
 }

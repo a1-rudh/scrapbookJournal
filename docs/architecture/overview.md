@@ -110,7 +110,9 @@ Key rules, each traceable to the register:
   entity and no one-entry-per-day limit (PN-JRN-002…004).
 - **Lifecycle:** Active → Trashed → Purged (PN-HIS-010). Trashing a
   document trashes the pages it owns, and restoring brings them back
-  (PN-DOC-013, PN-DOC-014). Purge is an explicit user action (PN-HIS-012)
+  (PN-DOC-013, PN-DOC-014). Its pages keep their own state and can't be reached
+  while it is in the trash, so a page trashed earlier on its own stays there
+  when the document comes back. Purge is an explicit user action (PN-HIS-012)
   and may leave a minimal tombstone so references stay resolvable
   (PN-DAT-036; retention is PN-TBD-011).
 - A central **addressable-object registry** records every entity's id, type

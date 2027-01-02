@@ -5,6 +5,7 @@ import 'package:notebook/src/collections/collections_page.dart';
 import 'package:notebook/src/dashboard/notebook_card.dart';
 import 'package:notebook/src/dashboard/shelves.dart';
 import 'package:notebook/src/data/app_data.dart';
+import 'package:notebook/src/documents/document_shelf.dart';
 import 'package:notebook_core/notebook_core.dart';
 
 import '../test_data.dart';
@@ -14,7 +15,15 @@ void main() {
 
   setUp(() => data = emptyData());
 
-  Future<void> open(WidgetTester tester) async {
+  /// Opens the home page in a window tall enough for every shelf, as only
+  /// what is in view is built.
+  Future<void> open(
+    WidgetTester tester, {
+    Size size = const Size(800, 1000),
+  }) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await tester.pumpWidget(appWith(data));
     await tester.pumpAndSettle();
   }
@@ -352,14 +361,20 @@ void main() {
     await data.saveCollection(
       Collection.create(name: 'A very long collection name ' * 3),
     );
+    await data.createDocument('A very long name for a document ' * 3);
     await data.saveNotebook(Notebook.create(name: 'Travel'));
     // The test fails by itself if anything overflows.
-    await open(tester);
+    await open(tester, size: const Size(360, 640));
     // At this size the shelves start below the fold, so scroll to them.
     final page = find.byWidgetPredicate(
       (w) => w is Scrollable && w.axisDirection == AxisDirection.down,
     );
-    for (final tile in [EntryTile, CollectionTile, NotebookCard]) {
+    for (final tile in [
+      EntryTile,
+      DocumentTile,
+      CollectionTile,
+      NotebookCard,
+    ]) {
       await tester.scrollUntilVisible(
         find.byType(tile),
         100,

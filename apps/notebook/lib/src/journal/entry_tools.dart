@@ -7,6 +7,7 @@ import '../covers/cover_picture.dart';
 import 'date_text.dart';
 import 'entry_draft.dart';
 import 'mood_picker.dart';
+import 'page_draft.dart';
 
 /// What the entry is about: its date, notebook, mood, tags and what the user
 /// was up to.
@@ -268,7 +269,7 @@ class _TagsState extends State<_Tags> {
 class WritingTools extends StatelessWidget {
   const WritingTools({required this.draft, super.key});
 
-  final EntryDraft draft;
+  final PageDraft draft;
 
   static final _word = RegExp(r'\S+');
 

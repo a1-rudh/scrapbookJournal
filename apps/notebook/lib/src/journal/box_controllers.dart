@@ -2,14 +2,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:notebook_core/notebook_core.dart';
 
 import 'code_text_controller.dart';
-import 'entry_draft.dart';
+import 'page_draft.dart';
 
 /// The text of each text box on a page while it is written, by the box's id.
 /// Typing in one updates the draft's layout.
 class BoxControllers {
   BoxControllers(this._draft);
 
-  final EntryDraft _draft;
+  final PageDraft _draft;
   final _all = <EntityId, CodeTextController>{};
 
   /// The controller for [box], made the first time it is asked for.

@@ -6,15 +6,14 @@ import 'package:flutter/rendering.dart' show RenderProxyBox;
 import 'package:material_ui/material_ui.dart';
 import 'package:notebook_core/notebook_core.dart';
 
-import '../covers/cover_dialog.dart';
 import 'box_controllers.dart';
 import 'drawing_canvas.dart';
 import 'drawing_tools.dart';
-import 'entry_draft.dart';
+import 'page_draft.dart';
 import 'page_photo.dart';
 import 'text_box_field.dart';
 
-/// An entry's page as a scrapbook: the writing and the pictures are boxes to
+/// A page as a scrapbook: the writing and the pictures are boxes to
 /// move, resize and stack (PN-EDT-007, PN-EDT-008, PN-EDT-009).
 ///
 /// The page is [Placement.pageWidth] units wide. It is shown at [scale], or
@@ -36,13 +35,17 @@ class ScrapbookPage extends StatefulWidget {
     required this.onSelect,
     required this.tools,
     required this.onFillSpot,
+    this.onUseAsCover,
     super.key,
   });
 
-  final EntryDraft draft;
+  final PageDraft draft;
 
   /// Chooses the picture for a spot that waits for one.
   final ValueChanged<EntityId> onFillSpot;
+
+  /// Puts a picture on the page's card, or null if it has none (PN-UI-018).
+  final ValueChanged<EntityId>? onUseAsCover;
 
   /// The pen, colours and Undo for drawing boxes.
   final DrawingTools tools;
@@ -102,7 +105,7 @@ class ScrapbookPageState extends State<ScrapbookPage> {
 
   double get _scale => widget.scale ?? _fit;
 
-  EntryDraft get _draft => widget.draft;
+  PageDraft get _draft => widget.draft;
   PageLayout get _layout => _draft.layout;
 
   /// How tall each text box was when last laid out, by id (null for the
@@ -695,12 +698,13 @@ class ScrapbookPageState extends State<ScrapbookPage> {
               () => _draft.layout = _layout.sendToBack(piece.id),
             ),
             if (piece.pictureId case final pictureId?)
-              (
-                'Use as cover',
-                Icons.wallpaper_outlined,
-                () => unawaited(_useAsCover(pictureId)),
-              )
-            else
+              if (widget.onUseAsCover case final onUseAsCover?)
+                (
+                  'Use as cover',
+                  Icons.wallpaper_outlined,
+                  () => onUseAsCover(pictureId),
+                ),
+            if (piece.isSpot)
               (
                 'Choose a picture',
                 Icons.add_photo_alternate_outlined,
@@ -731,17 +735,6 @@ class ScrapbookPageState extends State<ScrapbookPage> {
         ),
       ),
     );
-  }
-
-  /// Puts a picture on the entry's card, after it is positioned (PN-UI-018).
-  Future<void> _useAsCover(EntityId pictureId) async {
-    final chosen = await askForEntryCover(
-      context,
-      _draft.data,
-      current: _draft.cover,
-      picture: pictureId,
-    );
-    if (chosen != null && !_draft.isDisposed) _draft.cover = chosen.cover;
   }
 
   /// A box to draw in. A stylus draws in it; its handles move and resize it,

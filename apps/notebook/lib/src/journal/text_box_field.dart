@@ -16,9 +16,24 @@ class TextBoxField extends StatelessWidget {
     this.minLines = 1,
     this.autofocus = false,
     super.key,
-  });
+  }) : text = '';
 
-  final TextEditingController controller;
+  /// How the box looks with [text] in it, without anything to write in. For
+  /// small pictures of a page, so only the start of a long text is there.
+  const TextBoxField.picture({
+    required this.text,
+    this.style = const BoxStyle(),
+    this.minLines = 1,
+    super.key,
+  }) : controller = null,
+       autofocus = false;
+
+  /// The most a picture shows of the text. More than fits on it.
+  static const _pictureLength = 3000;
+
+  /// Null for a picture, which shows [text].
+  final TextEditingController? controller;
+  final String text;
   final BoxStyle style;
   final int minLines;
   final bool autofocus;
@@ -64,30 +79,32 @@ class TextBoxField extends StatelessWidget {
     final lineSpacing =
         MediaQuery.textScalerOf(context).scale(fontSize) * base.height!;
 
-    Widget field = TextField(
-      controller: controller,
-      autofocus: autofocus,
-      minLines: minLines,
-      maxLines: null,
-      style: textStyle,
-      strutStyle: isLined
-          ? StrutStyle.fromTextStyle(textStyle, forceStrutHeight: true)
-          : null,
-      textCapitalization: isCode
-          ? TextCapitalization.none
-          : TextCapitalization.sentences,
-      autocorrect: !isCode,
-      enableSuggestions: !isCode,
-      cursorColor: isCode ? _codeText : null,
-      decoration: InputDecoration.collapsed(
-        hintText: style.prompt.isNotEmpty
-            ? style.prompt
-            : (isCode ? 'Code here...' : 'Write here...'),
-        hintStyle: isCode
-            ? textStyle.copyWith(color: _codeText.withValues(alpha: 0.4))
-            : null,
-      ),
-    );
+    Widget field = controller == null
+        ? _text(textStyle, minLines)
+        : TextField(
+            controller: controller,
+            autofocus: autofocus,
+            minLines: minLines,
+            maxLines: null,
+            style: textStyle,
+            strutStyle: isLined
+                ? StrutStyle.fromTextStyle(textStyle, forceStrutHeight: true)
+                : null,
+            textCapitalization: isCode
+                ? TextCapitalization.none
+                : TextCapitalization.sentences,
+            autocorrect: !isCode,
+            enableSuggestions: !isCode,
+            cursorColor: isCode ? _codeText : null,
+            decoration: InputDecoration.collapsed(
+              hintText: style.prompt.isNotEmpty
+                  ? style.prompt
+                  : (isCode ? 'Code here...' : 'Write here...'),
+              hintStyle: isCode
+                  ? textStyle.copyWith(color: _codeText.withValues(alpha: 0.4))
+                  : null,
+            ),
+          );
 
     if (style.label.isNotEmpty) {
       final label = Text(
@@ -166,6 +183,20 @@ class TextBoxField extends StatelessWidget {
       ),
     };
   }
+
+  /// The writing of a picture, as tall as [lines] lines at least.
+  Widget _text(TextStyle textStyle, int lines) => ConstrainedBox(
+    constraints: BoxConstraints(
+      minHeight: lines * textStyle.fontSize! * textStyle.height!,
+    ),
+    child: Text(
+      text.length > _pictureLength ? text.substring(0, _pictureLength) : text,
+      style: textStyle,
+      strutStyle: style.look == BoxLook.lined
+          ? StrutStyle.fromTextStyle(textStyle, forceStrutHeight: true)
+          : null,
+    ),
+  );
 }
 
 /// The looks, with their names and icons, for menus.

@@ -3,7 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:notebook/src/data/app_data.dart';
-import 'package:notebook/src/journal/entry_draft.dart';
+import 'package:notebook/src/journal/page_draft.dart';
 import 'package:notebook/src/journal/code_text_controller.dart';
 import 'package:notebook/src/journal/scrapbook_page.dart';
 import 'package:notebook/src/pictures/picture_files.dart';
@@ -58,7 +58,7 @@ void main() {
   }
 
   Future<void> finishSaving(WidgetTester tester) async {
-    await tester.pump(EntryDraft.saveDelay);
+    await tester.pump(PageDraft.saveDelay);
     await tester.pumpAndSettle();
   }
 
