@@ -43,6 +43,44 @@ Rect _labelRect(DrawingLabel label) =>
   return (right, bottom);
 }
 
+/// A label where it is in the drawing.
+Widget _labelText(DrawingLabel label) => Positioned(
+  key: ValueKey(label.id),
+  left: label.x,
+  top: label.y,
+  child: ConstrainedBox(
+    constraints: const BoxConstraints(maxWidth: _labelMaxWidth),
+    child: Text(
+      label.text,
+      style: _labelStyle,
+      textScaler: TextScaler.noScaling,
+    ),
+  ),
+);
+
+/// A drawing as it looks, without anything to draw with. For small pictures of
+/// a page.
+class DrawingPicture extends StatelessWidget {
+  const DrawingPicture({required this.drawing, super.key});
+
+  final DrawingBox drawing;
+
+  @override
+  Widget build(BuildContext context) => ClipRect(
+    child: ColoredBox(
+      color: DrawingCanvas.paper,
+      child: Stack(
+        children: [
+          Positioned.fill(
+            child: CustomPaint(painter: InkPainter(drawing.strokes)),
+          ),
+          for (final label in drawing.labels) _labelText(label),
+        ],
+      ),
+    ),
+  );
+}
+
 /// The inside of a drawing box: shows its strokes and labels, and lets a
 /// stylus draw, rub out and label (PN-EDT-010, PN-EDT-013, PN-EDT-015,
 /// PN-EDT-025).
@@ -134,7 +172,7 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
                       ),
                     ),
                     for (final label in drawing.labels)
-                      _label(label.id == _held?.id ? _held! : label),
+                      _labelText(label.id == _held?.id ? _held! : label),
                     if (live != null)
                       Positioned.fill(
                         child: CustomPaint(
@@ -150,20 +188,6 @@ class _DrawingCanvasState extends State<DrawingCanvas> {
       ),
     );
   }
-
-  Widget _label(DrawingLabel label) => Positioned(
-    key: ValueKey(label.id),
-    left: label.x,
-    top: label.y,
-    child: ConstrainedBox(
-      constraints: const BoxConstraints(maxWidth: _labelMaxWidth),
-      child: Text(
-        label.text,
-        style: _labelStyle,
-        textScaler: TextScaler.noScaling,
-      ),
-    ),
-  );
 
   static double _pressureOf(PointerEvent event) {
     // Mice and fingers can't tell pressure; use the middle.

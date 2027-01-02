@@ -3,7 +3,7 @@ import 'package:notebook_core/notebook_core.dart';
 
 import '../data/app_data.dart';
 
-/// Does the dashboard's work: loads its three shelves, changes notebooks,
+/// Does the dashboard's work: loads its shelves, changes notebooks,
 /// saves them, and tells the page to redraw. Loads everything again whenever
 /// data changes, for example after a restore.
 class DashboardController extends ChangeNotifier {
@@ -22,6 +22,7 @@ class DashboardController extends ChangeNotifier {
   List<Notebook> _active = const [];
   List<Notebook> _archived = const [];
   List<JournalEntry> _looseEntries = const [];
+  List<DocumentSummary> _looseDocuments = const [];
   List<Collection> _recent = const [];
   Set<EntityId> _filed = const {};
   bool _isLoaded = false;
@@ -42,13 +43,16 @@ class DashboardController extends ChangeNotifier {
   /// The top shelf: the newest entries in no notebook and no collection.
   List<JournalEntry> get looseEntries => _looseEntries;
 
-  /// The middle shelf, the most recently opened or changed first.
+  /// The documents in no notebook, the one changed last first.
+  List<DocumentSummary> get looseDocuments => _looseDocuments;
+
+  /// The collections shelf, the most recently opened or changed first.
   List<Collection> get recentCollections => _recent;
 
   bool get isLoaded => _isLoaded;
 
-  /// How many notebooks and entries are in the trash, not counting entries
-  /// that went with a notebook.
+  /// How many things are in the trash, not counting what went with a notebook
+  /// or a document.
   int get trashCount => _trashCount;
   int _trashCount = 0;
 
@@ -60,6 +64,7 @@ class DashboardController extends ChangeNotifier {
       onlyUnfiled: true,
       outsideCollections: true,
     );
+    final documents = await _data.documents.list(onlyUnfiled: true);
     final recent = await _data.collections.recent();
     final filed = await _data.collections.filed();
     final trash = await _data.trash.list();
@@ -67,6 +72,7 @@ class DashboardController extends ChangeNotifier {
     _active = active;
     _archived = archived;
     _looseEntries = loose;
+    _looseDocuments = documents;
     _recent = recent.take(collectionShelfSize).toList();
     _filed = filed;
     _trashCount = trash.length;

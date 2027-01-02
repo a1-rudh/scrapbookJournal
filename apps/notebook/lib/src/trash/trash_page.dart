@@ -8,8 +8,8 @@ import '../data/app_data.dart';
 import '../shell/empty_page.dart';
 import 'trash_messages.dart';
 
-/// The notebooks, entries, collections and templates in the trash, the latest first (PN-UI-014).
-/// Each can be restored or deleted for good.
+/// The notebooks, entries, documents and so on in the trash, the latest first
+/// (PN-UI-014). Each can be restored or deleted for good.
 class TrashPage extends StatefulWidget {
   const TrashPage({required this.data, super.key});
 
@@ -51,7 +51,22 @@ class _TrashPageState extends State<TrashPage> {
       item.notebook?.name ??
       item.collection?.name ??
       item.template?.name ??
-      entryLabel(item.entry!);
+      switch ((item.page, item.document)) {
+        (final page?, _) => page.title.isEmpty ? 'Untitled page' : page.title,
+        (_, final document?) => document.title,
+        _ => entryLabel(item.entry!),
+      };
+
+  /// What went to the trash with a notebook, such as "2 entries and 1
+  /// document", or an empty text for nothing.
+  static String _withIt(TrashedItem item) => [
+    if (item.entryCount > 0)
+      item.entryCount == 1 ? '1 entry' : '${item.entryCount} entries',
+    if (item.documentCount > 0)
+      item.documentCount == 1
+          ? '1 document'
+          : '${item.documentCount} documents',
+  ].join(' and ');
 
   Future<void> _restore(TrashedItem item) async {
     final messenger = ScaffoldMessenger.of(context);
@@ -62,14 +77,17 @@ class _TrashPageState extends State<TrashPage> {
   }
 
   Future<void> _deleteForever(TrashedItem item) async {
-    final count = item.entryCount;
+    final withIt = _withIt(item);
+    final pages = item.pageCount;
     final isSure = await confirmDeleteForever(
       context,
       title: 'Delete "${_name(item)}" forever?',
       message: [
-        if (count > 0)
-          'The ${count == 1 ? 'entry' : '$count entries'} deleted with it '
-              'will go too.',
+        if (withIt.isNotEmpty) '$withIt deleted with it will go too.',
+        if (pages > 0)
+          pages == 1
+              ? 'Its page will go too.'
+              : 'Its $pages pages will go too.',
         if (item.collection != null)
           'The notebooks and entries in it stay where they are.',
         if (item.template != null) 'Entries that started from it stay.',
@@ -107,8 +125,8 @@ class _TrashPageState extends State<TrashPage> {
               icon: Icons.delete_outline,
               title: 'The trash is empty',
               message:
-                  'Deleted notebooks and entries stay here until you delete '
-                  'them forever.',
+                  'Deleted notebooks, entries and documents stay here until you '
+                  'delete them forever.',
             )
           : LayoutBuilder(
               builder: (context, constraints) {
@@ -127,7 +145,8 @@ class _TrashPageState extends State<TrashPage> {
   Widget _tile(TrashedItem item) {
     final localizations = MaterialLocalizations.of(context);
     final date = localizations.formatMediumDate(item.trashedAt.toLocal());
-    final count = item.entryCount;
+    final withIt = _withIt(item);
+    final pages = item.pageCount;
     final isNotebook = item.notebook != null;
     final (icon, kind) = isNotebook
         ? (Icons.auto_stories_outlined, 'Notebook')
@@ -135,6 +154,10 @@ class _TrashPageState extends State<TrashPage> {
         ? (Icons.collections_bookmark_outlined, 'Collection')
         : item.template != null
         ? (Icons.dashboard_customize_outlined, 'Template')
+        : item.page != null
+        ? (Icons.insert_drive_file_outlined, 'Page')
+        : item.document != null
+        ? (Icons.article_outlined, 'Document')
         : (Icons.description_outlined, 'Entry');
     return Card(
       key: ValueKey(item.id),
@@ -146,8 +169,11 @@ class _TrashPageState extends State<TrashPage> {
           [
             'Deleted $date',
             if (item.template != null) 'Template',
-            if (isNotebook && count > 0)
-              'with ${count == 1 ? '1 entry' : '$count entries'}',
+            if (item.page != null)
+              'Page of "${item.document!.title}"'
+            else if (item.document != null)
+              'Document with ${pages == 1 ? '1 page' : '$pages pages'}',
+            if (withIt.isNotEmpty) 'with $withIt',
           ].join(' \u00b7 '),
         ),
         trailing: Row(

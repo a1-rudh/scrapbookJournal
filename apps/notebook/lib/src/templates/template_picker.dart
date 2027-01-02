@@ -39,11 +39,15 @@ class TemplateButton extends StatelessWidget {
 
   static const _wideFrom = 600.0;
 
+  /// Whether buttons like this one are only an icon on this screen.
+  static bool isShort(BuildContext context) =>
+      MediaQuery.sizeOf(context).width < _wideFrom;
+
   @override
   Widget build(BuildContext context) {
     void open() => startFromTemplate(context, data, notebookId: notebookId);
     const icon = Icon(Icons.dashboard_customize_outlined);
-    if (MediaQuery.sizeOf(context).width < _wideFrom) {
+    if (isShort(context)) {
       return IconButton.outlined(
         onPressed: open,
         tooltip: 'Templates',

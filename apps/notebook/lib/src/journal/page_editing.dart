@@ -63,14 +63,7 @@ mixin PageEditing<W extends StatefulWidget> on State<W> {
   /// Shows [draft] from now on, and lets go of the one before. The mixin
   /// disposes it.
   void openDraft(PageDraft draft) {
-    if (_hasDraft) {
-      // Their text fields go away with this frame.
-      final (oldDraft, oldTools) = (_draft, _tools);
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        oldTools.dispose();
-        oldDraft.dispose();
-      });
-    }
+    closeDraft();
     _hasDraft = true;
     _draft = draft;
     _tools = DrawingTools(draft);
@@ -80,6 +73,19 @@ mixin PageEditing<W extends StatefulWidget> on State<W> {
     _selected = null;
     _scale = null;
     _isPinching = false;
+  }
+
+  /// Lets go of the draft, if there is one. Until the next [openDraft], don't
+  /// build the page.
+  void closeDraft() {
+    if (!_hasDraft) return;
+    _hasDraft = false;
+    // Their text fields go away with this frame.
+    final (draft, tools) = (_draft, _tools);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      tools.dispose();
+      draft.dispose();
+    });
   }
 
   @override
