@@ -131,6 +131,7 @@ Text, images, drawings and other content live in **Content Blocks** on a
   item, table, image, ink, embed) is its own block with its own permanent id.
   That is what lets tags, links, search hits and sync conflicts point at a
   single paragraph (PN-DAT-011, PN-DAT-025, PN-SRC-004, AT-012).
+- Formatting is kept beside the plain text of a block (ADR-0011, proposed).
 - Block payloads use our own versioned format, so the rich-text editor can be
   replaced without migrating user data (PN-EDT-017). Markdown import and
   export map onto it (PN-EDT-003, PN-EXP-001).

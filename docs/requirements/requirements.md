@@ -133,8 +133,8 @@ Priority counts: MUST 274, SHOULD 70, FUTURE 5, BASELINE 4, DEFERRED 4, TBD 4, P
 
 ### Editor, Canvas & Handwriting
 
-- **PN-EDT-001** [MUST] The application shall provide a rich-text editing environment.
-- **PN-EDT-002** [MUST] Rich text shall support headings, paragraphs, lists, checklists, tables and hyperlinks.
+- **PN-EDT-001** [MUST] The application shall provide a rich-text editing environment. _(Implementation: Tested; Verification: Not Verified)_
+- **PN-EDT-002** [MUST] Rich text shall support headings, paragraphs, lists, checklists, tables and hyperlinks. _(Implementation: In Progress; Verification: Not Verified)_
 - **PN-EDT-003** [MUST] The application shall support Markdown import/export interoperability.
 - **PN-EDT-004** [MUST] The application shall support paginated content surfaces.
 - **PN-EDT-005** [MUST] The application shall support infinite-canvas content surfaces.
@@ -149,7 +149,7 @@ Priority counts: MUST 274, SHOULD 70, FUTURE 5, BASELINE 4, DEFERRED 4, TBD 4, P
 - **PN-EDT-014** [SHOULD] Raster previews may be generated from vector handwriting.
 - **PN-EDT-015** [MUST] The application shall support stylus input on compatible devices. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-EDT-016** [SHOULD] The application should render only visible canvas regions where practical.
-- **PN-EDT-017** [MUST] The content data format shall remain independent of the specific editor implementation.
+- **PN-EDT-017** [MUST] The content data format shall remain independent of the specific editor implementation. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-EDT-018** [SHOULD] Users should be able to join blocks on a canvas with connecting lines that stay attached when the blocks are moved.
 - **PN-EDT-019** [SHOULD] On small displays, users should be able to read freely arranged content as a single column, in reading order. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-EDT-020** [MUST] Users shall be able to add several text boxes to a page, and choose a look for each: lined paper, plain, code or sticky note. _(Implementation: Tested; Verification: Not Verified)_

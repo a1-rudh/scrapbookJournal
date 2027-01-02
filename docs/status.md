@@ -7,7 +7,7 @@ the next session, in any tool, can pick up without the previous chat.
 The project was set up in a claude.ai chat that can't be moved into VS Code.
 Everything that chat decided is recorded here and in `docs/`.
 
-_Last updated: 2027-01-02 (P3 step 4, documents, built)_
+_Last updated: 2027-01-02 (P4 step 1, formatting, built)_
 
 ## Current phase
 
@@ -20,13 +20,15 @@ _Last updated: 2027-01-02 (P3 step 4, documents, built)_
   (reading view) is done, merged in PRs #14 and #15. Step 3 (drawing boxes)
   is done, merged in PR #16. Step 4 (cover pictures) is done, merged in
   PR #17. The stage is complete.
-- **P3 (templates, then documents):** planned on 2026-12-31. Steps 1 to 3
-  are done, merged in PRs #18 to #20. Step 4 (documents) is built on
-  branch `p3-documents`. The plan is in `docs/roadmap.md`, under Templates.
+- **P3 (templates, then documents): done.** Merged in PRs #18 to #21.
+- **P4 (editor, tables, diagrams, canvas):** planned on 2027-01-02. Step 1
+  (formatting) is built on branch `p4-formatting`. The plan is in
+  `docs/roadmap.md`.
 - **ADR-0002 (Flutter) is Accepted (provisional).** ADRs 0001, 0003 to
   0006 and 0008 are **Accepted**. ADR-0007 (passwords) is still **Proposed**, apart from how
   the key is kept until P6. ADR-0009 (pictures in the database) is
-  **Proposed** until the owner accepts it.
+  **Proposed** until the owner accepts it, and so are ADR-0010 (drawings) and
+  ADR-0011 (formatted writing).
 
 ## P1 plan
 
@@ -70,10 +72,38 @@ Owner's choices for P1:
 
 ## Next step
 
-**P3 step 4 (documents)** is built on branch `p3-documents`; the owner hasn't
-tried it yet. It is the last step of P3. After it is merged, plan P4 with the
-owner. They haven't said yet what they would change in the templates that come
-with the app.
+**P4 step 1 (formatting)** is built on branch `p4-formatting`. After it is
+merged, plan step 2 (tables) with the owner. They try features in their own
+time, so don't wait for that (owner, 2027-01-02). Not tried by them yet: the
+templates, documents and formatting. The PC has the app with documents; the
+phone doesn't.
+
+P4 step 1 (owner's choices of 2027-01-02):
+
+- Formatting first, then tables, diagrams and the endless canvas.
+- Buttons and shortcuts: a small bar, Ctrl+B and Ctrl+I, and typing "- " or
+  "# " at the start of a line.
+
+How it works:
+
+- The bar shows at the bottom while writing in a box that isn't code. At the
+  start of a line, `#`, `##`, `###`, `-`, `*`, `1.`, `[]` and `>` followed by a
+  space also work. Tab moves a line to the right.
+- Fleather is the editor (ADR-0011, **Proposed**). Only `lib/src/writing/` knows
+  it. `WritingController` holds the writing of one box, and `TextFormat` (core)
+  is the formatting that is stored, beside the plain text. No schema change.
+- Every line is a whole number of ruled lines high, so writing stays on the
+  paper's lines.
+- Choosing a drawing ends the writing, and writing lets go of the drawing, so
+  only one toolbar with Undo shows.
+- In tests, `find.text` doesn't find writing. Use `written`, `writeIn` and
+  `writtenIn` from `test_data.dart`.
+- Typing in a long entry was about 3 times faster than before in a trial on the
+  PC. **The phone hasn't been measured or tried:** check its keyboard,
+  backspace, selecting and speed.
+- Not there yet: links in the writing (PN-EDT-002), and formatting on cards.
+  Typing in a box while it looks like code drops its formatting. Backspace
+  can't undo a list on the very first line of a box; the button can.
 
 P3 (owner's choices of 2026-12-31):
 

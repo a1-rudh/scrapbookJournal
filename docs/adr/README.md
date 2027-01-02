@@ -16,6 +16,7 @@ is superseded by a new record, which links back to the old one.
 | [0008](0008-backups.md) | Backups are one encrypted database file | Accepted | PN-TBD-014 |
 | [0009](0009-pictures-in-the-database.md) | Pictures are kept inside the encrypted database | Proposed | — |
 | [0010](0010-stroke-encoding.md) | Drawings are stored as strokes inside an `ink` block | Proposed | PN-TBD-007 |
+| [0011](0011-formatted-writing.md) | Formatting is stored beside the plain text, and Fleather edits it | Proposed | — |
 
 ## Status values
 

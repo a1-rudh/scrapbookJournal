@@ -16,6 +16,7 @@ community packages. Never add one just to save a few lines.
 | `sqlite3` | `notebook_storage` | The database, with a ready-made SQLCipher build for every platform (ADR-0003). It checks each downloaded library against a known hash. The older `sqlcipher_flutter_libs` is discontinued. SQLCipher and OpenSSL have their own licences, so the app must show their notices before it is released. |
 | `path` | `notebook_storage` | The Dart team's package for joining file paths. `sqlite3` already needs it. |
 | `ffi` | `apps/notebook` | The Dart team's helpers for calling Windows, used to lock the key with the Data Protection API. `sqlite3` already needs it. |
+| `fleather` | `apps/notebook` | The editor for formatted writing (ADR-0011). MIT licence. Writing our own would mean redoing cursors, selection, phone keyboards and undo. Its code makes no network calls and keeps no log. It brings six more packages: `parchment`, `parchment_delta`, `quiver`, `diff_match_patch`, `html` and `csslib`. |
 
 Considered and not used:
 
@@ -24,6 +25,8 @@ Considered and not used:
 - **`path_provider`:** about 12 more packages, to look up one folder.
 - **`file_selector`:** needs Developer Mode to build on Windows and can't save
   files on Android. The app opens the system's own file windows (ADR-0008).
+- **`flutter_quill`, `appflowy_editor` and `super_editor`:** other editors. The
+  reasons are in ADR-0011.
 
 ## Development only
 

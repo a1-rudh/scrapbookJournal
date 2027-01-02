@@ -69,8 +69,8 @@ belongs now or in a later phase.
 
 | Phase | What you get |
 |---|---|
-| P3 (now) | **Templates**, then longer documents with pages (plan below) |
-| P4 | The new editor, which stores each paragraph separately (moved from P3 on 2026-12-31) and should end the stutter in long entries; headings, lists and tables; an endless canvas; **diagrams** whose lines stay joined when you move things (PN-EDT-018). May run into P5. |
+| P3 (done) | **Templates**, then longer documents with pages (plan below) |
+| P4 (now) | The new editor with formatting, then tables, **diagrams** whose lines stay joined when you move things (PN-EDT-018), and an endless canvas (plan below). May run into P5. |
 | P5 | Goals, activities, ideas, learning, projects and people |
 | P6 | Password, encryption and recovery |
 | P7 | Search and older versions of entries. Backups came early, in P2. |
@@ -131,9 +131,22 @@ from then on. Similar uses share a template.
 | 1 | Choosing a template, and the first four, which ask for a mood on the page: **Gratitude** and **Weekly look-back** (the owner's top priorities), How am I doing?, and Dear diary. Done, merged in PR #18. |
 | 2 | The others, without a mood: daily and weekly progress; goal; study notes, one template for lectures, textbooks, reference books and videos; notes on a non-fiction book; inventor's notebook; experiment journal; story, play and script writing for people who have never done it; trip journal; and guitar tabs last. Eleven templates. Done, merged in PR #19. |
 | 3 | Saving your own page as a template, with or without what is on it. **Done,** merged in PR #20. |
-| 4 | Documents: one long piece of writing with several pages, in a notebook next to its entries. One page shows at a time, like a book, with small page pictures to jump around. A page grows as you write. Documents in no notebook have a shelf on the home page. **Built** on branch `p3-documents`; the owner tries it next. |
+| 4 | Documents: one long piece of writing with several pages, in a notebook next to its entries. One page shows at a time, like a book, with small page pictures to jump around. A page grows as you write. Documents in no notebook have a shelf on the home page. **Done,** merged in PR #21. |
 
 Finance tracking waits for tables (P4).
+
+## Editor, tables, diagrams and canvas (P4)
+
+Order chosen by the owner on 2027-01-02.
+
+| Step | What you get |
+|---|---|
+| 1 | **Formatting** in entries, text boxes and documents: bold, italic, underline, strikethrough, three sizes of heading, bullet and numbered lists, checklists and quotes. A bar of buttons, Ctrl+B and Ctrl+I, and typing "- " or "# " at the start of a line. **Built** on branch `p4-formatting`. |
+| 2 | Tables |
+| 3 | Diagrams on the pages there are now |
+| 4 | The endless canvas |
+
+Links in the writing (PN-EDT-002) don't have a step yet.
 
 ## Ideas without a place yet
 

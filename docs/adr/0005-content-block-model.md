@@ -109,6 +109,9 @@ Journal Entry or Document Page
 - **The split into paragraphs moved to P4** (owner's choice, 2026-12-31),
   together with the new editor, headings and lists. Where this ADR says P3
   for that, read P4.
+- **Formatting (P4, 2027-01-02):** ADR-0011 proposes keeping the formatting
+  beside the plain text in the same block, and leaving the split into
+  paragraphs until a feature needs their ids.
 - **Proposed:** JSON payloads in a versioned envelope,
   `{"t": type, "v": payloadVersion, "d": data}`. JSON is readable, easy to
   debug and maps directly onto the JSON export (PN-EXP-002).
