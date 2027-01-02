@@ -30,17 +30,21 @@ final class SqlPageRepository extends Store implements PageRepository {
       'SELECT id, layout_mode FROM surfaces WHERE owner_id = ?',
       [ownerId],
     ).firstOrNull;
-    if (surface == null || surface['layout_mode'] != 'canvas') {
-      return PageLayout.plain;
-    }
+    if (surface == null) return PageLayout.plain;
     final surfaceId = surface['id'];
     final text = read(
       "SELECT * FROM blocks WHERE surface_id = ? AND type = 'text'",
       [surfaceId],
     ).firstOrNull;
+    final payload = text == null ? const <String, Object?>{} : _payload(text);
+    final format = _format(payload);
+    if (surface['layout_mode'] != 'canvas') {
+      return PageLayout.plain.formatWriting(format);
+    }
     return PageLayout(
       writing: text == null ? null : _placement(text),
-      writingStyle: text == null ? const BoxStyle() : _style(_payload(text)),
+      writingStyle: _style(payload),
+      writingFormat: format,
       boxes: [
         for (final row in read(
           'SELECT * FROM blocks WHERE surface_id = ? AND type = ? '
@@ -90,6 +94,7 @@ final class SqlPageRepository extends Store implements PageRepository {
     ]).firstOrNull;
     if (surface == null) throw StateError('Save the entry first.');
     final surfaceId = surface['id'] as String;
+    _formatWriting(surfaceId, layout.writingFormat);
     final writing = layout.writing;
     if (writing == null) return;
 
@@ -146,6 +151,7 @@ final class SqlPageRepository extends Store implements PageRepository {
               'colour': box.style.colour?.name,
               'language': box.style.language?.name,
               if (box.style.prompt.isNotEmpty) 'prompt': box.style.prompt,
+              'format': ?_fromFormat(box.format),
             }),
             box.placement,
           )
@@ -159,6 +165,29 @@ final class SqlPageRepository extends Store implements PageRepository {
         else if (drawings[id] case final drawing?)
           ('$id', _inkType, _inkPayload(drawing), drawing.placement),
     ]);
+  }
+
+  /// Keeps [format] with the writing of the entry or page itself.
+  void _formatWriting(String surfaceId, TextFormat format) {
+    final row = read(
+      "SELECT id, payload FROM blocks WHERE surface_id = ? AND type = 'text'",
+      [surfaceId],
+    ).firstOrNull;
+    if (row == null) return;
+    final payload = _payload(row);
+    // As it is stored: what lies outside the text would come back when the
+    // text grows.
+    if (_storedFormat(payload) == format) return;
+    payload.remove('format');
+    if (_fromFormat(format) case final formatting?) {
+      payload['format'] = formatting;
+    }
+    final id = row['id'] as String;
+    write('UPDATE blocks SET payload = ? WHERE id = ?', [
+      jsonEncode(payload),
+      id,
+    ]);
+    noteChange(id);
   }
 
   /// Makes the page's boxes and pictures exactly [blocks], given in reading
@@ -308,7 +337,68 @@ final class SqlPageRepository extends Store implements PageRepository {
       id: toId(row['id'])!,
       placement: _placement(row),
       text: payload['text'] as String? ?? '',
+      format: _format(payload),
       style: _style(payload),
+    );
+  }
+
+  /// Null for plain writing, which has nothing to keep.
+  static Map<String, Object?>? _fromFormat(TextFormat format) => format.isEmpty
+      ? null
+      : {
+          'lines': [
+            for (final MapEntry(key: number, value: line)
+                in format.lines.entries)
+              {
+                'line': number,
+                'kind': line.kind.name,
+                if (line.indent > 0) 'indent': line.indent,
+                if (line.isDone) 'done': true,
+              },
+          ],
+          'marks': [
+            for (final (:start, :end, :mark) in format.marks)
+              {'from': start, 'to': end, 'mark': mark.name},
+          ],
+        };
+
+  /// The formatting of the text in [payload].
+  static TextFormat _format(Map<String, Object?> payload) =>
+      _storedFormat(payload).fitting(payload['text'] as String? ?? '');
+
+  /// The formatting in [payload]. What this version doesn't know, from a
+  /// newer one, is shown as plain writing.
+  static TextFormat _storedFormat(Map<String, Object?> payload) {
+    final stored = payload['format'];
+    if (stored is! Map<String, Object?>) return TextFormat.none;
+    final lines = stored['lines'];
+    final marks = stored['marks'];
+    final kinds = LineKind.values.asNameMap();
+    final names = TextMark.values.asNameMap();
+    return TextFormat(
+      lines: {
+        if (lines is List)
+          for (final line in lines)
+            if (line case {'line': final int number})
+              number: LineFormat(
+                kind: kinds[line['kind']] ?? LineKind.normal,
+                indent: switch (line['indent']) {
+                  final int indent => indent.clamp(0, LineFormat.maxIndent),
+                  _ => 0,
+                },
+                isDone: line['done'] == true,
+              ),
+      },
+      marks: [
+        if (marks is List)
+          for (final range in marks)
+            if (range case {
+              'from': final int start,
+              'to': final int end,
+              'mark': final String mark,
+            } when names.containsKey(mark))
+              (start: start, end: end, mark: names[mark]!),
+      ],
     );
   }
 

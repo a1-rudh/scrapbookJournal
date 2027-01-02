@@ -2,6 +2,7 @@ import 'dart:math';
 
 import '../identity/entity_id.dart';
 import 'placement.dart';
+import 'text_format.dart';
 
 /// How a text box looks (owner's choice of 2026-12-27).
 ///
@@ -138,6 +139,7 @@ final class TextBox {
     required this.id,
     required this.placement,
     this.text = '',
+    this.format = TextFormat.none,
     this.style = const BoxStyle(),
   });
 
@@ -145,16 +147,36 @@ final class TextBox {
   final EntityId id;
   final Placement placement;
   final String text;
+
+  /// The formatting of [text]. A code box shows its text without it.
+  final TextFormat format;
   final BoxStyle style;
 
-  TextBox place(Placement value) =>
-      TextBox(id: id, placement: value, text: text, style: style);
+  TextBox place(Placement value) => TextBox(
+    id: id,
+    placement: value,
+    text: text,
+    format: format,
+    style: style,
+  );
 
-  TextBox withText(String value) =>
-      TextBox(id: id, placement: placement, text: value, style: style);
+  /// The box with other writing in it. Without a [format] that is plain.
+  TextBox withText(String value, [TextFormat format = TextFormat.none]) =>
+      TextBox(
+        id: id,
+        placement: placement,
+        text: value,
+        format: format,
+        style: style,
+      );
 
-  TextBox withStyle(BoxStyle value) =>
-      TextBox(id: id, placement: placement, text: text, style: value);
+  TextBox withStyle(BoxStyle value) => TextBox(
+    id: id,
+    placement: placement,
+    text: text,
+    format: format,
+    style: value,
+  );
 
   @override
   bool operator ==(Object other) =>
@@ -162,8 +184,9 @@ final class TextBox {
       other.id == id &&
       other.placement == placement &&
       other.text == text &&
+      other.format == format &&
       other.style == style;
 
   @override
-  int get hashCode => Object.hash(id, placement, text, style);
+  int get hashCode => Object.hash(id, placement, text, format, style);
 }

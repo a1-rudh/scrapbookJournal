@@ -5,6 +5,7 @@ import 'drawing.dart';
 import 'picture.dart';
 import 'placement.dart';
 import 'text_box.dart';
+import 'text_format.dart';
 
 /// How an entry's page is laid out.
 ///
@@ -19,6 +20,7 @@ final class PageLayout {
   const PageLayout({
     this.writing,
     this.writingStyle = const BoxStyle(),
+    this.writingFormat = TextFormat.none,
     this.boxes = const [],
     this.pictures = const [],
     this.drawings = const [],
@@ -33,6 +35,10 @@ final class PageLayout {
 
   /// How the entry's own writing looks.
   final BoxStyle writingStyle;
+
+  /// The formatting of the entry's own writing, also on a plain page. The
+  /// text itself belongs to the entry.
+  final TextFormat writingFormat;
 
   /// Other boxes of writing, in the order they were added.
   final List<TextBox> boxes;
@@ -95,6 +101,7 @@ final class PageLayout {
   PageLayout _copy({
     Placement? writing,
     BoxStyle? writingStyle,
+    TextFormat? writingFormat,
     List<TextBox>? boxes,
     List<PicturePiece>? pictures,
     List<DrawingBox>? drawings,
@@ -102,6 +109,7 @@ final class PageLayout {
   }) => PageLayout(
     writing: writing ?? this.writing ?? _firstWriting,
     writingStyle: writingStyle ?? this.writingStyle,
+    writingFormat: writingFormat ?? this.writingFormat,
     boxes: boxes ?? this.boxes,
     pictures: pictures ?? this.pictures,
     drawings: drawings ?? this.drawings,
@@ -282,12 +290,14 @@ final class PageLayout {
     return PageLayout(
       writing: writing,
       writingStyle: writingStyle,
+      writingFormat: writingFormat,
       boxes: [
         for (final box in boxes)
           TextBox(
             id: ids[box.id]!,
             placement: box.placement,
             text: box.text,
+            format: box.format,
             style: box.style,
           ),
       ],
@@ -341,6 +351,7 @@ final class PageLayout {
     Placement place(EntityId? id) => small[id]!.moveBy(0, -up[id]!);
     return _copy(
       writing: place(null),
+      writingFormat: TextFormat.none,
       boxes: [
         for (final box in boxes)
           TextBox(id: box.id, placement: place(box.id), style: box.style),
@@ -402,6 +413,18 @@ final class PageLayout {
 
   /// Changes how the entry's own writing looks.
   PageLayout styleWriting(BoxStyle style) => _copy(writingStyle: style);
+
+  /// Changes the formatting of the entry's own writing. A plain page stays
+  /// plain.
+  PageLayout formatWriting(TextFormat format) => PageLayout(
+    writing: writing,
+    writingStyle: writingStyle,
+    writingFormat: format,
+    boxes: boxes,
+    pictures: pictures,
+    drawings: drawings,
+    order: order,
+  );
 
   /// Replaces the box with the same id as [box].
   PageLayout updateBox(TextBox box) =>
@@ -500,6 +523,7 @@ final class PageLayout {
       other is PageLayout &&
       other.writing == writing &&
       other.writingStyle == writingStyle &&
+      other.writingFormat == writingFormat &&
       _same(other.boxes, boxes) &&
       _same(other.pictures, pictures) &&
       _same(other.drawings, drawings) &&
@@ -517,6 +541,7 @@ final class PageLayout {
   int get hashCode => Object.hash(
     writing,
     writingStyle,
+    writingFormat,
     Object.hashAll(boxes),
     Object.hashAll(pictures),
     Object.hashAll(drawings),
