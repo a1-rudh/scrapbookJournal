@@ -15,6 +15,7 @@ dependencies:
   flutter:
     sdk: flutter
   material_ui: ^1.1.0
+  fleather: ^1.28.0
   ffi: ^2.1.0
   # Our own packages, from packages/ in this workspace.
   notebook_core: any

@@ -55,7 +55,7 @@ void main() {
     await addFromMenu(tester, 'Text box');
     await tester.pumpAndSettle();
     // A new box is ready for writing.
-    await tester.enterText(find.byType(EditableText).last, text);
+    await writeIn(tester, text);
     await tester.pump();
   }
 
@@ -67,7 +67,7 @@ void main() {
       tester,
     ) async {
       await openNewEntry(tester);
-      await tester.enterText(find.byType(EditableText).at(1), 'My day');
+      await writeIn(tester, 'My day');
       await addTextBox(tester, 'First box');
       await addPicture(tester);
       await addTextBox(tester, 'Second box');
@@ -77,10 +77,10 @@ void main() {
       // Nothing is moved here, so there are no handles.
       expect(find.byTooltip('Move picture'), findsNothing);
       final tops = [
-        topOf(tester, find.text('My day')),
-        topOf(tester, find.text('First box')),
+        topOf(tester, written('My day')),
+        topOf(tester, written('First box')),
         topOf(tester, find.byType(Image)),
-        topOf(tester, find.text('Second box')),
+        topOf(tester, written('Second box')),
       ];
       expect([...tops]..sort(), tops);
       // The picture fits the column.

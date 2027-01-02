@@ -8,6 +8,8 @@ import 'package:notebook/src/journal/code_text_controller.dart';
 import 'package:notebook/src/journal/scrapbook_page.dart';
 import 'package:notebook/src/pictures/picture_files.dart';
 import 'package:notebook/src/pictures/picture_import.dart';
+import 'package:notebook/src/journal/text_box_field.dart';
+import 'package:notebook/src/writing/rich_field.dart';
 import 'package:notebook_core/notebook_core.dart';
 
 import '../test_data.dart';
@@ -73,12 +75,12 @@ void main() {
       tester,
     ) async {
       await openNewEntry(tester);
-      await tester.enterText(find.byType(TextField).last, 'At the sea');
+      await writeIn(tester, 'At the sea');
       await addPicture(tester);
       expect(find.byType(ScrapbookPage), findsOneWidget);
       expect(find.byTooltip('Move picture'), findsOneWidget);
       // The writing is still there, in its box.
-      expect(find.text('At the sea'), findsOneWidget);
+      expect(written('At the sea'), findsOneWidget);
 
       await finishSaving(tester);
       final entry = await theEntry();
@@ -143,7 +145,7 @@ void main() {
       tester,
     ) async {
       await openNewEntry(tester);
-      await tester.enterText(find.byType(TextField).last, 'Words');
+      await writeIn(tester, 'Words');
       await addPicture(tester);
       await finishSaving(tester);
       final before = (await thePiece()).placement;
@@ -160,7 +162,7 @@ void main() {
 
     testWidgets('the writing box moves too', (tester) async {
       await openNewEntry(tester);
-      await tester.enterText(find.byType(TextField).last, 'Words');
+      await writeIn(tester, 'Words');
       await addPicture(tester);
       await finishSaving(tester);
       final layout = await data.pages.layoutOf((await theEntry()).id);
@@ -185,7 +187,7 @@ void main() {
 
     testWidgets('a picture goes behind the writing and back', (tester) async {
       await openNewEntry(tester);
-      await tester.enterText(find.byType(TextField).last, 'Words');
+      await writeIn(tester, 'Words');
       await addPicture(tester);
       await choose(tester, 'Send to back');
       await finishSaving(tester);
@@ -203,7 +205,7 @@ void main() {
 
     testWidgets('PN-DAT-023 removing a picture can be undone', (tester) async {
       await openNewEntry(tester);
-      await tester.enterText(find.byType(TextField).last, 'Words');
+      await writeIn(tester, 'Words');
       await addPicture(tester);
       await finishSaving(tester);
       final piece = await thePiece();
@@ -234,13 +236,13 @@ void main() {
 
     testWidgets('a box is added below and keeps its writing', (tester) async {
       await openNewEntry(tester);
-      await tester.enterText(find.byType(TextField).last, 'Main');
+      await writeIn(tester, 'Main');
       await addFromMenu(tester, 'Text box');
       await tester.pumpAndSettle();
       expect(find.byType(ScrapbookPage), findsOneWidget);
       expect(find.byTooltip('Move text box'), findsOneWidget);
 
-      await tester.enterText(find.byType(TextField).last, 'In a box');
+      await writeIn(tester, 'In a box');
       await finishSaving(tester);
       final layout = await theLayout();
       final box = layout.boxes.single;
@@ -256,7 +258,7 @@ void main() {
       await openNewEntry(tester);
       await addFromMenu(tester, 'Text box');
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField).last, 'Only here');
+      await writeIn(tester, 'Only here');
       await tapText(tester, 'Done');
       expect((await theLayout()).boxes.single.text, 'Only here');
     });
@@ -265,7 +267,7 @@ void main() {
       await openNewEntry(tester);
       await addFromMenu(tester, 'Text box');
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField).last, 'print(1)');
+      await writeIn(tester, 'print(1)');
       await chooseFor(tester, 'Text box options', 'Code');
       await chooseFor(tester, 'Text box options', 'Name the box');
       await tester.enterText(find.byType(TextField).last, 'Python');
@@ -288,7 +290,7 @@ void main() {
       await openNewEntry(tester);
       await addFromMenu(tester, 'Text box');
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField).last, 'def f(): # hi');
+      await writeIn(tester, 'def f(): # hi');
       // Only a code box offers a language.
       await tester.tap(find.byTooltip('Text box options').last);
       await tester.pumpAndSettle();
@@ -318,7 +320,8 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Language: Python'), findsOneWidget);
       await tapText(tester, 'Plain');
-      expect(code.language, isNull);
+      expect(find.byType(RichField), findsWidgets);
+      expect(writtenIn(tester), 'def f(): # hi');
 
       await finishSaving(tester);
       expect(
@@ -333,18 +336,19 @@ void main() {
 
     testWidgets('writing more lines moves the box below down', (tester) async {
       await openNewEntry(tester);
-      await tester.enterText(find.byType(TextField).last, 'Main');
+      await writeIn(tester, 'Main');
       await addFromMenu(tester, 'Text box');
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField).last, 'Below');
+      await writeIn(tester, 'Below');
       await tester.pumpAndSettle();
       final page = tester.state<ScrapbookPageState>(find.byType(ScrapbookPage));
       double boxTop() => page.widget.draft.layout.boxes.single.placement.y;
       final before = boxTop();
 
-      await tester.enterText(
-        find.byType(TextField).at(1),
+      await writeIn(
+        tester,
         List.filled(10, 'A line').join('\n'),
+        box: find.byType(TextBoxField).first,
       );
       await tester.pumpAndSettle();
       expect(boxTop(), greaterThan(before + 5 * 28));
@@ -355,14 +359,14 @@ void main() {
 
     testWidgets('removing a box can be undone', (tester) async {
       await openNewEntry(tester);
-      await tester.enterText(find.byType(TextField).last, 'Main');
+      await writeIn(tester, 'Main');
       await addFromMenu(tester, 'Text box');
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextField).last, 'Keep me');
+      await writeIn(tester, 'Keep me');
       await chooseFor(tester, 'Text box options', 'Remove box');
-      expect(find.text('Keep me'), findsNothing);
+      expect(written('Keep me'), findsNothing);
       await tapText(tester, 'Undo');
-      expect(find.text('Keep me'), findsOneWidget);
+      expect(written('Keep me'), findsOneWidget);
       await finishSaving(tester);
       expect((await theLayout()).boxes.single.text, 'Keep me');
     });
@@ -371,7 +375,7 @@ void main() {
       tester,
     ) async {
       await openNewEntry(tester);
-      await tester.enterText(find.byType(TextField).last, 'Main');
+      await writeIn(tester, 'Main');
       await addPicture(tester);
       final layout = tester
           .state<ScrapbookPageState>(find.byType(ScrapbookPage))

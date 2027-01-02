@@ -8,6 +8,7 @@ import 'package:notebook/src/documents/page_thumbnail.dart';
 import 'package:notebook/src/journal/page_draft.dart';
 import 'package:notebook/src/journal/reading_column.dart';
 import 'package:notebook/src/journal/scrapbook_page.dart';
+import 'package:notebook/src/journal/text_box_field.dart';
 import 'package:notebook_core/notebook_core.dart';
 
 import '../test_data.dart';
@@ -73,11 +74,7 @@ void main() {
       tap(tester, find.widgetWithText(DocumentTile, title));
 
   /// What is written on the open page.
-  String writing(WidgetTester tester) => tester
-      .widgetList<TextField>(find.byType(TextField))
-      .last
-      .controller!
-      .text;
+  String writing(WidgetTester tester) => writtenIn(tester);
 
   Future<void> choose(WidgetTester tester, String menu, String item) async {
     await tap(tester, find.byTooltip(menu));
@@ -95,13 +92,13 @@ void main() {
       await tester.pumpAndSettle();
       await tap(tester, find.text('Create'));
       // Ready for writing on its first page.
-      await tester.enterText(find.byType(TextField).last, 'First');
+      await writeIn(tester, 'First');
       await tester.pump(PageDraft.saveDelay);
       await tester.pumpAndSettle();
       await tap(tester, find.text('Add page'));
       expect(writing(tester), '');
       await tester.enterText(find.byType(TextField).first, 'Ideas');
-      await tester.enterText(find.byType(TextField).last, 'Second');
+      await writeIn(tester, 'Second');
       await tester.pumpAndSettle();
       // Turning the page saves what was just written.
       await tap(tester, find.text('Page 1'));
@@ -127,7 +124,7 @@ void main() {
       expect(writing(tester), 'Two');
       await tap(tester, find.byTooltip('Add page'));
       expect(find.text('Page 3 of 4'), findsOneWidget);
-      await tester.enterText(find.byType(TextField).last, 'New');
+      await writeIn(tester, 'New');
       await tap(tester, find.byTooltip('Previous page'));
       expect(writing(tester), 'Two');
       expect(await textsOf(document), ['One', 'Two', 'New', 'Three']);
@@ -146,7 +143,7 @@ void main() {
       await start(tester);
       await open(tester, 'Plan');
       await addFromMenu(tester, 'Text box');
-      await tester.enterText(find.byType(TextField).last, 'In a box');
+      await writeIn(tester, 'In a box');
       await addFromMenu(tester, 'Drawing');
       expect(find.byType(ScrapbookPage), findsOneWidget);
       await tap(tester, find.text('Page 2'));
@@ -185,7 +182,8 @@ void main() {
       await press(LogicalKeyboardKey.pageDown);
       expect(writing(tester), 'Two');
       // Also from inside the writing.
-      await tester.tap(find.byType(TextField).last);
+      await tester.tap(find.byType(TextBoxField).last);
+      await tester.pump();
       await press(LogicalKeyboardKey.pageUp);
       expect(writing(tester), 'One');
     });
@@ -223,7 +221,7 @@ void main() {
       await start(tester);
       await open(tester, 'Plan');
       await tap(tester, find.text('Page 2'));
-      await tester.enterText(find.byType(TextField).last, 'Two, longer');
+      await writeIn(tester, 'Two, longer');
       await choose(tester, 'Options for Page 2', 'Move page to trash');
       // The next page takes its place.
       expect(writing(tester), 'Three');
@@ -350,7 +348,7 @@ void main() {
       final document = await make('Plan', ['One', 'Two']);
       await start(tester);
       await open(tester, 'Plan');
-      await tester.enterText(find.byType(TextField).last, 'One, longer');
+      await writeIn(tester, 'One, longer');
       await choose(tester, 'More', 'Move document to trash');
       expect(find.byType(DocumentTile), findsNothing);
       await tap(tester, find.text('Trash (1)'));

@@ -2,11 +2,11 @@ import 'dart:async';
 import 'dart:math';
 import 'dart:ui';
 
-import 'package:flutter/rendering.dart' show RenderEditable;
 import 'package:material_ui/material_ui.dart';
 import 'package:notebook_core/notebook_core.dart';
 
 import '../pictures/picture_import.dart';
+import '../writing/formatting_bar.dart';
 import 'drawing_toolbar.dart';
 import 'drawing_tools.dart';
 import 'page_draft.dart';
@@ -66,6 +66,7 @@ mixin PageEditing<W extends StatefulWidget> on State<W> {
     closeDraft();
     _hasDraft = true;
     _draft = draft;
+    draft.writingIn.addListener(_letGoOfDrawing);
     _tools = DrawingTools(draft);
     _writingKey = GlobalKey();
     _scrapbookKey = GlobalKey();
@@ -147,13 +148,42 @@ mixin PageEditing<W extends StatefulWidget> on State<W> {
   void _addTextBox() {
     final box = _draft.addTextBox(textBottom: _textBottom());
     setState(() => _selected = box.id);
+    // The new box only takes the focus when nothing else has it.
+    _stopWriting();
   }
 
   /// Adds an empty drawing box below everything else, chosen, so that its
   /// toolbar shows.
   void _addDrawing() {
     final drawing = _draft.addDrawingBox(textBottom: _textBottom());
-    setState(() => _selected = drawing.id);
+    _select(drawing.id);
+  }
+
+  /// Chooses the picture or box with [id], or none. Choosing a drawing stops
+  /// the writing, so that there is one toolbar and one Undo at a time.
+  void _select(EntityId? id) {
+    setState(() => _selected = id);
+    if (_hasChosenDrawing) _stopWriting();
+  }
+
+  /// Takes the focus from the field being written in.
+  ///
+  /// A menu that just closed gives the focus back to where it was, so this
+  /// looks for the field that would get it.
+  void _stopWriting() {
+    FocusNode? field = FocusScope.of(context);
+    while (field is FocusScopeNode) {
+      field = field.focusedChild;
+    }
+    field?.unfocus();
+  }
+
+  bool get _hasChosenDrawing =>
+      _draft.layout.drawings.any((drawing) => drawing.id == _selected);
+
+  void _letGoOfDrawing() {
+    if (!mounted || !_hasDraft || _draft.writingIn.value == null) return;
+    if (_hasChosenDrawing) setState(() => _selected = null);
   }
 
   /// How far down the writing reaches, in page units, once the page is a
@@ -168,22 +198,15 @@ mixin PageEditing<W extends StatefulWidget> on State<W> {
     final box = _writingKey.currentContext?.findRenderObject();
     if (box is! RenderBox || !box.hasSize) return PageLayout.firstWritingTop;
     var height = box.size.height;
-    if (_editableIn(box) case final editable?) {
-      final line = editable.preferredLineHeight;
-      final end = editable.getLocalRectForCaret(
-        TextPosition(offset: editable.plainText.length),
-      );
-      final used = max(1, (end.bottom / line).ceil());
+    final content = _draft.text.contentKey.currentContext?.findRenderObject();
+    if (content is RenderBox && content.hasSize) {
+      final line =
+          MediaQuery.textScalerOf(context).scale(TextBoxField.fontSize) *
+          (TextBoxField.lineHeight / TextBoxField.fontSize);
+      final used = max(1, (content.size.height / line).ceil());
       height -= (max(_plainLines, used) - max(_scrapbookLines, used)) * line;
     }
     return PageLayout.firstWritingTop + height;
-  }
-
-  static RenderEditable? _editableIn(RenderObject object) {
-    if (object is RenderEditable) return object;
-    RenderEditable? found;
-    object.visitChildren((child) => found ??= _editableIn(child));
-    return found;
   }
 
   /// Whether the top bar has little room.
@@ -282,8 +305,7 @@ mixin PageEditing<W extends StatefulWidget> on State<W> {
   }
 
   /// The pen and colours, while a drawing is chosen, otherwise null.
-  Widget? drawingToolbar() =>
-      _draft.layout.drawings.any((drawing) => drawing.id == _selected)
+  Widget? drawingToolbar() => _hasChosenDrawing
       ? DrawingToolbar(
           tools: _tools,
           onDone: () => setState(() => _selected = null),
@@ -305,9 +327,9 @@ mixin PageEditing<W extends StatefulWidget> on State<W> {
           style: style,
           autofocus: autofocus,
           minLines: minLines,
+          isReadOnly: !_draft.hasLoadedLayout,
         );
-    void select(EntityId? id) => setState(() => _selected = id);
-    return SingleChildScrollView(
+    final page = SingleChildScrollView(
       padding: const EdgeInsets.fromLTRB(24, 8, 24, 32),
       physics: _isPinching ? const NeverScrollableScrollPhysics() : null,
       child: Center(
@@ -325,7 +347,7 @@ mixin PageEditing<W extends StatefulWidget> on State<W> {
                   draft: _draft,
                   writing: writing,
                   selected: _selected,
-                  onSelect: select,
+                  onSelect: _select,
                   tools: _tools,
                   onFillSpot: (id) => unawaited(_addPicture(spotId: id)),
                 )
@@ -339,7 +361,7 @@ mixin PageEditing<W extends StatefulWidget> on State<W> {
                   onPinch: (isPinching) =>
                       setState(() => _isPinching = isPinching),
                   selected: _selected,
-                  onSelect: select,
+                  onSelect: _select,
                   tools: _tools,
                   onFillSpot: (id) => unawaited(_addPicture(spotId: id)),
                   onUseAsCover: onUseAsCover,
@@ -350,6 +372,15 @@ mixin PageEditing<W extends StatefulWidget> on State<W> {
           ),
         ),
       ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(child: page),
+        // Here rather than at the bottom of the window, where a phone's
+        // keyboard would cover it.
+        FormattingBar(writingIn: _draft.writingIn),
+      ],
     );
   }
 

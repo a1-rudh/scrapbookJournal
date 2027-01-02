@@ -58,7 +58,7 @@ void main() {
       await start(tester);
       await tapText(tester, 'Journal');
       await tapText(tester, 'Gone');
-      await tester.enterText(find.text('old'), 'new');
+      await writeIn(tester, 'new');
       await tester.pump();
 
       await tester.tap(find.byTooltip('More'));

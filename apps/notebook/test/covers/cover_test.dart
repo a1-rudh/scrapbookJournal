@@ -254,7 +254,7 @@ void main() {
       final cover = (await saved()).cover;
       expect(cover, isNotNull);
 
-      await tester.enterText(find.text('We came at sunrise.'), 'We left.');
+      await writeIn(tester, 'We left.');
       await tapText(tester, 'Done');
       expect((await saved()).text, 'We left.');
       expect((await saved()).cover, cover);

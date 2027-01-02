@@ -164,7 +164,11 @@ class _PagePicture extends StatelessWidget {
                   maxHeight: double.infinity,
                   child: Padding(
                     padding: const EdgeInsets.fromLTRB(40, 24, 40, 0),
-                    child: TextBoxField.picture(text: text, minLines: 40),
+                    child: TextBoxField.picture(
+                      text: text,
+                      format: layout.writingFormat,
+                      minLines: 40,
+                    ),
                   ),
                 ),
               ),
@@ -189,6 +193,7 @@ class _PagePicture extends StatelessWidget {
             writing,
             TextBoxField.picture(
               text: text,
+              format: layout.writingFormat,
               style: layout.writingStyle,
               minLines: 4,
             ),
@@ -199,7 +204,12 @@ class _PagePicture extends StatelessWidget {
           box.placement.z,
           place(
             box.placement,
-            TextBoxField.picture(text: box.text, style: box.style, minLines: 2),
+            TextBoxField.picture(
+              text: box.text,
+              format: box.format,
+              style: box.style,
+              minLines: 2,
+            ),
           ),
         ),
       for (final piece in layout.pictures)

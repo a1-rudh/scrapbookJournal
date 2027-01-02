@@ -48,11 +48,8 @@ void main() {
     await tap(tester, find.text(action));
   }
 
-  Finder boxNamed(String label) => find.descendant(
-    of: find.byWidgetPredicate(
-      (widget) => widget is TextBoxField && widget.style.label == label,
-    ),
-    matching: find.byType(TextField),
+  Finder boxNamed(String label) => find.byWidgetPredicate(
+    (widget) => widget is TextBoxField && widget.style.label == label,
   );
 
   Future<List<JournalEntry>> entries() => data.journal.page(limit: 10);
@@ -92,9 +89,9 @@ void main() {
       await tap(tester, find.text('My day'));
       expect(find.byType(EntryEditorPage), findsOneWidget);
       expect(find.text('Highlights'), findsOneWidget);
-      expect(find.text('Box writing'), findsNothing);
-      expect(find.text('Main writing'), findsNothing);
-      await tester.enterText(boxNamed('Highlights'), 'Sunshine');
+      expect(written('Box writing'), findsNothing);
+      expect(written('Main writing'), findsNothing);
+      await writeIn(tester, 'Sunshine', box: boxNamed('Highlights'));
       await tap(tester, find.text('Done'));
       final made = (await entries()).firstWhere((e) => e.id != entry.id);
       expect(made.title, 'My day');
@@ -116,15 +113,19 @@ void main() {
 
       await tap(tester, find.byType(TemplateButton));
       await tap(tester, find.text('My day'));
-      expect(find.text('Main writing'), findsOneWidget);
-      expect(find.text('Box writing'), findsOneWidget);
+      expect(written('Main writing'), findsOneWidget);
+      expect(written('Box writing'), findsOneWidget);
       await tester.pump(PageDraft.saveDelay * 2);
       await tap(tester, find.text('Done'));
       expect(await entries(), hasLength(1), reason: 'nothing was added');
 
       await tap(tester, find.byType(TemplateButton));
       await tap(tester, find.text('My day'));
-      await tester.enterText(boxNamed('Highlights'), 'Box writing, and more');
+      await writeIn(
+        tester,
+        'Box writing, and more',
+        box: boxNamed('Highlights'),
+      );
       await tap(tester, find.text('Done'));
       final made = (await entries()).firstWhere((e) => e.title == 'My day');
       expect(made.text, 'Main writing');
@@ -234,6 +235,6 @@ void main() {
     await tap(tester, find.text('Done'));
     await tap(tester, find.byType(TemplateButton));
     await tap(tester, find.text('My day'));
-    expect(find.text('Box writing'), findsOneWidget);
+    expect(written('Box writing'), findsOneWidget);
   });
 }

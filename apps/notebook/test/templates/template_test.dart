@@ -48,11 +48,8 @@ void main() {
   Future<List<JournalEntry>> entries() => data.journal.page(limit: 10);
 
   /// The box named [label], to write in.
-  Finder boxNamed(String label) => find.descendant(
-    of: find.byWidgetPredicate(
-      (widget) => widget is TextBoxField && widget.style.label == label,
-    ),
-    matching: find.byType(TextField),
+  Finder boxNamed(String label) => find.byWidgetPredicate(
+    (widget) => widget is TextBoxField && widget.style.label == label,
   );
 
   group('PN-UI-009 starting from a template', () {
@@ -65,7 +62,7 @@ void main() {
       expect(find.text('Someone who helped me'), findsOneWidget);
       expect(find.text('Add a picture'), findsOneWidget);
 
-      await tester.enterText(boxNamed('Someone who helped me'), 'Asha');
+      await writeIn(tester, 'Asha', box: boxNamed('Someone who helped me'));
       await tap(tester, find.text('Done'));
       final entry = (await entries()).single;
       expect(entry.title, 'Gratitude');
@@ -99,7 +96,7 @@ void main() {
       await tap(tester, find.text('Family'));
       await tap(tester, find.byType(TemplateButton));
       await tap(tester, find.text('Weekly look-back'));
-      await tester.enterText(boxNamed('Best moment'), 'The picnic');
+      await writeIn(tester, 'The picnic', box: boxNamed('Best moment'));
       await tap(tester, find.text('Done'));
       expect((await entries()).single.notebookId, notebook.id);
     });
@@ -135,7 +132,7 @@ void main() {
       'something is added', (tester) async {
     useWindow(tester, pc);
     await openTemplate(tester, 'Guitar tabs');
-    await tester.enterText(boxNamed('Intro'), 'e|--3--|');
+    await writeIn(tester, 'e|--3--|', box: boxNamed('Intro'));
     await tester.pump(PageDraft.saveDelay * 2);
     await tap(tester, find.text('Done'));
     final id = (await entries()).single.id;
@@ -155,7 +152,7 @@ void main() {
     useWindow(tester, pc);
     await openTemplate(tester, 'Study notes');
     expect(find.text('Draw here'), findsOneWidget);
-    await tester.enterText(boxNamed('Notes'), 'Cells divide');
+    await writeIn(tester, 'Cells divide', box: boxNamed('Notes'));
     await tap(tester, find.text('Done'));
     final entry = (await entries()).single;
     expect(entry.moodSpot, MoodSpot.none);
@@ -244,8 +241,8 @@ void main() {
     await openTemplate(tester, 'Weekly look-back');
     expect(find.byType(ReadingColumn), findsOneWidget);
     final long = List.filled(30, 'A line').join('\n');
-    await tester.enterText(boxNamed('Best moment'), long);
-    await tester.enterText(boxNamed('What I learned'), long);
+    await writeIn(tester, long, box: boxNamed('Best moment'));
+    await writeIn(tester, long, box: boxNamed('What I learned'));
     await tap(tester, find.text('Done'));
 
     tester.view.physicalSize = pc;

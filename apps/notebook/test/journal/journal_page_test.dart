@@ -47,7 +47,7 @@ void main() {
     if (title != null) {
       await tester.enterText(field('Title (optional)'), title);
     }
-    if (text != null) await tester.enterText(field('Write here...'), text);
+    if (text != null) await writeIn(tester, text);
     await tester.pump();
   }
 
@@ -203,7 +203,7 @@ void main() {
 
       await tapText(tester, 'Done');
       await tapText(tester, 'Keep writing');
-      expect(find.text('Precious'), findsOneWidget);
+      expect(written('Precious'), findsOneWidget);
 
       journal.isFull = false;
       await tapText(tester, 'Done');
@@ -469,7 +469,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byIcon(Icons.tune), findsOneWidget);
       expect(tester.testTextInput.hasAnyClients, isTrue);
-      expect(find.text('Still here'), findsOneWidget);
+      expect(written('Still here'), findsOneWidget);
     });
   });
 

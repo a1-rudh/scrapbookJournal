@@ -3,40 +3,51 @@ import 'package:notebook_core/notebook_core.dart';
 
 import '../theme/app_theme.dart';
 import '../theme/paper_sheet.dart';
-import 'code_text_controller.dart';
+import '../writing/rich_field.dart';
+import '../writing/writing_controller.dart';
+import '../writing/writing_style.dart';
 
 /// A box of writing with its look, name and colour (owner's choices of
 /// 2026-12-27): lined paper, plain text, code or a sticky note.
 ///
-/// In a code box with a language, a [CodeTextController] colours the code.
+/// A code box shows plain text, coloured by its language. The other looks can
+/// have formatting (PN-EDT-001).
 class TextBoxField extends StatelessWidget {
   const TextBoxField({
     required this.controller,
     this.style = const BoxStyle(),
     this.minLines = 1,
     this.autofocus = false,
+    this.isReadOnly = false,
     super.key,
-  }) : text = '';
+  }) : text = '',
+       format = TextFormat.none;
 
   /// How the box looks with [text] in it, without anything to write in. For
   /// small pictures of a page, so only the start of a long text is there.
   const TextBoxField.picture({
     required this.text,
+    this.format = TextFormat.none,
     this.style = const BoxStyle(),
     this.minLines = 1,
     super.key,
   }) : controller = null,
-       autofocus = false;
+       autofocus = false,
+       isReadOnly = true;
 
   /// The most a picture shows of the text. More than fits on it.
   static const _pictureLength = 3000;
 
-  /// Null for a picture, which shows [text].
-  final TextEditingController? controller;
+  /// Null for a picture, which shows [text] with [format].
+  final WritingController? controller;
   final String text;
+  final TextFormat format;
   final BoxStyle style;
   final int minLines;
   final bool autofocus;
+
+  /// While the page is still being read.
+  final bool isReadOnly;
 
   /// The writing's size, and the distance between the lines it sits on.
   static const fontSize = 16.0;
@@ -71,40 +82,44 @@ class TextBoxField extends StatelessWidget {
           )
         : base;
     final isLined = style.look == BoxLook.lined;
-    if (controller case final CodeTextController code) {
-      code.language = isCode ? style.language : null;
-    }
     final colour = style.colour;
     // Keeps the writing on the lines when the device uses larger text.
     final lineSpacing =
         MediaQuery.textScalerOf(context).scale(fontSize) * base.height!;
 
-    Widget field = controller == null
-        ? _text(textStyle, minLines)
-        : TextField(
-            controller: controller,
-            autofocus: autofocus,
-            minLines: minLines,
-            maxLines: null,
-            style: textStyle,
-            strutStyle: isLined
-                ? StrutStyle.fromTextStyle(textStyle, forceStrutHeight: true)
-                : null,
-            textCapitalization: isCode
-                ? TextCapitalization.none
-                : TextCapitalization.sentences,
-            autocorrect: !isCode,
-            enableSuggestions: !isCode,
-            cursorColor: isCode ? _codeText : null,
-            decoration: InputDecoration.collapsed(
-              hintText: style.prompt.isNotEmpty
-                  ? style.prompt
-                  : (isCode ? 'Code here...' : 'Write here...'),
-              hintStyle: isCode
-                  ? textStyle.copyWith(color: _codeText.withValues(alpha: 0.4))
-                  : null,
-            ),
-          );
+    final hint = style.prompt.isNotEmpty
+        ? style.prompt
+        : (isCode ? 'Code here...' : 'Write here...');
+    Widget field = switch (controller) {
+      null => _text(textStyle, minLines),
+      final writing when isCode => TextField(
+        controller: writing.code..language = style.language,
+        focusNode: writing.focusNode,
+        autofocus: autofocus,
+        readOnly: isReadOnly,
+        minLines: minLines,
+        maxLines: null,
+        style: textStyle,
+        textCapitalization: TextCapitalization.none,
+        autocorrect: false,
+        enableSuggestions: false,
+        cursorColor: _codeText,
+        decoration: InputDecoration.collapsed(
+          hintText: hint,
+          hintStyle: textStyle.copyWith(
+            color: _codeText.withValues(alpha: 0.4),
+          ),
+        ),
+      ),
+      final writing => RichField(
+        controller: writing,
+        style: textStyle,
+        hint: hint,
+        minLines: minLines,
+        autofocus: autofocus,
+        isReadOnly: isReadOnly,
+      ),
+    };
 
     if (style.label.isNotEmpty) {
       final label = Text(
@@ -189,10 +204,13 @@ class TextBoxField extends StatelessWidget {
     constraints: BoxConstraints(
       minHeight: lines * textStyle.fontSize! * textStyle.height!,
     ),
-    child: Text(
-      text.length > _pictureLength ? text.substring(0, _pictureLength) : text,
-      style: textStyle,
-      strutStyle: style.look == BoxLook.lined
+    child: Text.rich(
+      pictureOfWriting(
+        text.length > _pictureLength ? text.substring(0, _pictureLength) : text,
+        style.look == BoxLook.code ? TextFormat.none : format,
+        textStyle,
+      ),
+      strutStyle: style.look == BoxLook.lined && format.isEmpty
           ? StrutStyle.fromTextStyle(textStyle, forceStrutHeight: true)
           : null,
     ),

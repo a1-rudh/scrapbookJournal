@@ -4,7 +4,7 @@ import 'package:flutter/widgets.dart';
 import 'package:notebook_core/notebook_core.dart';
 
 import '../data/app_data.dart';
-import 'code_text_controller.dart';
+import '../writing/writing_controller.dart';
 
 /// A page while it is being written: a title, writing, and the boxes, pictures
 /// and drawings on it. It saves itself shortly after each change (PN-HIS-003).
@@ -15,10 +15,15 @@ import 'code_text_controller.dart';
 abstract class PageDraft extends ChangeNotifier {
   PageDraft(this.data, {String? title, String? text, PageLayout? layout})
     : title = TextEditingController(text: title),
-      text = CodeTextController(text: text),
+      text = WritingController(
+        text: text,
+        format: layout?.writingFormat ?? TextFormat.none,
+      ),
       _layout = layout ?? PageLayout.plain {
     this.title.addListener(changed);
-    this.text.addListener(changed);
+    this.text
+      ..writingIn = writingIn
+      ..addListener(_written);
   }
 
   /// At most this much time passes between a change and saving it.
@@ -30,7 +35,11 @@ abstract class PageDraft extends ChangeNotifier {
   final TextEditingController title;
 
   /// The page's own writing, apart from its text boxes.
-  final CodeTextController text;
+  final WritingController text;
+
+  /// The box being written in, if it can have formatting. It can be the
+  /// page's own writing or a text box.
+  final writingIn = ValueNotifier<WritingController?>(null);
 
   PageLayout _layout;
   Timer? _saveTimer;
@@ -62,7 +71,20 @@ abstract class PageDraft extends ChangeNotifier {
 
   /// Takes a layout that was read, which isn't a change to save.
   @protected
-  void showLayout(PageLayout value) => _layout = value;
+  void showLayout(PageLayout value) {
+    _layout = value;
+    if (text.format != value.writingFormat) {
+      text.show(text.text, value.writingFormat);
+    }
+  }
+
+  /// The formatting of the page's own writing is part of its layout.
+  void _written() {
+    if (text.format != _layout.writingFormat) {
+      _layout = _layout.formatWriting(text.format);
+    }
+    changed();
+  }
 
   /// Takes a [value] in which boxes moved by themselves, to make room.
   void makeRoom(PageLayout value) => layout = value;
@@ -153,6 +175,7 @@ abstract class PageDraft extends ChangeNotifier {
     _saveTimer?.cancel();
     title.dispose();
     text.dispose();
+    writingIn.dispose();
     super.dispose();
   }
 }

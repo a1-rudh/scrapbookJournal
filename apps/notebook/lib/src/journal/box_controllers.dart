@@ -1,26 +1,29 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:notebook_core/notebook_core.dart';
 
-import 'code_text_controller.dart';
+import '../writing/writing_controller.dart';
 import 'page_draft.dart';
 
-/// The text of each text box on a page while it is written, by the box's id.
+/// The writing in each text box on a page while it is written, by the box's id.
 /// Typing in one updates the draft's layout.
 class BoxControllers {
   BoxControllers(this._draft);
 
   final PageDraft _draft;
-  final _all = <EntityId, CodeTextController>{};
+  final _all = <EntityId, WritingController>{};
 
   /// The controller for [box], made the first time it is asked for.
-  CodeTextController of(TextBox box) => _all.putIfAbsent(box.id, () {
-    final controller = CodeTextController(text: box.text);
+  WritingController of(TextBox box) => _all.putIfAbsent(box.id, () {
+    final controller = WritingController(text: box.text, format: box.format)
+      ..writingIn = _draft.writingIn;
     controller.addListener(() {
       if (_draft.isDisposed) return;
       final layout = _draft.layout;
       final now = layout.boxes.where((b) => b.id == box.id).firstOrNull;
-      if (now != null && now.text != controller.text) {
-        _draft.layout = layout.updateBox(now.withText(controller.text));
+      if (now == null) return;
+      final (text, format) = (controller.text, controller.format);
+      if (now.text != text || now.format != format) {
+        _draft.layout = layout.updateBox(now.withText(text, format));
       }
     });
     return controller;
