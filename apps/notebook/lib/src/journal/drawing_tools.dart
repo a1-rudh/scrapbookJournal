@@ -2,12 +2,12 @@ import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:notebook_core/notebook_core.dart';
 
-import 'entry_draft.dart';
+import 'page_draft.dart';
 
 /// What drawing does at the moment.
 enum DrawTool { pen, highlighter, eraser, label }
 
-/// The drawing tools of an open entry: which tool, colour and thickness, and
+/// The drawing tools of an open page: which tool, colour and thickness, and
 /// what Undo and Redo do (owner's choices of 2026-12-27).
 ///
 /// Only a stylus draws, unless [fingerDraws] is on, for trying drawing out on
@@ -15,7 +15,7 @@ enum DrawTool { pen, highlighter, eraser, label }
 class DrawingTools extends ChangeNotifier {
   DrawingTools(this._draft);
 
-  final EntryDraft _draft;
+  final PageDraft _draft;
 
   DrawTool _tool = DrawTool.pen;
   DrawTool get tool => _tool;

@@ -1,51 +1,51 @@
-import 'dart:async';
-
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:notebook_core/notebook_core.dart';
 
 import '../data/app_data.dart';
-import 'code_text_controller.dart';
+import 'page_draft.dart';
 import 'post_it.dart';
 
-/// An entry while it is being written. It saves itself shortly after each
-/// change (PN-HIS-003).
-///
-/// The page and the tools beside it share one draft, so a change in one shows
-/// up in the other.
-class EntryDraft extends ChangeNotifier {
+/// An entry while it is being written: its page, and what the entry is about.
+class EntryDraft extends PageDraft {
   /// A new entry can start from a [template]. Until something is written in
   /// it, it counts as blank.
   EntryDraft(
-    this._data, {
+    AppData data, {
     JournalEntry? entry,
     EntityId? notebookId,
     EntryTemplate? template,
+  }) : this._(
+         data,
+         entry: entry,
+         notebookId: notebookId,
+         // An entry that exists doesn't start from a template.
+         template: entry == null ? template : null,
+         startLayout: entry == null ? template?.newPage() : null,
+       );
+
+  EntryDraft._(
+    super.data, {
+    required JournalEntry? entry,
+    required EntityId? notebookId,
+    required EntryTemplate? template,
+    required PageLayout? startLayout,
   }) : isNew = entry == null,
-       _startTitle = entry == null ? template?.name ?? '' : '',
-       _startText = entry == null ? template?.startText ?? '' : '',
+       _startTitle = template?.name ?? '',
+       _startText = template?.startText ?? '',
+       _startLayout = startLayout ?? PageLayout.plain,
        moodSpot = entry?.moodSpot ?? template?.moodSpot ?? MoodSpot.tools,
        _stored = entry,
-       title = TextEditingController(text: entry?.title ?? template?.name),
-       text = CodeTextController(text: entry?.text ?? template?.startText),
        upTo = TextEditingController(text: entry?.upTo),
        _startDate = entry?.date ?? JournalDate.fromDateTime(DateTime.now()),
-       _startNotebookId = entry?.notebookId ?? notebookId {
-    if (entry == null && template != null) {
-      _layout = _startLayout = template.newPage();
-    }
-    title.addListener(_changed);
-    text.addListener(_changed);
-    upTo.addListener(_changed);
+       _startNotebookId = entry?.notebookId ?? notebookId,
+       super(
+         title: entry?.title ?? template?.name,
+         text: entry?.text ?? template?.startText,
+         layout: startLayout,
+       ) {
+    upTo.addListener(changed);
   }
-
-  /// At most this much time passes between a change and saving it.
-  static const saveDelay = Duration(seconds: 2);
-
-  final AppData _data;
-
-  /// Where the entry is saved, for tools that need more than the draft.
-  AppData get data => _data;
 
   /// Whether this started as a new entry.
   final bool isNew;
@@ -58,13 +58,10 @@ class EntryDraft extends ChangeNotifier {
   /// The title, writing and page the template gave a new entry.
   final String _startTitle;
   final String _startText;
-  PageLayout _startLayout = PageLayout.plain;
+  PageLayout _startLayout;
 
   /// Whether and where the entry asks for a mood.
   final MoodSpot moodSpot;
-
-  final TextEditingController title;
-  final CodeTextController text;
 
   /// What the user was doing.
   final TextEditingController upTo;
@@ -83,24 +80,14 @@ class EntryDraft extends ChangeNotifier {
   Set<EntityId> _storedCollectionIds = const {};
   Set<EntityId> _collectionIds = const {};
 
-  /// The page's layout as last saved, and as it is now.
+  /// The page's layout as last saved.
   PageLayout _storedLayout = PageLayout.plain;
-  PageLayout _layout = PageLayout.plain;
   bool _hasLoadedLayout = false;
-  Timer? _saveTimer;
-  Future<void>? _saving;
-  bool _hasFailed = false;
-  bool _isDisposed = false;
 
   /// The entry's name while it has no title, if it was a quick capture.
   String? get postIt => postItName(_stored);
 
-  /// Whether the page was closed and this draft let go.
-  bool get isDisposed => _isDisposed;
-
-  /// Whether the last try to save failed.
-  bool get hasFailed => _hasFailed;
-
+  @override
   bool get isStored => _stored != null;
 
   /// The entry as it was last saved, or null if it never was.
@@ -114,11 +101,11 @@ class EntryDraft extends ChangeNotifier {
       (moodSpot != MoodSpot.page || _mood == null) &&
       (text.text.trim().isEmpty || text.text == _startText) &&
       _cover == null &&
-      _layout.pictures.every(
+      layout.pictures.every(
         (piece) => piece.isSpot || piece.pictureId == _startPictureOf(piece.id),
       ) &&
-      _layout.drawings.every(_isAsStarted) &&
-      _layout.boxes.every(
+      layout.drawings.every(_isAsStarted) &&
+      layout.boxes.every(
         (box) => box.text.trim().isEmpty || box.text == _startTextOf(box.id),
       );
 
@@ -152,9 +139,10 @@ class EntryDraft extends ChangeNotifier {
       cover != _stored?.cover ||
       !setEquals(_tagIds, _stored?.tagIds ?? const {}) ||
       !setEquals(_collectionIds, _storedCollectionIds) ||
-      _layout != (_stored == null ? _startLayout : _storedLayout);
+      layout != (_stored == null ? _startLayout : _storedLayout);
 
   /// An entry needs a title or some writing before it is saved.
+  @override
   bool get needsSaving => isChanged && !isBlank;
 
   /// Whether the user chose another notebook.
@@ -163,26 +151,26 @@ class EntryDraft extends ChangeNotifier {
   JournalDate get date => _date;
   set date(JournalDate value) {
     _date = value;
-    _changed();
+    changed();
   }
 
   EntityId? get notebookId => _notebookId;
   set notebookId(EntityId? value) {
     _notebookId = value;
-    _changed();
+    changed();
   }
 
   Mood? get mood => _mood;
   set mood(Mood? value) {
     _mood = value;
-    _changed();
+    changed();
   }
 
   /// The picture on the entry's card (PN-UI-018).
   Cover? get cover => _cover;
   set cover(Cover? value) {
     _cover = value;
-    _changed();
+    changed();
   }
 
   /// The notebooks the entry can go in.
@@ -217,12 +205,12 @@ class EntryDraft extends ChangeNotifier {
       _allTags = [..._allTags, tag]..sort(Tag.compareByName);
     }
     _tagIds.add(tag.id);
-    _changed();
+    changed();
   }
 
   void removeTag(Tag tag) {
     _tagIds.remove(tag.id);
-    _changed();
+    changed();
   }
 
   /// The collections the entry is in (PN-UI-006), by name.
@@ -233,92 +221,47 @@ class EntryDraft extends ChangeNotifier {
   Set<EntityId> get collectionIds => _collectionIds;
   set collectionIds(Set<EntityId> value) {
     _collectionIds = {...value};
-    _changed();
+    changed();
   }
 
-  /// How the page is laid out: plain writing, or a scrapbook page.
-  PageLayout get layout => _layout;
-  set layout(PageLayout value) {
-    _layout = value;
-    _changed();
-  }
-
-  /// Whether the layout has been read, so that the page can be shown.
+  @override
   bool get hasLoadedLayout => _hasLoadedLayout || _stored == null;
 
-  /// Takes a [value] in which boxes moved by themselves, to make room. On a
-  /// page still as its template gave it, that isn't the owner's change.
+  /// On a page still as its template gave it, boxes that made room aren't the
+  /// owner's change.
+  @override
   void makeRoom(PageLayout value) {
-    if (_stored == null && _layout == _startLayout) _startLayout = value;
-    layout = value;
-  }
-
-  /// Puts [picture] on the page, below everything else, and returns its
-  /// piece. [textBottom] is how far down the writing reaches now, in page
-  /// units.
-  PicturePiece addPicture(Picture picture, {required double textBottom}) {
-    layout = _layout.withPicture(picture, textBottom: textBottom);
-    return _layout.pictures.last;
-  }
-
-  /// Puts [picture] in the spot with [spotId] that waited for one.
-  void fillSpot(EntityId spotId, Picture picture) {
-    final spot = _layout.pictures
-        .where((piece) => piece.id == spotId && piece.isSpot)
-        .firstOrNull;
-    if (spot != null) layout = _layout.updatePiece(spot.fill(picture));
-  }
-
-  /// Remembers how tall the box with [id] is, or the writing if it is null,
-  /// but only while there is something to save anyway: opening a page on
-  /// another device must not count as a change.
-  void noteHeight(EntityId? id, double height) {
-    if (needsSaving) layout = _layout.withHeight(id, height);
-  }
-
-  /// Puts an empty text box on the page, below everything else, and returns
-  /// it.
-  TextBox addTextBox({required double textBottom}) {
-    layout = _layout.withTextBox(textBottom: textBottom);
-    return _layout.boxes.last;
-  }
-
-  /// Puts an empty drawing box on the page, below everything else, and
-  /// returns it.
-  DrawingBox addDrawingBox({required double textBottom}) {
-    layout = _layout.withDrawingBox(textBottom: textBottom);
-    return _layout.drawings.last;
+    if (_stored == null && layout == _startLayout) _startLayout = value;
+    super.makeRoom(value);
   }
 
   /// Loads the collections again, after one was made.
   Future<void> reloadCollections() async {
-    final all = await _data.collections.list();
-    if (_isDisposed) return;
+    final all = await data.collections.list();
+    if (isDisposed) return;
     _allCollections = all;
     notifyListeners();
   }
 
   /// Loads the notebooks and tags to choose from.
   Future<void> load() async {
-    final active = await _data.notebooks.list();
+    final active = await data.notebooks.list();
     // An entry can be in an archived notebook. Offer that one too, so that
     // the entry can stay where it is.
     final startId = _startNotebookId;
-    final current = startId == null
-        ? null
-        : await _data.notebooks.find(startId);
-    final stored = await _data.tags.list();
-    final collections = await _data.collections.list();
+    final current = startId == null ? null : await data.notebooks.find(startId);
+    final stored = await data.tags.list();
+    final collections = await data.collections.list();
     final entryId = _stored?.id;
     final inCollections = entryId == null
         ? const <EntityId>{}
-        : await _data.collections.collectionsOf(entryId);
+        : await data.collections.collectionsOf(entryId);
     final layout = entryId == null
         ? PageLayout.plain
-        : await _data.pages.layoutOf(entryId);
-    if (_isDisposed) return;
+        : await data.pages.layoutOf(entryId);
+    if (isDisposed) return;
     // Keep a change made while loading.
-    if (_layout == _storedLayout) _layout = layout;
+    if (this.layout == _storedLayout) showLayout(layout);
     _storedLayout = layout;
     _hasLoadedLayout = true;
     _notebooks = [
@@ -335,33 +278,8 @@ class EntryDraft extends ChangeNotifier {
     notifyListeners();
   }
 
-  // The timer isn't started again by later changes. Otherwise someone who
-  // never stops typing would never have their writing saved.
-  void _changed() {
-    if (needsSaving) _saveTimer ??= Timer(saveDelay, () => unawaited(save()));
-    notifyListeners();
-  }
-
-  /// Saves now if there is anything to save. True means nothing is left
-  /// unsaved, apart from an entry that is blank.
-  Future<bool> save() async {
-    _saveTimer?.cancel();
-    _saveTimer = null;
-    // Let a save that is already running finish first, so that an older
-    // version can't replace a newer one.
-    while (_saving != null) {
-      await _saving;
-    }
-    if (_isDisposed || !needsSaving) return !needsSaving;
-    final saving = _store();
-    _saving = saving;
-    await saving;
-    _saving = null;
-    if (!_isDisposed) notifyListeners();
-    return !_hasFailed;
-  }
-
-  Future<void> _store() async {
+  @override
+  Future<void> store() async {
     final entry = (_stored ?? JournalEntry.create(moodSpot: moodSpot))
         .edit(
           title: title.text.trim(),
@@ -373,33 +291,23 @@ class EntryDraft extends ChangeNotifier {
         .withMood(_mood)
         .withCover(_cover)
         .withTags(_tagIds);
-    final layout = _layout;
-    try {
-      // Saving a tag that is already stored changes nothing.
-      await _data.saveEntry(entry, tags: tags);
-      _stored = entry;
-      if (layout != _storedLayout) {
-        await _data.savePageLayout(entry.id, layout);
-        _storedLayout = layout;
-      }
-      final collectionIds = _collectionIds;
-      if (!setEquals(collectionIds, _storedCollectionIds)) {
-        await _data.setCollectionsOf(entry.id, collectionIds);
-        _storedCollectionIds = collectionIds;
-      }
-      _hasFailed = false;
-    } on Exception {
-      // The writing is still on the page. The next change tries again.
-      _hasFailed = true;
+    final layout = this.layout;
+    // Saving a tag that is already stored changes nothing.
+    await data.saveEntry(entry, tags: tags);
+    _stored = entry;
+    if (layout != _storedLayout) {
+      await data.savePageLayout(entry.id, layout);
+      _storedLayout = layout;
+    }
+    final collectionIds = _collectionIds;
+    if (!setEquals(collectionIds, _storedCollectionIds)) {
+      await data.setCollectionsOf(entry.id, collectionIds);
+      _storedCollectionIds = collectionIds;
     }
   }
 
   @override
   void dispose() {
-    _isDisposed = true;
-    _saveTimer?.cancel();
-    title.dispose();
-    text.dispose();
     upTo.dispose();
     super.dispose();
   }

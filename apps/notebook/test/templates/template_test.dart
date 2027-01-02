@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:notebook/src/data/app_data.dart';
-import 'package:notebook/src/journal/entry_draft.dart';
+import 'package:notebook/src/journal/page_draft.dart';
 import 'package:notebook/src/journal/entry_editor_page.dart';
 import 'package:notebook/src/journal/mood_picker.dart';
 import 'package:notebook/src/journal/page_photo.dart';
@@ -82,7 +82,7 @@ void main() {
       useWindow(tester, pc);
       for (final template in builtInTemplates) {
         await openTemplate(tester, template.name);
-        await tester.pump(EntryDraft.saveDelay * 2);
+        await tester.pump(PageDraft.saveDelay * 2);
         await tap(tester, find.text('Done'));
         expect(await entries(), isEmpty, reason: template.name);
         expect(find.byType(SnackBar), findsNothing, reason: template.name);
@@ -136,7 +136,7 @@ void main() {
     useWindow(tester, pc);
     await openTemplate(tester, 'Guitar tabs');
     await tester.enterText(boxNamed('Intro'), 'e|--3--|');
-    await tester.pump(EntryDraft.saveDelay * 2);
+    await tester.pump(PageDraft.saveDelay * 2);
     await tap(tester, find.text('Done'));
     final id = (await entries()).single.id;
     expect((await data.pages.layoutOf(id)).boxes.first.text, 'e|--3--|');
@@ -144,7 +144,7 @@ void main() {
     // One left as it is isn't kept.
     await tap(tester, find.byType(TemplateButton));
     await tap(tester, find.text('Guitar tabs').last);
-    await tester.pump(EntryDraft.saveDelay * 2);
+    await tester.pump(PageDraft.saveDelay * 2);
     await tap(tester, find.text('Done'));
     expect(await entries(), hasLength(1));
   });
@@ -258,7 +258,7 @@ void main() {
     final id = (await entries()).single.id;
     final layout = await data.pages.layoutOf(id);
     await tap(tester, find.text('Weekly look-back'));
-    await tester.pump(EntryDraft.saveDelay * 2);
+    await tester.pump(PageDraft.saveDelay * 2);
     await tap(tester, find.text('Done'));
     expect(await data.pages.layoutOf(id), layout);
   });

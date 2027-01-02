@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:notebook/src/data/app_data.dart';
 import 'package:notebook/src/journal/drawing_canvas.dart';
 import 'package:notebook/src/journal/drawing_toolbar.dart';
-import 'package:notebook/src/journal/entry_draft.dart';
+import 'package:notebook/src/journal/page_draft.dart';
 import 'package:notebook/src/journal/reading_column.dart';
 import 'package:notebook/src/journal/scrapbook_page.dart';
 import 'package:notebook_core/notebook_core.dart';
@@ -251,7 +251,7 @@ void main() {
       await openDrawing(tester);
       await draw(tester, const Offset(20, 20), const Offset(90, 90));
       final drawn = drawing(tester);
-      await tester.pump(EntryDraft.saveDelay);
+      await tester.pump(PageDraft.saveDelay);
       await tester.pumpAndSettle();
       final entry = (await data.journal.page(limit: 10)).single;
       final layout = await data.pages.layoutOf(entry.id);

@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:notebook/src/data/app_data.dart';
-import 'package:notebook/src/journal/entry_draft.dart';
+import 'package:notebook/src/journal/page_draft.dart';
 import 'package:notebook/src/journal/reading_column.dart';
 import 'package:notebook/src/journal/scrapbook_page.dart';
 
@@ -90,7 +90,7 @@ void main() {
     testWidgets('writing in the column is kept on the page', (tester) async {
       await openNewEntry(tester);
       await addTextBox(tester, 'Written on the phone');
-      await tester.pump(EntryDraft.saveDelay);
+      await tester.pump(PageDraft.saveDelay);
       await tester.pumpAndSettle();
 
       final entry = (await data.journal.page(limit: 10)).single;
