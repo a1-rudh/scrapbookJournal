@@ -39,6 +39,7 @@ const _steps = [
   _version6,
   _version7,
   _version8,
+  _version9,
 ];
 
 const _version1 = '''
@@ -213,4 +214,28 @@ CREATE TABLE templates (
   created_at INTEGER NOT NULL,
   mood_spot TEXT NOT NULL
 ) WITHOUT ROWID, STRICT;
+''';
+
+const _version9 = '''
+-- Documents and their pages (PN-DOC-001, PN-DOC-002). Each page has what is on
+-- it in surfaces and blocks, like an entry has. The place of a page orders it
+-- in its document, smaller first. changed_at is when its title or what is on
+-- it last changed, for the cards.
+CREATE TABLE documents (
+  id TEXT NOT NULL PRIMARY KEY REFERENCES entities (id),
+  title TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  notebook_id TEXT REFERENCES notebooks (id)
+) WITHOUT ROWID, STRICT;
+CREATE INDEX documents_in_notebook ON documents (notebook_id);
+
+CREATE TABLE document_pages (
+  id TEXT NOT NULL PRIMARY KEY REFERENCES entities (id),
+  document_id TEXT NOT NULL REFERENCES documents (id),
+  place REAL NOT NULL,
+  title TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  changed_at INTEGER NOT NULL
+) WITHOUT ROWID, STRICT;
+CREATE INDEX pages_in_document ON document_pages (document_id, place, id);
 ''';

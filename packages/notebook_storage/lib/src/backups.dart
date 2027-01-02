@@ -10,7 +10,7 @@ import 'store.dart';
 import 'vault_exception.dart';
 
 /// How much is in a backup.
-typedef BackupContents = ({int entries, int notebooks});
+typedef BackupContents = ({int entries, int notebooks, int documents});
 
 /// Makes and restores backups: one file with all the notes, encrypted with a
 /// password (PN-SEC-004, PN-EXP-006, ADR-0008).
@@ -123,7 +123,8 @@ class Backups {
     // A note saved by the app while this ran may be in the backup too.
     final copied = _check((target, password));
     if (copied.entries < contents.entries ||
-        copied.notebooks < contents.notebooks) {
+        copied.notebooks < contents.notebooks ||
+        copied.documents < contents.documents) {
       throw const BackupException(BackupProblem.failed);
     }
     return change;
@@ -239,7 +240,11 @@ class Backups {
     int count(String table) =>
         database.select('SELECT count(*) FROM $table').single.values.single!
             as int;
-    return (entries: count('entries'), notebooks: count('notebooks'));
+    return (
+      entries: count('entries'),
+      notebooks: count('notebooks'),
+      documents: count('documents'),
+    );
   }
 
   static T _inTransaction<T>(Database database, T Function() action) {

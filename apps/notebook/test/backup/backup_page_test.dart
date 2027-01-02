@@ -43,7 +43,7 @@ final class _FakeService extends ChangeNotifier implements BackupService {
     if (password != _password) {
       throw const BackupException(BackupProblem.cannotOpen);
     }
-    return (entries: 1, notebooks: 2);
+    return (entries: 1, notebooks: 2, documents: 0);
   }
 
   @override
@@ -56,7 +56,12 @@ final class _FakeService extends ChangeNotifier implements BackupService {
       JournalEntry.create(title: 'Filed', notebookId: notebook.id),
     );
     canUndo = true;
-    return (addedEntries: 1, updatedEntries: 3, addedNotebooks: 0);
+    return (
+      addedEntries: 1,
+      updatedEntries: 3,
+      addedNotebooks: 0,
+      addedDocuments: 0,
+    );
   }
 
   @override
@@ -91,6 +96,7 @@ void main() {
     data = service.data = AppData(
       notebooks: memory.notebooks,
       journal: memory.journal,
+      documents: memory.documents,
       tags: memory.tags,
       collections: memory.collections,
       trash: memory.trash,

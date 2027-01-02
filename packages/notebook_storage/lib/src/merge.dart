@@ -6,14 +6,16 @@ typedef MergeResult = ({
   int addedEntries,
   int updatedEntries,
   int addedNotebooks,
+  int addedDocuments,
 });
 
 /// Adds everything in the attached database `other` to [database].
 ///
 /// Things are the same if they have the same id (PN-DAT-001). The one that
-/// changed last is kept. An entry or a template counts as one thing
-/// together with its page, so the writing of one copy never ends up under the
-/// title of the other.
+/// changed last is kept. An entry, a template or a page of a document counts
+/// as one thing together with what is on it, so the writing of one copy never
+/// ends up under the title of the other. A document is a thing apart from its
+/// pages, so that two pages written on two devices are both kept.
 ///
 /// Call it in a transaction.
 MergeResult mergeOther(Database database) {
@@ -32,7 +34,9 @@ MergeResult mergeOther(Database database) {
       FROM (${_things('other')}) theirs
       LEFT JOIN (${_things('main')}) ours ON ours.id = theirs.id
       WHERE theirs.id NOT IN (SELECT theirs FROM temp.same_tags)
-        AND (ours.id IS NULL OR theirs.changed_at > ours.changed_at)''')
+        AND (ours.id IS NULL OR theirs.changed_at > ours.changed_at)''');
+  _keepDocumentsWithPages(database);
+  database
     ..execute('''
       CREATE TEMP TABLE incoming_parts AS
       SELECT part FROM (${_parts('other')})
@@ -41,13 +45,16 @@ MergeResult mergeOther(Database database) {
       CREATE TEMP TABLE old_parts AS
       SELECT part FROM (${_parts('main')})
       WHERE id IN (SELECT id FROM temp.incoming
-                   WHERE type IN ('entry', 'template'))''')
-    // Clear the older copies of entries and templates.
+                   WHERE type IN ('entry', 'template', 'document',
+                                  'document_page'))''')
+    // Clear the older copies of what has a page, and of documents.
     ..execute('DELETE FROM main.blocks WHERE id IN temp.old_parts')
     ..execute('DELETE FROM main.surfaces WHERE id IN temp.old_parts')
     ..execute('DELETE FROM main.entry_tags WHERE entry_id IN temp.old_parts')
     ..execute('DELETE FROM main.entries WHERE id IN temp.old_parts')
     ..execute('DELETE FROM main.templates WHERE id IN temp.old_parts')
+    ..execute('DELETE FROM main.document_pages WHERE id IN temp.old_parts')
+    ..execute('DELETE FROM main.documents WHERE id IN temp.old_parts')
     ..execute('''
       DELETE FROM main.changes
       WHERE entity_id IN temp.old_parts OR entity_id IN temp.incoming_parts''')
@@ -89,7 +96,14 @@ MergeResult mergeOther(Database database) {
       INSERT INTO main.tags (id, name)
       SELECT id, name FROM other.tags WHERE id IN temp.incoming_parts
       ON CONFLICT DO UPDATE SET name = excluded.name''');
-  for (final table in ['entries', 'templates', 'surfaces', 'blocks']) {
+  for (final table in [
+    'entries',
+    'templates',
+    'documents',
+    'document_pages',
+    'surfaces',
+    'blocks',
+  ]) {
     _copy(database, table, 'WHERE id IN temp.incoming_parts');
   }
   _addPictures(database);
@@ -115,7 +129,7 @@ MergeResult mergeOther(Database database) {
       WHERE c.entity_id IN temp.incoming_parts
       ORDER BY c.number''')
     // A notebook deleted for good on the other device goes here too. Entries
-    // that were in a deleted notebook stay, in no notebook.
+    // and documents that were in a deleted notebook stay, in no notebook.
     // So does a collection, and what was deleted for good leaves its
     // collections.
     ..execute('''
@@ -131,6 +145,9 @@ MergeResult mergeOther(Database database) {
         (SELECT id FROM main.entities WHERE state = 'purged')''')
     ..execute('''
       UPDATE main.entries SET notebook_id = NULL
+      WHERE notebook_id NOT IN (SELECT id FROM main.notebooks)''')
+    ..execute('''
+      UPDATE main.documents SET notebook_id = NULL
       WHERE notebook_id NOT IN (SELECT id FROM main.notebooks)''');
 
   int count(String type, {required bool isNew}) =>
@@ -149,8 +166,31 @@ MergeResult mergeOther(Database database) {
     addedEntries: count('entry', isNew: true),
     updatedEntries: count('entry', isNew: false),
     addedNotebooks: count('notebook', isNew: true),
+    addedDocuments: count('document', isNew: true),
   );
 }
+
+/// A document can be deleted for good on one device after which, unknown to
+/// it, one of its pages is written in on the other. That page is the latest
+/// change, so it is kept, and a page can't be without its document. So the
+/// document stays, or comes back, with just such pages.
+///
+/// It changes `temp.incoming`.
+void _keepDocumentsWithPages(Database database) => database
+  // Deleted there, but a page here is newer.
+  ..execute('''
+    DELETE FROM temp.incoming
+    WHERE id IN (SELECT id FROM other.entities WHERE state = 'purged')
+      AND id IN (SELECT document_id FROM main.document_pages
+                 WHERE id NOT IN (SELECT id FROM temp.incoming))''')
+  // Deleted here, but a page there is newer.
+  ..execute('''
+    INSERT INTO temp.incoming (id, type, is_new)
+    SELECT d.id, 'document', 1 FROM other.documents d
+    WHERE d.id IN (SELECT id FROM main.entities WHERE state = 'purged')
+      AND d.id NOT IN (SELECT id FROM temp.incoming)
+      AND d.id IN (SELECT document_id FROM other.document_pages
+                   WHERE id IN (SELECT id FROM temp.incoming))''');
 
 /// Makes [database] hold exactly the notes in the attached database `other`.
 ///
@@ -199,6 +239,8 @@ const _noteTables = [
   'collections',
   'collection_items',
   'templates',
+  'documents',
+  'document_pages',
   'surfaces',
   'blocks',
   'changes',
@@ -233,8 +275,8 @@ void _findSameTags(Database database) {
   }
 }
 
-/// The notebooks, tags, entries, collections and templates in [from], and
-/// when each last changed.
+/// The notebooks, tags, entries, documents and so on in [from], and when each
+/// last changed.
 String _things(String from) =>
     '''
   SELECT e.id, e.type, max(coalesce(c.changed_at, 0)) AS changed_at
@@ -253,8 +295,11 @@ String _parts(String from) =>
   UNION ALL SELECT id, id FROM $from.entries
   UNION ALL SELECT id, id FROM $from.collections
   UNION ALL SELECT id, id FROM $from.templates
+  UNION ALL SELECT id, id FROM $from.documents
+  UNION ALL SELECT id, id FROM $from.document_pages
   UNION ALL SELECT id, id FROM $from.entities
-  WHERE state = 'purged' AND type IN ('notebook', 'entry', 'collection', 'template')
+  WHERE state = 'purged' AND type IN ('notebook', 'entry', 'collection',
+    'template', 'document', 'document_page')
   UNION ALL SELECT owner_id, id FROM $from.surfaces
   UNION ALL SELECT s.owner_id, b.id
   FROM $from.surfaces s JOIN $from.blocks b ON b.surface_id = s.id''';

@@ -5,7 +5,7 @@ import 'package:notebook/src/dashboard/notebook_card.dart';
 import 'package:notebook/src/data/app_data.dart';
 import 'package:notebook/src/data/in_memory_journal_repository.dart';
 import 'package:notebook/src/journal/entry_card.dart';
-import 'package:notebook/src/journal/entry_draft.dart';
+import 'package:notebook/src/journal/page_draft.dart';
 import 'package:notebook/src/journal/entry_list_controller.dart';
 import 'package:notebook_core/notebook_core.dart';
 import 'package:notebook_storage/notebook_storage.dart';
@@ -119,7 +119,7 @@ void main() {
     await openJournal(tester);
     await tapText(tester, 'New entry');
     await write(tester, text: '   ');
-    await tester.pump(EntryDraft.saveDelay);
+    await tester.pump(PageDraft.saveDelay);
     await tapText(tester, 'Done');
     expect(find.text('My journal'), findsOneWidget);
     expect(await saved(), isEmpty);
@@ -132,12 +132,12 @@ void main() {
       await tapText(tester, 'New entry');
       for (var words = 1; words <= 4; words++) {
         await write(tester, text: 'word ' * words);
-        await tester.pump(EntryDraft.saveDelay ~/ 3);
+        await tester.pump(PageDraft.saveDelay ~/ 3);
       }
       final entry = (await saved()).single;
       expect(entry.text, startsWith('word word'));
 
-      await tester.pump(EntryDraft.saveDelay);
+      await tester.pump(PageDraft.saveDelay);
       final later = (await saved()).single;
       expect(later.id, entry.id, reason: 'still one entry');
       expect(later.text, 'word ' * 4);
@@ -186,6 +186,7 @@ void main() {
       data = AppData(
         notebooks: data.notebooks,
         journal: journal,
+        documents: data.documents,
         tags: data.tags,
         collections: data.collections,
         trash: data.trash,
@@ -196,7 +197,7 @@ void main() {
       await openJournal(tester);
       await tapText(tester, 'New entry');
       await write(tester, text: 'Precious');
-      await tester.pump(EntryDraft.saveDelay);
+      await tester.pump(PageDraft.saveDelay);
       await tester.pump();
       expect(find.text('Not saved'), findsOneWidget);
 

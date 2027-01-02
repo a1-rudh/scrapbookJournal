@@ -1,26 +1,29 @@
 import 'package:notebook_core/notebook_core.dart';
 
 import 'in_memory_collection_repository.dart';
+import 'in_memory_document_repository.dart';
 import 'in_memory_journal_repository.dart';
 import 'in_memory_notebook_repository.dart';
 import 'in_memory_template_repository.dart';
 
 /// Keeps the trash in memory, for tests and for devices that the app can't
 /// save on yet. It hides what it holds from [notebooks], [journal],
-/// [collections] and [templates].
+/// [documents], [collections] and [templates].
 final class InMemoryTrashRepository implements TrashRepository {
   InMemoryTrashRepository(
     this.notebooks,
     this.journal,
+    this.documents,
     this.collections,
     this.templates,
   ) {
-    notebooks.isTrashed = journal.isTrashed = collections.isTrashed =
-        templates.isTrashed = _trashed.containsKey;
+    notebooks.isTrashed = journal.isTrashed = documents.isTrashed =
+        collections.isTrashed = templates.isTrashed = _trashed.containsKey;
   }
 
   final InMemoryNotebookRepository notebooks;
   final InMemoryJournalRepository journal;
+  final InMemoryDocumentRepository documents;
   final InMemoryCollectionRepository collections;
   final InMemoryTemplateRepository templates;
 
@@ -37,7 +40,24 @@ final class InMemoryTrashRepository implements TrashRepository {
       final notebook = await notebooks.find(id, includeTrashed: true);
       final entry = await journal.find(id, includeTrashed: true);
       final collection = collections.findAny(id);
-      if (templates.findAny(id) case final template?) {
+      final page = documents.findAnyPage(id);
+      if (page != null) {
+        // While its document is here too, it goes wherever that goes.
+        if (_trashed.containsKey(page.documentId)) continue;
+        final document = documents.findAny(page.documentId)!;
+        items.add(TrashedItem.page(page, document: document, trashedAt: at));
+      } else if (documents.findAny(id) case final document?) {
+        items.add(
+          TrashedItem.document(
+            document,
+            trashedAt: at,
+            pageCount: documents
+                .allPagesOf(id)
+                .where((page) => !_trashed.containsKey(page.id))
+                .length,
+          ),
+        );
+      } else if (templates.findAny(id) case final template?) {
         items.add(TrashedItem.template(template, trashedAt: at));
       } else if (collection != null) {
         items.add(TrashedItem.collection(collection, trashedAt: at));
@@ -46,7 +66,12 @@ final class InMemoryTrashRepository implements TrashRepository {
           TrashedItem.notebook(
             notebook,
             trashedAt: at,
-            entryCount: _wentWith(id).length,
+            entryCount: _wentWith(id)
+                .where((with_) => documents.findAny(with_) == null)
+                .length,
+            documentCount: _wentWith(id)
+                .where((with_) => documents.findAny(with_) != null)
+                .length,
           ),
         );
       } else if (entry != null) {
@@ -63,9 +88,22 @@ final class InMemoryTrashRepository implements TrashRepository {
   }
 
   @override
+  Future<void> trashDocument(EntityId id, {DateTime? now}) async {
+    if (_trashed.containsKey(id) || await documents.find(id) == null) return;
+    _trashed[id] = (at: (now ?? DateTime.now()).toUtc(), withNotebook: null);
+  }
+
+  @override
+  Future<void> trashPage(EntityId id, {DateTime? now}) async {
+    if (await documents.findPage(id) == null) return;
+    _trashed[id] = (at: (now ?? DateTime.now()).toUtc(), withNotebook: null);
+  }
+
+  @override
   Future<void> trashNotebook(
     EntityId id, {
     Set<EntityId> entries = const {},
+    Set<EntityId> documents = const {},
     DateTime? now,
   }) async {
     if (_trashed.containsKey(id) || await notebooks.find(id) == null) return;
@@ -75,6 +113,12 @@ final class InMemoryTrashRepository implements TrashRepository {
       final entry = await journal.find(entryId);
       if (entry != null && entry.notebookId == id) {
         _trashed[entryId] = (at: at, withNotebook: id);
+      }
+    }
+    for (final documentId in documents) {
+      final document = await this.documents.find(documentId);
+      if (document != null && document.notebookId == id) {
+        _trashed[documentId] = (at: at, withNotebook: id);
       }
     }
   }
@@ -101,6 +145,7 @@ final class InMemoryTrashRepository implements TrashRepository {
   Future<void> deleteForever(EntityId id) async {
     if (!_trashed.containsKey(id)) return;
     templates.remove(id);
+    documents.removePage(id);
     if (collections.findAny(id) != null) {
       // What it held stays where it is (PN-DAT-010).
       _trashed.remove(id);
@@ -109,12 +154,18 @@ final class InMemoryTrashRepository implements TrashRepository {
     }
     for (final entryId in [..._wentWith(id), id]) {
       _trashed.remove(entryId);
+      documents.remove(entryId).forEach(_trashed.remove);
       journal.remove(entryId);
       collections.forget(entryId);
     }
     if (notebooks.remove(id)) {
       collections.forget(id);
-      // Its other entries stay, in no notebook.
+      // The other things in it stay, in no notebook.
+      for (final document in documents.all) {
+        if (document.notebookId == id) {
+          await documents.save(document.moveTo(null));
+        }
+      }
       for (final entry in journal.all) {
         if (entry.notebookId == id) await journal.save(entry.moveTo(null));
       }

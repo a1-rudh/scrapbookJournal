@@ -1,4 +1,5 @@
 import '../identity/entity_id.dart';
+import '../order/place.dart';
 import '../page/cover.dart';
 
 /// A notebook the user files journal entries in.
@@ -67,29 +68,14 @@ final class Notebook {
   /// moved one, but all of them when their places get too close together.
   ///
   /// [shelf] must be in order, and should be all pinned or all not pinned.
-  static List<Notebook> reorder(List<Notebook> shelf, int from, int to) {
-    final cards = [...shelf];
-    final moved = cards.removeAt(from);
-    final at = to.clamp(0, cards.length);
-    cards.insert(at, moved);
-    if (at == from) return const [];
-    final before = at > 0 ? cards[at - 1].place : null;
-    final after = at < cards.length - 1 ? cards[at + 1].place : null;
-    final place = switch ((before, after)) {
-      (null, final next?) => next - _gap,
-      (final previous?, null) => previous + _gap,
-      (final previous?, final next?) => (previous + next) / 2,
-      _ => moved.place,
-    };
-    final fits =
-        (before == null || place > before) && (after == null || place < after);
-    if (fits) return [moved.placeAt(place)];
-    return [
-      for (final (index, card) in cards.indexed) card.placeAt(index * _gap),
-    ];
-  }
-
-  static const _gap = 1024.0;
+  static List<Notebook> reorder(List<Notebook> shelf, int from, int to) =>
+      movePlace(
+        shelf,
+        from,
+        to,
+        placeOf: (card) => card.place,
+        placeAt: (card, place) => card.placeAt(place),
+      );
 
   Notebook pin() => _copy(isPinned: true);
 

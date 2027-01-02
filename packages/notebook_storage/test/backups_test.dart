@@ -126,10 +126,16 @@ void main() {
       expect(await pc.backups.check(file, _password), (
         entries: 1,
         notebooks: 2,
+        documents: 0,
       ));
       final result = await pc.backups.restore(file, _password);
 
-      expect(result, (addedEntries: 1, updatedEntries: 0, addedNotebooks: 2));
+      expect(result, (
+        addedEntries: 1,
+        updatedEntries: 0,
+        addedNotebooks: 2,
+        addedDocuments: 0,
+      ));
       expect(pc.everything(), phone.everything());
       final found = (await pc.journal.find(entry.id))!;
       expect(found.text, entry.text);
@@ -309,12 +315,22 @@ void main() {
 
       final file = await phone.backUp();
       final result = await pc.backups.restore(file, _password);
-      expect(result, (addedEntries: 0, updatedEntries: 1, addedNotebooks: 0));
+      expect(result, (
+        addedEntries: 0,
+        updatedEntries: 1,
+        addedNotebooks: 0,
+        addedDocuments: 0,
+      ));
       expect(await pc.writing(), {'First': 'new on the phone', 'Mine': 'old'});
 
       final after = pc.everything();
       final again = await pc.backups.restore(file, _password);
-      expect(again, (addedEntries: 0, updatedEntries: 0, addedNotebooks: 0));
+      expect(again, (
+        addedEntries: 0,
+        updatedEntries: 0,
+        addedNotebooks: 0,
+        addedDocuments: 0,
+      ));
       expect(pc.everything(), after, reason: 'a second time adds nothing');
       expect(await pc.backups.canUndoRestore(), isTrue);
     });
@@ -363,7 +379,12 @@ void main() {
       await pc.trash.trashEntry(entry.id);
       await pc.trash.deleteForever(entry.id);
       final result = await pc.backups.restore(file, _password);
-      expect(result, (addedEntries: 0, updatedEntries: 0, addedNotebooks: 0));
+      expect(result, (
+        addedEntries: 0,
+        updatedEntries: 0,
+        addedNotebooks: 0,
+        addedDocuments: 0,
+      ));
       expect(await pc.writing(), isEmpty);
       expect(await pc.trash.list(), isEmpty);
     });

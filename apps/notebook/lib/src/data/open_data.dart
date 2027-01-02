@@ -6,6 +6,7 @@ import '../pictures/picture_files.dart';
 import '../vault/device_locks.dart';
 import 'app_data.dart';
 import 'in_memory_collection_repository.dart';
+import 'in_memory_document_repository.dart';
 import 'in_memory_journal_repository.dart';
 import 'in_memory_notebook_repository.dart';
 import 'in_memory_page_repository.dart';
@@ -26,6 +27,7 @@ Future<AppData> openData() async {
   return AppData(
     notebooks: SqlNotebookRepository(vault.database),
     journal: SqlJournalRepository(vault.database),
+    documents: SqlDocumentRepository(vault.database),
     tags: SqlTagRepository(vault.database),
     collections: SqlCollectionRepository(vault.database),
     trash: SqlTrashRepository(vault.database),
@@ -45,12 +47,20 @@ AppData memoryData({PictureFiles? pictureFiles}) {
   final journal = InMemoryJournalRepository();
   final collections = InMemoryCollectionRepository(notebooks, journal);
   final templates = InMemoryTemplateRepository();
+  final documents = InMemoryDocumentRepository();
   return AppData(
     notebooks: notebooks,
     journal: journal,
+    documents: documents,
     tags: InMemoryTagRepository(),
     collections: collections,
-    trash: InMemoryTrashRepository(notebooks, journal, collections, templates),
+    trash: InMemoryTrashRepository(
+      notebooks,
+      journal,
+      documents,
+      collections,
+      templates,
+    ),
     pages: InMemoryPageRepository(),
     templates: templates,
     keepsNotes: false,

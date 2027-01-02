@@ -24,6 +24,7 @@ void main() {
     final data = AppData(
       notebooks: memory.notebooks,
       journal: memory.journal,
+      documents: memory.documents,
       tags: memory.tags,
       collections: memory.collections,
       trash: memory.trash,

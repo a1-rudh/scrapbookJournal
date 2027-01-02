@@ -7,6 +7,7 @@ export 'src/backups.dart';
 export 'src/device_lock.dart';
 export 'src/merge.dart' show MergeResult;
 export 'src/sql_collection_repository.dart';
+export 'src/sql_document_repository.dart';
 export 'src/sql_journal_repository.dart';
 export 'src/sql_notebook_repository.dart';
 export 'src/sql_page_repository.dart';

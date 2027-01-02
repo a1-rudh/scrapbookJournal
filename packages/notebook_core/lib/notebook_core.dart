@@ -7,6 +7,9 @@ library;
 
 export 'src/collection/collection.dart';
 export 'src/collection/collection_repository.dart';
+export 'src/document/document.dart';
+export 'src/document/document_page.dart';
+export 'src/document/document_repository.dart';
 export 'src/identity/entity_id.dart';
 export 'src/journal/journal_date.dart';
 export 'src/journal/journal_entry.dart';
