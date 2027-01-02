@@ -92,7 +92,7 @@ Priority counts: MUST 274, SHOULD 70, FUTURE 5, BASELINE 4, DEFERRED 4, TBD 4, P
 - **PN-UI-014** [MUST] The application shall provide an archive or trash area for recoverable deleted content. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-UI-015** [SHOULD] The application should provide recent-content and relevant activity views. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-UI-016** [SHOULD] Quick captures should stay recognisable in entry lists and carry a numbered default name until the user gives them a title. _(Implementation: Tested; Verification: Not Verified)_
-- **PN-UI-017** [MUST] The home dashboard shall show three shelves: the newest journal entries that are in no notebook and no collection, the most recently opened or changed collections, and the notebooks in no collection together with every pinned notebook. _(Implementation: Tested; Verification: Not Verified)_
+- **PN-UI-017** [MUST] The home dashboard shall show four shelves: the newest journal entries that are in no notebook and no collection, the documents in no notebook, the most recently opened or changed collections, and the notebooks in no collection together with every pinned notebook. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-UI-018** [MUST] Users shall be able to give a notebook or a journal entry a cover picture taken from the device, shown on its card or tile. _(Implementation: Tested; Verification: Not Verified)_
 
 ### Journal
@@ -115,21 +115,21 @@ Priority counts: MUST 274, SHOULD 70, FUTURE 5, BASELINE 4, DEFERRED 4, TBD 4, P
 
 ### Notebook Documents
 
-- **PN-DOC-001** [MUST] The application shall support Notebook Documents as entities distinct from Journal Entries.
-- **PN-DOC-002** [MUST] A Notebook Document shall contain an ordered collection of Document Pages.
-- **PN-DOC-003** [MUST] Each Document Page shall have a permanent independent identity.
-- **PN-DOC-004** [MUST] A Document Page shall belong to exactly one parent document at a time.
-- **PN-DOC-005** [MUST] Users shall be able to add, delete, reorder and navigate document pages.
-- **PN-DOC-006** [MUST] Users shall be able to assign independent titles to pages.
-- **PN-DOC-007** [MUST] The application shall provide page thumbnails or an equivalent page-navigation view.
-- **PN-DOC-008** [MUST] Users shall be able to move pages between documents while retaining page identity and references.
+- **PN-DOC-001** [MUST] The application shall support Notebook Documents as entities distinct from Journal Entries. _(Implementation: Tested; Verification: Not Verified)_
+- **PN-DOC-002** [MUST] A Notebook Document shall contain an ordered collection of Document Pages. _(Implementation: Tested; Verification: Not Verified)_
+- **PN-DOC-003** [MUST] Each Document Page shall have a permanent independent identity. _(Implementation: Tested; Verification: Not Verified)_
+- **PN-DOC-004** [MUST] A Document Page shall belong to exactly one parent document at a time. _(Implementation: Tested; Verification: Not Verified)_
+- **PN-DOC-005** [MUST] Users shall be able to add, delete, reorder and navigate document pages. _(Implementation: Tested; Verification: Not Verified)_
+- **PN-DOC-006** [MUST] Users shall be able to assign independent titles to pages. _(Implementation: Tested; Verification: Not Verified)_
+- **PN-DOC-007** [MUST] The application shall provide page thumbnails or an equivalent page-navigation view. _(Implementation: Tested; Verification: Not Verified)_
+- **PN-DOC-008** [MUST] Users shall be able to move pages between documents while retaining page identity and references. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-DOC-009** [MUST] Users shall be able to link pages to other pages and documents.
-- **PN-DOC-010** [MUST] Documents shall support mixed-media content.
-- **PN-DOC-011** [MUST] Documents shall support paginated and infinite-canvas page modes.
-- **PN-DOC-012** [MUST] Documents shall support independent notebook membership.
-- **PN-DOC-013** [MUST] Deleting a document shall move its owned pages into the corresponding recoverable deletion state.
-- **PN-DOC-014** [MUST] Restoring a document shall restore its owned pages.
-- **PN-DOC-015** [MUST] Document pages shall resolve through permanent page references rather than unstable page positions.
+- **PN-DOC-010** [MUST] Documents shall support mixed-media content. _(Implementation: Tested; Verification: Not Verified)_
+- **PN-DOC-011** [MUST] Documents shall support paginated and infinite-canvas page modes. _(Implementation: In Progress; Verification: Not Verified)_
+- **PN-DOC-012** [MUST] Documents shall support independent notebook membership. _(Implementation: Tested; Verification: Not Verified)_
+- **PN-DOC-013** [MUST] Deleting a document shall move its owned pages into the corresponding recoverable deletion state. _(Implementation: Tested; Verification: Not Verified)_
+- **PN-DOC-014** [MUST] Restoring a document shall restore its owned pages. _(Implementation: Tested; Verification: Not Verified)_
+- **PN-DOC-015** [MUST] Document pages shall resolve through permanent page references rather than unstable page positions. _(Implementation: Tested; Verification: Not Verified)_
 
 ### Editor, Canvas & Handwriting
 
@@ -372,7 +372,7 @@ Priority counts: MUST 274, SHOULD 70, FUTURE 5, BASELINE 4, DEFERRED 4, TBD 4, P
 ### Data Architecture
 
 - **PN-DAT-001** [MUST] Every persistent independently addressable entity shall have a permanent UUIDv4 identity. _(Implementation: Tested; Verification: Not Verified)_
-- **PN-DAT-002** [MUST] Entity identity shall remain stable when content moves between notebooks.
+- **PN-DAT-002** [MUST] Entity identity shall remain stable when content moves between notebooks. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-DAT-003** [MUST] The data model shall distinguish user-facing Items from independently addressable subordinate objects.
 - **PN-DAT-004** [SHOULD] A central addressable-object registry should be used to validate cross-entity references. _(Implementation: Implemented; Verification: Not Verified)_
 - **PN-DAT-005** [MUST] Notebook membership shall be represented separately from content ownership.
@@ -398,7 +398,7 @@ Priority counts: MUST 274, SHOULD 70, FUTURE 5, BASELINE 4, DEFERRED 4, TBD 4, P
 - **PN-DAT-025** [MUST] Content blocks shall have independent permanent identities. _(Implementation: Implemented; Verification: Not Verified)_
 - **PN-DAT-026** [MUST] Duplicating a block shall create a new identity.
 - **PN-DAT-027** [MUST] Moving a block shall preserve its identity.
-- **PN-DAT-028** [MUST] Content surfaces shall be associated with their owning Journal Entry or Document Page. _(Implementation: Implemented; Verification: Not Verified)_
+- **PN-DAT-028** [MUST] Content surfaces shall be associated with their owning Journal Entry or Document Page. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-DAT-029** [MUST] A content surface shall support its selected layout mode.
 - **PN-DAT-030** [MUST] Paginated and canvas layouts shall retain their respective ordering and placement information. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-DAT-031** [MUST] Relationships shall support predefined and user-defined relationship types.
@@ -407,7 +407,7 @@ Priority counts: MUST 274, SHOULD 70, FUTURE 5, BASELINE 4, DEFERRED 4, TBD 4, P
 - **PN-DAT-034** [MUST] Relationship endpoints shall resolve to valid addressable entities.
 - **PN-DAT-035** [MUST] AI relationship suggestions shall remain separate until approved by the user.
 - **PN-DAT-036** [SHOULD] Permanent deletion may retain minimal tombstone information to preserve reference integrity. _(Implementation: Implemented; Verification: Not Verified)_
-- **PN-DAT-037** [MUST] When deleting a notebook, users shall be able to choose which of its entries go to the trash with it, including all or none. Entries not chosen shall remain. _(Implementation: Tested; Verification: Not Verified)_
+- **PN-DAT-037** [MUST] When deleting a notebook, users shall be able to choose which of its entries and documents go to the trash with it, including all or none. Those not chosen shall remain. _(Implementation: Tested; Verification: Not Verified)_
 
 ### Revision History & Deletion
 
@@ -465,7 +465,7 @@ Priority counts: MUST 274, SHOULD 70, FUTURE 5, BASELINE 4, DEFERRED 4, TBD 4, P
 - **PN-PER-002** [PROPOSED] Basic journaling should be evaluated on 2 GB RAM devices.
 - **PN-PER-003** [SHOULD] Unused feature modules should be unloaded or kept dormant.
 - **PN-PER-004** [SHOULD] Inactive screens should release unnecessary resources.
-- **PN-PER-005** [MUST] Large documents shall not require loading all content into memory simultaneously.
+- **PN-PER-005** [MUST] Large documents shall not require loading all content into memory simultaneously. _(Implementation: Implemented; Verification: Not Verified)_
 - **PN-PER-006** [SHOULD] Images should use appropriately sized previews and thumbnails. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-PER-007** [SHOULD] Full-resolution media should be decoded only when required. _(Implementation: Tested; Verification: Not Verified)_
 - **PN-PER-008** [SHOULD] Infinite canvases should render visible regions rather than every object.
